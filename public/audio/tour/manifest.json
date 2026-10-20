@@ -1,0 +1,136 @@
+{
+  "clips": {
+    "os-welcome": {
+      "file": "os-welcome.mp3",
+      "hash": "dde04564535fd01fca4c2e20251e6eca2ec837da",
+      "duration": 9.36,
+      "cues": []
+    },
+    "os-files": {
+      "file": "os-files.mp3",
+      "hash": "42b3c4ed8953e83ffa61ffd33bad5e5d1425647a",
+      "duration": 4.96,
+      "cues": []
+    },
+    "os-editor": {
+      "file": "os-editor.mp3",
+      "hash": "b8df20089fefc30acb2047232d995f85f87c94be",
+      "duration": 5.35,
+      "cues": []
+    },
+    "os-browser": {
+      "file": "os-browser.mp3",
+      "hash": "c07219114db81dbdf86e12d1dacb967ead7fd266",
+      "duration": 5.71,
+      "cues": []
+    },
+    "os-task": {
+      "file": "os-task.mp3",
+      "hash": "6eca8112602d27eb3265d2615137f4782a7b7970",
+      "duration": 5.9,
+      "cues": []
+    },
+    "os-html-create": {
+      "file": "os-html-create.mp3",
+      "hash": "899d39eea2aa226db80f991633abe441899dcc7a",
+      "duration": 7.36,
+      "cues": []
+    },
+    "os-html-head": {
+      "file": "os-html-head.mp3",
+      "hash": "d3fa175d648943eac1aba55e3c2c146942aff07a",
+      "duration": 8.2,
+      "cues": [
+        7.44
+      ]
+    },
+    "os-html-title": {
+      "file": "os-html-title.mp3",
+      "hash": "b25493c86f452d51228df03f715b662007d07e0f",
+      "duration": 12.04,
+      "cues": [
+        11.24
+      ]
+    },
+    "os-html-id": {
+      "file": "os-html-id.mp3",
+      "hash": "898cd04b03b6f30934657da8ec715674e11d4ba6",
+      "duration": 10.96,
+      "cues": []
+    },
+    "os-html-rows": {
+      "file": "os-html-rows.mp3",
+      "hash": "b25d56fa01745a4addedc68e29793d5008f54911",
+      "duration": 7.05,
+      "cues": []
+    },
+    "os-html-notes": {
+      "file": "os-html-notes.mp3",
+      "hash": "30a064a56d416187ac7ab73f96a7a8723fcc0397",
+      "duration": 8.66,
+      "cues": []
+    },
+    "os-html-plain": {
+      "file": "os-html-plain.mp3",
+      "hash": "a99a979ce31f63930e2d152fbd11075990a47f47",
+      "duration": 8.06,
+      "cues": []
+    },
+    "os-css-create": {
+      "file": "os-css-create.mp3",
+      "hash": "71fdcc114ca287571d4176db5b46409ded36290f",
+      "duration": 5.9,
+      "cues": []
+    },
+    "os-css-body": {
+      "file": "os-css-body.mp3",
+      "hash": "1d091a799c5b457a1582b74fc1d092f90a91bbae",
+      "duration": 11.01,
+      "cues": [
+        9.8
+      ]
+    },
+    "os-css-rest": {
+      "file": "os-css-rest.mp3",
+      "hash": "4ec8285a6efa2edaad0b605c12d2fb2454313541",
+      "duration": 4.36,
+      "cues": []
+    },
+    "os-js-create": {
+      "file": "os-js-create.mp3",
+      "hash": "ae2e79c3a3bc86acdef3420c9f2dfdc077441ed9",
+      "duration": 8.76,
+      "cues": []
+    },
+    "os-js-link": {
+      "file": "os-js-link.mp3",
+      "hash": "5a588203dafd48d39c612f070d3f86593183119a",
+      "duration": 9.36,
+      "cues": []
+    },
+    "os-js-order": {
+      "file": "os-js-order.mp3",
+      "hash": "4d1e81a0b1afa1a70423878cdbce434d3eff9c74",
+      "duration": 16.05,
+      "cues": []
+    },
+    "os-js-shoe": {
+      "file": "os-js-shoe.mp3",
+      "hash": "e3202d2d188cc46d9d57b54189d2d7cc445e7930",
+      "duration": 4.92,
+      "cues": []
+    },
+    "os-js-scaffold": {
+      "file": "os-js-scaffold.mp3",
+      "hash": "21a8a112b4a6d109f6191f580157e8aef429ada1",
+      "duration": 7.32,
+      "cues": []
+    },
+    "os-recap": {
+      "file": "os-recap.mp3",
+      "hash": "c670fb1c383a64248bd1743ce807120afbface62",
+      "duration": 18.6,
+      "cues": []
+    }
+  }
+}
