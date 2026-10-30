@@ -1,0 +1,24 @@
+{
+  "name": "@coding-coach/coach",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters"
+  },
+  "dependencies": {
+    "framer-motion": "^12.40.0",
+    "@coding-coach/ai": "*",
+    "@coding-coach/content": "*",
+    "@coding-coach/coach-core": "*",
+    "@coding-coach/ui": "*",
+    "@coding-coach/theory": "*",
+    "@coding-coach/sandbox": "*"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-dom": "*"
+  }
+}

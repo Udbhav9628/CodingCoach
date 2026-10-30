@@ -4,8 +4,9 @@ build
 node_modules
 coverage
 .next/
-public/audio
+apps/web/public/audio
 next-env.d.ts
 yarn.lock
 package-lock.json
 pnpm-lock.yaml
+.turbo

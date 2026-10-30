@@ -1,0 +1,16 @@
+{
+  "name": "@coding-coach/analytics",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters"
+  },
+  "dependencies": {
+    "posthog-js": "^1.372.9",
+    "posthog-node": "^5.33.3"
+  }
+}

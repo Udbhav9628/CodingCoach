@@ -878,90 +878,83 @@ Next problem
 
 # Architecture
 
-A **Next.js 16 App Router** app. Pages are client components (`'use client'`). Server code is the API route, `proxy.ts`, and `app/ai` (except `types.ts` and `client.ts`). Supabase holds sign-in and progress, PostHog holds analytics, and the coach calls OpenAI from the server only.
-
-Nothing under `app/` is nested further than one folder, except the Next route folders `app/api/ai/[feature]` and `app/ingest/[[...path]]`.
+A **Yarn-workspaces + Turborepo monorepo**. `apps/web` is a Next.js 16 App Router app (pages are client components; server code is the API route, `proxy.ts`, and `@coding-coach/ai/server`). Everything reusable lives in `packages/*` as TypeScript source that Next compiles (`transpilePackages` in `apps/web/next.config.ts`). Supabase holds sign-in and progress, PostHog holds analytics, and the coach calls OpenAI from the server only.
 
 ## Where is where
 
 ```text
-app/
-  page.tsx                 / redirects to the order page
-  learn/page.tsx           /learn?topicId=order-summary
-  learn/types.ts           ReviewStatus
-  learn/useIsMobile.ts
+apps/web/                  routes and wiring only
+  app/page.tsx  layout.tsx  providers.tsx  auth.ts  globals.css
+  app/learn/page.tsx       /learn?topicId=order-summary
+  app/api/ai/[feature]/    POST /api/ai/coach-help
+  app/ingest/              PostHog proxy
+  proxy.ts  instrumentation-client.ts  public/  scripts/tour-voice.mjs
 
-  content/                 the order page and the theory lessons. Import from '@/app/content'
-    types.ts               TopicTask, Beat, TourStep, ModuleTopic
-    lessons.ts             lessons the coach can open
-    order-summary.ts       the Nilaya order page
-    console-log.ts  let-vs-const.ts  primitive-types.ts  operators.ts  on-the-page.ts
-
-  beats/                   theory screens: TheoryFlow, one file per beat, HeightCheck, ReferenceApp
-  workspace/               the editor: AppWorkspace, preview, files, checks, drafts
-  coach/                   the tour, speech, and "Stuck? Ask me"
-  ui/                      Button, Icons, CodeBlock, MarkdownRenderer, motion, DesktopOnlyNotice
-
-  ai/                      coach-help, its prompt, model.ts, types.ts, client.ts (the browser fetch)
-  supabase/                client.ts, proxy.ts
-  auth.ts                  REQUIRE_SIGN_IN + PROTECTED_ROUTES
-  posthog-server.ts
-  progress.ts              completed exercises in Supabase
-
-  api/ai/[feature]/route.ts   POST /api/ai/coach-help
-  ingest/                  PostHog proxy
-  layout.tsx  providers.tsx  globals.css
-
-proxy.ts                   session refresh + sign-in gate
-scripts/tour-voice.mjs     tour voice clips → public/audio/tour/
+packages/                  import as @coding-coach/<name>, entry is src/index.ts
+  config/      tsconfig.base/next, eslint, prettier
+  ui/          Button, Icons, CodeBlock, MarkdownRenderer, motion
+  sandbox/     pure preview logic: previewRuntime, ast, checks, projectFiles
+  analytics/   PostHog: events.ts (every event and its properties), browser track(), /server
+  content/     src/projects/ the Nilaya order page, tour files, route constants
+               src/lessons/ theory lessons; src/types/ exercise, beats, tour types
+  ai/          index: wire types + browser client. /server: model, prompt, coach-help
+  coach-core/  the coach's voice and face: CoachSpeech, CoachAvatar, CoachContext, CoachIntro
+  coach/       src/tour/ (tour player + pointer), src/goals/, src/help/ ("Stuck? Ask me", lesson detour)
+  theory/      TheoryFlow; src/beats/ one file per beat; src/parts/ pieces a beat draws with
+  workspace/   AppWorkspace; src/editor/, src/preview/, src/project/ (drafts, files, hidden checks)
+  data/        Supabase client, config, progress. /proxy is the server session refresh
 ```
 
-Browser code imports `@/app/ai/types` and `@/app/ai/client` only. The prompt and the model stay in `app/ai` on the server.
+Dependencies run one way, and a package never imports one to its right:
+`config` → `ui`, `sandbox`, `analytics` → `content` → `ai` → `coach-core` → `theory` → `coach` → `workspace` → `apps/web`. (`data` only needs `next` and Supabase.)
 
 ## Where new code goes
 
-| You're adding                              | Put it here                                                                                                                                          |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The order page, or a theory lesson         | `app/content/`                                                                                                                                       |
-| A field on an exercise, beat, or tour step | `app/content/types.ts`                                                                                                                               |
-| A theory beat                              | its type in `content/types.ts`, a component in `app/beats/`, a case in `TheoryFlow.tsx`                                                              |
-| A piece of the editor                      | `app/workspace/`                                                                                                                                     |
-| Coach UI                                   | `app/coach/`                                                                                                                                         |
-| A button, icon, or animation constant      | `app/ui/`                                                                                                                                            |
-| An AI feature                              | prompt and feature in `app/ai/`, schema in `app/ai/types.ts`, register it in `app/api/ai/[feature]/route.ts`, one browser call in `app/ai/client.ts` |
-| A Supabase read or write                   | `app/progress.ts` or `app/supabase/`                                                                                                                 |
-| A page or an API endpoint                  | `app/<route>/page.tsx` or `app/api/<name>/route.ts`                                                                                                  |
-| An app-wide switch                         | `app/auth.ts`                                                                                                                                        |
-| A dev script or static asset               | `scripts/` or `public/`                                                                                                                              |
+| You're adding                              | Put it here                                                                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| The order page, or a theory lesson         | `packages/content/src/projects` or `/lessons`                                                                                                                |
+| A field on an exercise, beat, or tour step | `packages/content/src/types/exercise.ts`                                                                                                                     |
+| A theory beat                              | its type in `content/src/types/beats.ts`, a component in `packages/theory/src/beats`, a case in `TheoryFlow.tsx`                                             |
+| A piece of the editor                      | `packages/workspace/src`                                                                                                                                     |
+| Pure preview or grading logic (no React)   | `packages/sandbox/src`                                                                                                                                       |
+| Coach UI                                   | `packages/coach/src` (voice, avatar, speech: `coach-core`)                                                                                                   |
+| A button, icon, or animation constant      | `packages/ui/src`                                                                                                                                            |
+| An AI feature                              | prompt and feature in `packages/ai/src/server`, schema in `ai/src/types.ts`, register in `app/api/ai/[feature]/route.ts`, browser call in `ai/src/client.ts` |
+| An analytics event                         | its name and properties in `packages/analytics/src/events.ts`, sent with `track()` (browser) or `trackServer()`                                              |
+| A Supabase read or write                   | `packages/data/src`                                                                                                                                          |
+| A page or an API endpoint                  | `apps/web/app/<route>/page.tsx` or `apps/web/app/api/<name>/route.ts`                                                                                        |
+| An app-wide switch                         | `apps/web/app/auth.ts`                                                                                                                                       |
+| A dev script or static asset               | `apps/web/scripts/` or `apps/web/public/`                                                                                                                    |
 
-If nothing fits, ask before creating a new folder. Do not add a folder inside `content`, `beats`, `workspace`, `coach`, `ui`, or `ai`.
+A package exposes only what its `src/index.ts` exports; import other packages by `@coding-coach/<name>`, never by deep path. A new export used by another package goes in that barrel. If nothing fits, ask before creating a new package or folder.
 
 ## Code conventions
 
-- **One home per thing.** Before writing a helper, look for it; never copy one. Shared pieces already have homes: `EASE` in `ui/motion.ts`, button styles as `Button` variants, icons in `ui/Icons.tsx`, progress in `app/progress.ts`, the coach prompt in `app/ai/coach-help-prompt.ts`.
+- **One home per thing.** Before writing a helper, look for it; never copy one. Shared pieces already have homes: `EASE` in `packages/ui/src/motion.ts`, button styles as `Button` variants, icons in `packages/ui/src/Icons.tsx`, progress in `packages/data/src/progress.ts`, the coach prompt in `packages/ai/src/server/coachHelpPrompt.ts`.
 - **Names say what the thing is.** Components `PascalCase.tsx`, named after their main export (one main component per file). Hooks `useThing.ts`. Other modules `camelCase.ts`. Topic files use the topic id. Prefer a concrete name (`AppWorkspace`, `TourPointer`) over a generic one (`Layout`, `utils`, `helpers`, `shared`).
 - **"Onboarding" means the sign-up flow only.** The capstone's coach walkthrough is the **tour** (`appProject.tour`, `useTour`, `TourPointer`).
-- **Imports.** Content only through `@/app/content`. `@/app/...` across areas; relative paths inside a folder.
+- **Imports.** Across packages only through `@coding-coach/<name>`; relative paths inside a package; `@/` only inside apps/web.
 - **No dead code.** Delete unused exports, props, state and branches rather than keeping them "for later". Git has the history.
 - **Comments explain a decision or a non-obvious constraint, and stay true.** Do not narrate what the code does, and do not add a `// ───` label that only names a region. When code changes, fix or delete the comments it touched. No commented-out code.
-- **Types live with their owner.** Content types in `app/content/types.ts`, AI wire types in `app/ai/types.ts`, a component's own props beside it. No `any`, except Monaco objects (with an `eslint-disable` line).
+- **Types live with their owner.** Content types in `packages/content/src/types/`, AI wire types in `packages/ai/src/types.ts`, a component's own props beside it. No `any`, except Monaco objects (with an `eslint-disable` line).
 - **AI calls.** Prompts never live in components or browser code. Every model call goes through `askModel`, and every reply is validated with zod before use. Browser calls resolve `null` on failure, and the UI tells the learner plainly instead of guessing.
 - **Errors.** Services catch their own errors and return `null` or an empty value, so callers don't wrap them in try/catch again.
-- **Analytics.** PostHog events are `snake_case`, and one event keeps one property shape everywhere it's sent (see `submitFacts` in `learn/page.tsx`).
+- **Analytics.** PostHog events are `snake_case` and are declared in `packages/analytics/src/events.ts`; `track()` only accepts a declared event with its declared properties.
+- **Colors.** Code and coach-panel colors are tokens in `globals.css` (`bg-code-bg`, `text-code-keyword`, `bg-surface-raised`). No raw hex in a component, except where a library can't read CSS variables (Monaco, an SVG illustration, a framer-motion color animation).
 - **React Compiler lint rules** (`react-hooks/refs`, `set-state-in-effect`, `immutability`, `preserve-manual-memoization`). Patterns that satisfy them here:
   - derive state from the previous render rather than reading or writing refs during render or inside `useMemo`;
   - remount with `key` rather than resetting state in an effect;
   - make state decisions in event and message handlers, and keep effects for drawing and subscriptions;
   - hoist values like `point?.selector` into locals before using them as memo dependencies.
 - **Before calling a change done:**
-  - `npx tsc --noEmit --noUnusedLocals --noUnusedParameters` is clean;
+  - `yarn typecheck` (tsc with `--noUnusedLocals --noUnusedParameters`, every package) is clean;
   - `yarn lint` adds no new errors (older components have some already);
   - `yarn build` passes;
   - curriculum changes are verified as described under [Commands](#commands).
 
 ## Curriculum data
 
-`app/content/` is the single source of truth for the order page and the theory lessons. Content decisions live there, not scattered through UI components.
+`packages/content` is the single source of truth for the order page and the theory lessons. Content decisions live there, not scattered through UI components.
 
 Key types:
 
@@ -976,9 +969,9 @@ The order page is graded by driving the running app (see [Real-App Exercises](#r
 
 # Theory Beats
 
-Interactive theory is composed from small, reusable **beat** primitives rather than one monolithic article. Each `TopicTask`/`ModuleTopic`'s `theory[].beats` is a `Beat[]` sequence rendered by `app/beats/TheoryFlow.tsx`.
+Interactive theory is composed from small, reusable **beat** primitives rather than one monolithic article. Each `TopicTask`/`ModuleTopic`'s `theory[].beats` is a `Beat[]` sequence rendered by `packages/theory/src/TheoryFlow.tsx`.
 
-Beat kinds (each with a matching component in `app/beats/`): `cause`, `predict`, `blueprint`, `memory-box`, `arena`, `lock`, `lock-pick`, `edit-lock`, `quotes-reveal`, `value-tap`, `collide`, `machine`, `mismatch`, `queue`, `eval`, `operate`, `reduce`, `ask`, `demo`.
+Beat kinds (each with a matching component in `packages/theory/src/beats/`): `cause`, `predict`, `blueprint`, `memory-box`, `arena`, `lock`, `lock-pick`, `edit-lock`, `quotes-reveal`, `value-tap`, `collide`, `machine`, `mismatch`, `queue`, `eval`, `operate`, `reduce`, `ask`, `demo`.
 
 `operate` is the Operators topic's defining picture — two values in their own boxes, an operator reading both, a new box born below with the result while the sources stay put — and it is built to carry every operator moment in the topic (`640 + 45`, `"₹" + 640`, `level >= 10`, `true && false`), because one picture for all of them _is_ the lesson. It shows **one** operation only.
 
@@ -1022,8 +1015,8 @@ So when an exercise has a real app:
 
 To add a new beat kind:
 
-1. Add its interface to `app/content/types.ts` and include it in the `Beat` union.
-2. Create the component in `app/beats/`.
+1. Add its interface to `packages/content/src/types/beats.ts` and include it in the `Beat` union.
+2. Create the component in `packages/theory/src/beats/`.
 3. Register it in `TheoryFlow.tsx`'s beat-kind switch.
 
 ---
@@ -1201,9 +1194,10 @@ The visual style should feel: focused, modern, calm, technical, premium, approac
 # Commands
 
 ```bash
-yarn dev      # Start dev server at localhost:34007
-yarn build    # Production build
-yarn lint     # Run ESLint
+yarn dev        # Start dev server at localhost:34007 (turbo, apps/web)
+yarn build      # Production build
+yarn typecheck  # tsc in every package
+yarn lint       # ESLint for the whole repo
 ```
 
 No test suite is configured. Curriculum content is still **verified, not eyeballed**, using throwaway scripts run from the repo root (where `jiti` resolves) and deleted afterwards:
