@@ -8,6 +8,8 @@ export interface TourView {
   /** False until they press play: browsers only allow sound after a click. */
   started: boolean;
   onStart: () => void;
+  /** Rough length of the whole run, for the play screen. */
+  minutes: number;
   say: string;
   at?: TourTarget;
   /** While code is being typed the pointer follows the editor's cursor. */

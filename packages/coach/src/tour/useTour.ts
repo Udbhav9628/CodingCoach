@@ -52,7 +52,8 @@ const regionOf = (at: TourTarget | undefined, typing: boolean): TourRegion => {
   return 'explorer';
 };
 
-const headingText = (html: string) => html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)?.[1]?.trim();
+const textOf = (html: string, selector: string) =>
+  new DOMParser().parseFromString(html, 'text/html').querySelector(selector)?.textContent?.trim();
 
 /** What `name` is declared with in `code`: `const price = 1999;` gives "1999". */
 const declaredValue = (code: string, name: string) =>
@@ -330,11 +331,11 @@ export function useTour(
           succeed();
       }, EDIT_SETTLE_MS);
     }
-    if (a.editHeading && e.type === 'edit') {
-      const { file, original } = a.editHeading;
+    if (a.editText && e.type === 'edit') {
+      const { file, selector, original } = a.editText;
       clearTimeout(editTimer.current);
       editTimer.current = setTimeout(() => {
-        const text = headingText(e.files.find((f) => f.name === file)?.content ?? '');
+        const text = textOf(e.files.find((f) => f.name === file)?.content ?? '', selector);
         if (text && text !== original) succeed();
       }, EDIT_SETTLE_MS);
     }
@@ -352,6 +353,10 @@ export function useTour(
     view: {
       kind,
       started,
+      minutes: Math.max(
+        1,
+        Math.round((steps.reduce((n, s) => n + words(s.voice), 0) / 2.5 / 60) * 1.2),
+      ),
       onStart: () => {
         audioRef.current ??= new Audio();
         audioRef.current.preload = 'auto';
@@ -370,7 +375,7 @@ export function useTour(
       openFile: step.open,
       editable:
         kind === 'help' ||
-        (!!(step.await?.editHeading || step.await?.editValue) && phase !== 'success'),
+        (!!(step.await?.editText || step.await?.editValue) && phase !== 'success'),
       muted,
       rate,
       onPause: () => setPaused((p) => !p),

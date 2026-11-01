@@ -10,9 +10,10 @@ import type { CoachingIssue } from '@coding-coach/sandbox';
 import { ReviewFeedbackPanel } from './ReviewFeedbackPanel';
 import { buildSrcDoc, type PreviewFile } from '@coding-coach/sandbox';
 import { BrowserChrome } from './preview/BrowserChrome';
-import { TourPointer, type TourView } from '@coding-coach/coach';
+import { CoachCard, TourPointer, type TourView } from '@coding-coach/coach';
 import { type FileMap } from './editor/codeMap';
 import { explainNullError, idProblems, pageIds } from './editor/idAssist';
+import { autoCloseTags } from './editor/autoCloseTags';
 import { registerEditorAssist, setSuggestedIds, showIdProblems } from './editor/editorAssist';
 import { makeFile } from '@coding-coach/sandbox';
 import { useHiddenChecks } from './project/useHiddenChecks';
@@ -237,9 +238,12 @@ export function AppWorkspace({
   const pointer = tour ?? (goalOn ? goal.view : undefined) ?? help.view;
   const touring = !!pointer?.started;
   // Everything but what the coach is on fades slightly. The browser less so:
-  // it is where the reaction to the code shows up.
+  // it is where the reaction to the code shows up, and not at all on the learner's turn.
   const dim = (r: 'explorer' | 'editor' | 'browser' | 'console' | 'task' | 'submit') =>
-    !touring || pointer!.focus === 'none' || pointer!.focus === r
+    !touring ||
+    pointer!.focus === 'none' ||
+    pointer!.focus === r ||
+    (r === 'browser' && pointer!.yourTurn)
       ? 'transition-[opacity,filter] duration-300'
       : `transition-[opacity,filter] duration-300 ${r === 'browser' ? 'opacity-75' : 'opacity-50 saturate-[.6]'}`;
 
@@ -552,6 +556,7 @@ export function AppWorkspace({
   const handleSubmit = useCallback(() => {
     if (checking) return;
     const frame = checkFrameRef.current;
+    // console.log('Submitting', frame);
     if (!frame) return;
     // A forgotten save must never fail a submit: what is typed is what is graded.
     setSavedFiles(files);
@@ -785,6 +790,7 @@ export function AppWorkspace({
                   editorRef.current = editor;
                   monacoRef.current = monaco;
                   wireHover(editor, monaco);
+                  autoCloseTags(editor);
                   editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, save);
                   setEditorReady((n) => n + 1);
                 }}
@@ -872,6 +878,8 @@ export function AppWorkspace({
               />
             </div>
           </div>
+
+          {touring && <CoachCard tour={pointer!} />}
 
           <RecoveryNotice
             show={stopped}

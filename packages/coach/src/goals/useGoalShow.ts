@@ -179,6 +179,7 @@ export function useGoalShow({ goals, blank, goalIndex, run, onDone, autoClose = 
       kind: 'help',
       started: true,
       onStart: () => {},
+      minutes: 1,
       say: step.say,
       at: step.at,
       typing: false,

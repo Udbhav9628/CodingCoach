@@ -30,10 +30,10 @@ const key = env.match(/^LLM_KEY="?([^"\n]+)"?/m)?.[1];
 if (!key) throw new Error('LLM_KEY missing from .env.local');
 
 const jiti = createJiti(import.meta.url);
-const { orderSummary } = await jiti.import('@coding-coach/content');
+const { playableTopics } = await jiti.import('@coding-coach/content');
 
 const clips = [];
-for (const task of orderSummary.exercises ?? []) {
+for (const task of playableTopics.flatMap((topic) => topic.exercises ?? [])) {
   for (const step of task.appProject?.tour?.steps ?? []) {
     clips.push({
       id: step.id,

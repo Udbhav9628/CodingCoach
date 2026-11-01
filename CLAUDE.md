@@ -2,12 +2,16 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-> **Product flow: the Nilaya order page only.** Where the sections further down describe a multi-topic course, landing page, or roadmap, this note wins.
+> **Product flow: a project-first roadmap, HTML → CSS → JS, with content built only up to the 1st capstone.** Where the sections further down describe a multi-topic course or a different roadmap, this note wins.
 >
-> - The only walkable experience is **Project 1, the Nilaya order summary** (`/learn?topicId=order-summary`): the opening demo, the tour, the build, coach chat, and grading. `/` opens that page.
-> - Earlier topics survive only as **theory lessons** the coach can open. When a lesson ends, the learner is back on the order page. Those topics have no exercises and are not on the roadmap.
-> - There is no landing page, roadmap, onboarding, or verify flow.
-> - The sections below on **Course Structure**, **Running Application / Story**, **Applied Practice** and the **Learn Page Flow** describe the earlier sequential model. Do not implement product flow from them. Their authoring rules for beats, the real-app exercise, the check script, coach walkthroughs and styling still apply to this project and its theory lessons.
+> - The course is a **roadmap of projects**, and more projects will be added over time. Two exist today: the **HTML intro** (`/learn?topicId=html-intro`) and **Project 1, the Nilaya order summary** (`/learn?topicId=order-summary`). Each one is the opening demo, the tour, the build, coach chat, and grading.
+> - The roadmap flows **HTML, then CSS, then JS**. The **complete roadmap is built and shown** to the learner: every stage and project slot, including the ones with no content yet.
+> - **Content is built only up to the 1st capstone.** Projects and lessons after it appear on the roadmap as upcoming and are not authored or walkable until they are designed. Do not author content past the 1st capstone without being asked.
+> - Earlier topics survive as **theory lessons** the coach can open. When a lesson ends, the learner is back on the project they came from. Those topics have no exercises of their own.
+> - The HTML intro's exercise is one line the learner adds to the card, graded from the rendered page, with one source-text hint (`htmlHint`) per failed submit.
+> - An unknown `topicId` still lands on the order page.
+> - There is no onboarding or verify flow. The roadmap is the learner's map of where they are and what comes next.
+> - The sections below on **Course Structure**, **Running Application / Story**, **Applied Practice** and the **Learn Page Flow** describe the earlier sequential model. Do not implement product flow from them. Their authoring rules for beats, the real-app exercise, the check script, coach walkthroughs and styling still apply to every project and its theory lessons.
 
 ---
 
@@ -1105,6 +1109,7 @@ A brief where the learner only presses Continue is a slideshow. **At least one b
 Each of these was arrived at by getting it wrong first:
 
 - **The learner acts; the coach narrates.** A beat with `await: 'tap'` does not advance until they press the app's own button. "I broke it" is a completely different memory from "I watched it break." The coach asks — it never taps for them.
+- **The coach's card is docked, never floating.** It sits under the preview in the right column (`CoachCard`), so it never covers the code or the page the learner is reading. Only the pointer (ring, hand, trail) moves.
 - **Nothing moves.** An earlier version flew the product from the side panel to centre stage. It was unreadable, and it broke the learner's map of the screen ("where did it go / where did it come back to"). The product stays exactly where it will live for the rest of the exercise; the room dims around it instead.
 - **Dim everything except the product, the coach, and the code the coach is talking about.** Those are the attention. The tour dims the regions it is not on. Fading the preview would hide the thing the coach is pointing at.
 - **A pointing finger only on something tappable.** A ring says "look here"; a finger says "press here." A finger on a number a beginner can't press is an instruction they will try to follow.
@@ -1200,7 +1205,7 @@ yarn typecheck  # tsc in every package
 yarn lint       # ESLint for the whole repo
 ```
 
-No test suite is configured. Curriculum content is still **verified, not eyeballed**, using throwaway scripts run from the repo root (where `jiti` resolves) and deleted afterwards:
+`yarn test` runs vitest in `packages/content` (the HTML exercise's check and hints, in jsdom). Everything else is **verified, not eyeballed**, using throwaway scripts run from the repo root (where `jiti` resolves) and deleted afterwards:
 
 - Load the order page and the theory lessons through `jiti` and check every authored claim against real JavaScript: `predict` answers, `reduce` steps and choice previews, and `machine` lane results.
 - **Real-app exercises:** run `script.js` against a minimal DOM shim and replay `check`. The untouched starter must fail, every reasonable fix must pass, and a hardcoded answer must fail.

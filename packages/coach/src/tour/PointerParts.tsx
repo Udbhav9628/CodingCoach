@@ -11,7 +11,8 @@ export function PlayGate({ tour }: { tour: TourView }) {
         </div>
         <h2 className="text-[17px] font-semibold text-white">Watch me build the page</h2>
         <p className="mt-1.5 text-[13px] text-text-low">
-          About 4 minutes, with sound. Then it&apos;s your turn.
+          About {tour.minutes} {tour.minutes === 1 ? 'minute' : 'minutes'}, with sound. Then
+          it&apos;s your turn.
         </p>
         <button
           onClick={tour.onStart}

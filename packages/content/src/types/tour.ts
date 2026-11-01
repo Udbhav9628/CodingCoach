@@ -35,8 +35,8 @@ export type TourStep = TourLine & {
   await?: {
     tapFile?: string;
     tapApp?: string;
-    /** Change the text of the first `<h1>` in `file` away from `original`. */
-    editHeading?: { file: string; original: string };
+    /** Change the text of the first element in `file` matching `selector` to something else that isn't empty. */
+    editText?: { file: string; selector: string; original: string };
     /** Change the value `name` is declared with in `file` to exactly `to`. */
     editValue?: { file: string; name: string; to: string };
     nudge: TourLine;

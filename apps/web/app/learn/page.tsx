@@ -10,12 +10,12 @@ import {
   type TheorySection,
   type TopicTask,
   ORDER_PAGE_PATH,
-  ORDER_TOPIC_ID,
+  findTopic,
 } from '@coding-coach/content';
 import { TheoryFlow } from '@coding-coach/theory';
 import { CelebrationMoment } from '@coding-coach/workspace';
 import { AppWorkspace } from '@coding-coach/workspace';
-import type { CheckResult } from '@coding-coach/sandbox';
+import { htmlHint, type CheckResult } from '@coding-coach/sandbox';
 import { DesktopOnlyNotice } from '@coding-coach/ui';
 import { useIsMobile } from '@/app/learn/useIsMobile';
 import { goalsOnPage, useProjectFiles } from '@coding-coach/workspace';
@@ -31,12 +31,12 @@ function LearnPageContent() {
   const topicIdParam = searchParams.get('topicId');
 
   useEffect(() => {
-    if (topicIdParam !== ORDER_TOPIC_ID) {
+    if (!findTopic(topicIdParam)) {
       router.replace(ORDER_PAGE_PATH);
     }
   }, [topicIdParam, router]);
 
-  const currentTopic = orderSummary;
+  const currentTopic = findTopic(topicIdParam) ?? orderSummary;
   const tasks = currentTopic?.exercises ?? [];
   const currentTask: TopicTask | undefined = tasks[0];
   const startsInTheory = (currentTask?.theory?.length ?? 0) > 0;
@@ -111,12 +111,19 @@ function LearnPageContent() {
         issue_count: failed.length,
         failed_issues: failed.map((f) => f.label),
       });
+      const nudge = 'Try it in the preview and watch what actually happens.';
+      const spec = appProject?.sourceHints;
+      const source = project.files?.find((file) => file.name === spec?.file)?.content;
+      const hint = spec && source !== undefined ? htmlHint(source, spec) : null;
+      if (hint) track('exercise_hint_shown', { ...facts, hint_kind: hint.kind });
       setCoachingIssues(
-        failed.map((f) => ({
-          what: f.label,
-          why: f.detail ?? "That's not what the app does yet.",
-          nudge: 'Try it in the preview and watch what actually happens.',
-        })),
+        hint
+          ? [{ what: `Add "${spec?.line}" to the card`, why: hint.text, nudge: hint.next }]
+          : failed.map((f) => ({
+              what: f.label,
+              why: f.detail ?? "That's not what the app does yet.",
+              nudge,
+            })),
       );
       setReviewStatus('failed');
       return;
