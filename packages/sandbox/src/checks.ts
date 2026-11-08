@@ -1,7 +1,11 @@
+import type { SourceFix } from './sourceHints';
+
 export interface CoachingIssue {
   what: string;
   why: string;
   nudge: string;
+  /** Offered as a button beside the issue. */
+  fix?: SourceFix;
 }
 
 export interface CheckResult {
@@ -10,12 +14,15 @@ export interface CheckResult {
   /** The symptom, in plain English, for the coach to explain the failure with.
    *  Never the expected value — naming it hands over part of the answer. */
   detail?: string;
+  /** Where to look next, said in place of the general "try it in the preview" when the page can
+   *  look right and still fail (a typed-in number). */
+  hint?: string;
 }
 
 export interface OrderSpec {
   file: string;
   list: Record<string, string | number | boolean>[];
-  /** Said when the order's values can't be found in the file to swap. */
+  /** Said when none of the first order's values is found in the file to swap. */
   missing: string;
 }
 

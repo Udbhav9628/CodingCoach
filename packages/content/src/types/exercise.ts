@@ -1,4 +1,5 @@
 import type { Beat } from './beats';
+import type { SourceHintSpec, StarterKeep } from '@coding-coach/sandbox';
 import type { TourStep } from './tour';
 
 // The universal exercise-pass payoff (see CLAUDE.md's "Success-screen design"
@@ -58,9 +59,12 @@ export interface TopicTask {
     // Unlisted ids are described from the page itself.
     pageSpots?: Record<string, string>;
     site?: { title: string; url: string };
-    // Graded against several orders: the named values in `file` are swapped for
-    // each (withValues), and `check` receives the current one as `__order`. A
+    // Graded against several orders, and `check` receives the current one as `__order`. A
     // goal passes only if it passes for every order, so a typed-in answer can't.
+    // The first order is the one the task describes, and its values must all differ: the
+    // learner picks their own variable names, so each input is found by the number they
+    // gave it (withInputs), never by name. An input they didn't keep in a variable stays
+    // as the task gave it. `missing` is shown only when none is found.
     orders?: {
       file: string;
       list: Record<string, string | number | boolean>[];
@@ -70,11 +74,15 @@ export interface TopicTask {
     // points and talks; `set` is what that spot shows while they do. `showBlank`
     // is the page before any goal, so the walkthrough starts from the dashes.
     showBlank?: PageChange[];
+    // Beginner hints read from the learner's source, because the rendered page can't show a missing closing tag or a typo. One hint is shown per failed submit, picked by `kind`.
+    sourceHints?: SourceHintSpec;
+    // The starter lines each file must keep. A hint's fix button puts them back without touching the learner's own lines.
+    keep?: StarterKeep;
     goals?: {
       label: string;
       detail: string;
-      /** Text that is in index.html once this goal's elements are on the page. */
-      marker: string;
+      /** Text that is in index.html once this goal's page is in. Needed with `bringIn`, so a page that already has it is not typed again. It never decides whether the goal shows: that is the learner's saved progress, so deleting markup can't hide a goal. */
+      marker?: string;
       /** The coach types this goal's HTML and CSS once the goal before it passes. The first goal has none: the opening tour builds it. */
       bringIn?: TourStep[];
       showMe: { order?: number; point?: string; say: string; set?: PageChange[] }[];

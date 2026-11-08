@@ -1,6 +1,7 @@
 import type { PreviewFile } from '@coding-coach/sandbox';
 import type { CheckResult } from '@coding-coach/sandbox';
 import type { ChangesSince, CoachHelpRequest } from '@coding-coach/ai';
+import { MAX_EDITS, MAX_LINES, LINE_CAP } from '../constants';
 
 // "I tried it, still stuck" only means something if the coach can see what they
 // tried. Rather than log every keystroke, the workspace keeps one snapshot of
@@ -12,10 +13,6 @@ export interface Snapshot {
   error: string | null;
   consoleCount: number;
 }
-
-const MAX_EDITS = 6;
-const MAX_LINES = 8;
-const LINE_CAP = 200;
 
 export function snapshot(
   files: PreviewFile[],

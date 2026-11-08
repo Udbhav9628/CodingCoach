@@ -7,16 +7,8 @@ import { CoachSpeech, formatContent, useTypewriter } from '@coding-coach/coach-c
 import { Button } from '@coding-coach/ui';
 import { NavArrow } from '@coding-coach/ui';
 import { EASE } from '@coding-coach/ui';
-import {
-  LANE_STAGGER,
-  LANE_DURATION,
-  NOTE_AT,
-  APP_AT,
-  NEXT_AT,
-  Lane,
-  RowLane,
-  StepLane,
-} from '../parts/MachineLanes';
+import { Lane, RowLane, StepLane } from '../parts/MachineLanes';
+import { LANE_STAGGER, LANE_DURATION, NOTE_AT, APP_AT, NEXT_AT } from '../constants';
 
 // Default runs every lane on one press, so two lanes can be seen together. `stepped` exists because three lanes beside the app on one press overlapped, and each result landed on the same frame as its row. One lane at a time: the first is demonstrated (a rule has to be shown before it is applied), then the learner sends each pair. The result holds, and only then does the app light up.
 

@@ -2,6 +2,7 @@
 
 import { motion } from 'framer-motion';
 import type { ComparisonOp } from '@coding-coach/content';
+import { RULER_PX } from '../constants';
 
 // The gate never computes the answer. It shows what is stored, with its real type: a boolean lights the gate, a quoted "true" shows as text, a missing variable shows a question mark. Cards wired into an operator circle were tried and lost the thread — keep the sign and add lines to it.
 
@@ -71,7 +72,6 @@ interface Props {
   companion?: boolean;
 }
 
-const RULER_PX = 220;
 const LINE_TONES = ['border-amber-400/80 text-amber-300', 'border-orange-400/80 text-orange-300'];
 
 function Gate({

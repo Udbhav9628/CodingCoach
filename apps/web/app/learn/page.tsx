@@ -15,10 +15,10 @@ import {
 import { TheoryFlow } from '@coding-coach/theory';
 import { CelebrationMoment } from '@coding-coach/workspace';
 import { AppWorkspace } from '@coding-coach/workspace';
-import { htmlHint, type CheckResult } from '@coding-coach/sandbox';
+import { sourceHint, type CheckResult } from '@coding-coach/sandbox';
 import { DesktopOnlyNotice } from '@coding-coach/ui';
 import { useIsMobile } from '@/app/learn/useIsMobile';
-import { goalsOnPage, useProjectFiles } from '@coding-coach/workspace';
+import { useProjectFiles } from '@coding-coach/workspace';
 import type { CoachingIssue } from '@coding-coach/sandbox';
 import { clearDraft, draftKey } from '@coding-coach/workspace';
 import { markExerciseCompleted } from '@coding-coach/data';
@@ -112,17 +112,36 @@ function LearnPageContent() {
         failed_issues: failed.map((f) => f.label),
       });
       const nudge = 'Try it in the preview and watch what actually happens.';
-      const spec = appProject?.sourceHints;
-      const source = project.files?.find((file) => file.name === spec?.file)?.content;
-      const hint = spec && source !== undefined ? htmlHint(source, spec) : null;
+      const hint = sourceHint({
+        spec: appProject?.sourceHints,
+        files: project.files ?? [],
+        originalFiles: appProject?.files ?? [],
+        keep: appProject?.keep,
+        failed: failed.map((f) => f.label),
+      });
       if (hint) track('exercise_hint_shown', { ...facts, hint_kind: hint.kind });
+      // A goal the coach hasn't brought in yet has no page to judge, so only the goals in view are
+      // listed. Passing still needs every goal, and the next one is listed if none in view failed.
+      const goalLabels = (appProject?.goals ?? []).map((goal) => goal.label);
+      const reachedLabels = goalLabels.slice(0, project.reachedGoals);
+      const inView = failed.filter(
+        (f) => !goalLabels.includes(f.label) || reachedLabels.includes(f.label),
+      );
+      const shown = inView.length > 0 ? inView : failed.slice(0, 1);
       setCoachingIssues(
         hint
-          ? [{ what: `Add "${spec?.line}" to the card`, why: hint.text, nudge: hint.next }]
-          : failed.map((f) => ({
+          ? [
+              {
+                what: hint.title,
+                why: hint.text,
+                nudge: hint.next,
+                fix: hint.fix,
+              },
+            ]
+          : shown.map((f) => ({
               what: f.label,
               why: f.detail ?? "That's not what the app does yet.",
-              nudge,
+              nudge: f.hint ?? nudge,
             })),
       );
       setReviewStatus('failed');
@@ -151,11 +170,12 @@ function LearnPageContent() {
   let stageContent: ReactNode = null;
 
   if (appProject && stage.kind === 'editor' && !isMobile) {
-    const pageHtml = project.files?.find((file) => file.name === 'index.html')?.content ?? '';
-    const visibleGoals = goalsOnPage(pageHtml, appProject.goals ?? []);
+    const visibleGoals = (appProject.goals ?? []).slice(0, project.reachedGoals);
     const goalStatus = visibleGoals.map(
       (goal) => !!goalResults?.find((result) => result.label === goal.label)?.pass,
     );
+    // A goal that has passed since Submit no longer belongs in its list of issues.
+    const passedLabels = new Set((goalResults ?? []).filter((r) => r.pass).map((r) => r.label));
     stageContent = (
       <div className="h-full w-full lg:flex lg:flex-row gap-0 relative">
         {project.files && (
@@ -180,6 +200,7 @@ function LearnPageContent() {
             onBack={backToDemo}
             files={project.files}
             originalFiles={appProject.files}
+            keep={appProject.keep}
             onFilesChange={project.edit}
             checkScript={appProject.check}
             editable={appProject.editable}
@@ -194,7 +215,11 @@ function LearnPageContent() {
             onTourFileTap={(file) => project.tourNotify({ type: 'file', file })}
             followTyping={!!project.coachView?.typing}
             reviewStatus={reviewStatus}
-            coachingIssues={coachingIssues}
+            coachingIssues={coachingIssues.filter((issue) => !passedLabels.has(issue.what))}
+            onIssueFixed={() => {
+              setCoachingIssues([]);
+              setReviewStatus('idle');
+            }}
             onSubmit={handleAppSubmit}
             onAppClick={(id) => {
               project.tourNotify({ type: 'app', id });

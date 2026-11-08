@@ -2,11 +2,17 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import Editor, { Monaco } from '@monaco-editor/react';
-import { defineEditorTheme, EDITOR_THEME } from './editor/editorTheme';
+import { defineEditorTheme } from './editor/editorTheme';
 import { motion } from 'framer-motion';
 import { Button } from '@coding-coach/ui';
 import { ReviewStatus } from './types';
-import type { CoachingIssue } from '@coding-coach/sandbox';
+import {
+  repairFile,
+  starterIssue,
+  type CoachingIssue,
+  type SourceFix,
+  type StarterKeep,
+} from '@coding-coach/sandbox';
 import { ReviewFeedbackPanel } from './ReviewFeedbackPanel';
 import { buildSrcDoc, type PreviewFile } from '@coding-coach/sandbox';
 import { BrowserChrome } from './preview/BrowserChrome';
@@ -18,15 +24,23 @@ import { registerEditorAssist, setSuggestedIds, showIdProblems } from './editor/
 import { makeFile } from '@coding-coach/sandbox';
 import { useHiddenChecks } from './project/useHiddenChecks';
 import { ConsolePanel, type ConsoleLine } from './preview/ConsolePanel';
-import { RecoveryNotice } from './preview/RecoveryNotice';
+import { useErrorStreak } from './preview/useErrorStreak';
 import { FileExplorer, IdeToolbar, NewFileInput } from './editor/FileNav';
 import type { CheckResult, OrderSpec } from '@coding-coach/sandbox';
-import { clearDraft, saveDraft } from './project/drafts';
+import { saveDraft } from './project/drafts';
 import { useCoachHelp } from '@coding-coach/coach';
 import { GoalList } from '@coding-coach/coach';
 import { useGoalShow, type ShownGoal } from '@coding-coach/coach';
 import type { PageChange } from '@coding-coach/content';
-import { lineInFile, TOUR_RELOAD_MS, RELOAD_DEBOUNCE_MS, mergeMaps } from './preview/pageSync';
+import { lineInFile, mergeMaps } from './preview/pageSync';
+import {
+  EDITOR_THEME,
+  PAGE_RENDERED_NOTHING,
+  RELOAD_DEBOUNCE_MS,
+  TOUR_RELOAD_MS,
+  UNDO_TIP_MAC,
+  UNDO_TIP_OTHER,
+} from './constants';
 
 // The preview is the learner's own HTML, CSS, and JS. Edits apply on save, not on each keystroke; the tour follows what is typed because the learner isn't the one typing.
 // `console.log` is shown here, not in devtools. Hover rings come from the learner's own code, so a rename still works.
@@ -35,11 +49,15 @@ interface Props {
   /** May be empty: a scratch project the learner creates from nothing. */
   files: PreviewFile[];
   onFilesChange: (files: PreviewFile[]) => void;
-  /** What Restore goes back to. Empty for a project the learner authored. */
+  /** What a hint's fix goes back to. Empty for a project the learner authored. */
   originalFiles: PreviewFile[];
+  /** The starter lines a hint's fix puts back without touching the learner's own. */
+  keep?: StarterKeep;
   checkScript: string;
   reviewStatus: ReviewStatus;
   coachingIssues?: CoachingIssue[];
+  /** A coaching issue's fix was applied, so that issue no longer describes the page. */
+  onIssueFixed?: () => void;
   onSubmit: (results: CheckResult[]) => void;
   onBack?: () => void;
   onAppClick?: (id: string | null) => void;
@@ -75,7 +93,7 @@ interface Props {
   /** The coach just added a goal's page: play that goal now, then close by itself. */
   goalRequest?: { goal: number; run: number } | null;
   onGoalRequestDone?: () => void;
-  /** Named values in `file` are swapped per order, and `check` receives the current one as `__order`. */
+  /** Each order is swapped into `file`, its inputs found by value, and `check` receives it as `__order`. */
   orders?: OrderSpec;
 }
 
@@ -83,9 +101,11 @@ export function AppWorkspace({
   files,
   onFilesChange,
   originalFiles,
+  keep,
   checkScript,
   reviewStatus,
   coachingIssues = [],
+  onIssueFixed,
   onSubmit,
   onBack,
   onAppClick,
@@ -140,8 +160,16 @@ export function AppWorkspace({
   });
   const goalOn = !!goal.view && !tour;
   const tourLock = (tour && !tour.editable) || goalOn ? 'pointer-events-none' : '';
+  // Task on a page that lost its starter would point at parts that are gone, so it says that first.
+  const [taskAsked, setTaskAsked] = useState(false);
+  const taskIssue = taskAsked ? starterIssue({ files, originalFiles, keep }) : null;
+  if (taskAsked && !taskIssue) setTaskAsked(false);
   const openGoal = () => {
     if (tour || !goals?.length) return;
+    if (starterIssue({ files, originalFiles, keep })) {
+      setTaskAsked(true);
+      return;
+    }
     const done = goals.map((_, i) => !!goalDone?.[i]);
     const next = done.findIndex((ok) => !ok);
     setGoalRun({ goal: next, run: Date.now(), done });
@@ -200,6 +228,7 @@ export function AppWorkspace({
   } | null>(null);
   const [blank, setBlank] = useState(false);
   const [checking, setChecking] = useState(false);
+  const { struggling, loadStarted, errorSeen, loadReady } = useErrorStreak();
 
   // Rebuilt when the saved files change, not on every keystroke.
   const [srcDoc, setSrcDoc] = useState(() => buildSrcDoc(applied));
@@ -234,6 +263,7 @@ export function AppWorkspace({
     goals: goalsRef,
     exerciseId,
     disabled: !!tour || goalOn,
+    nudge: struggling,
   });
   const pointer = tour ?? (goalOn ? goal.view : undefined) ?? help.view;
   const touring = !!pointer?.started;
@@ -326,13 +356,14 @@ export function AppWorkspace({
         setLogs([]);
         setAppError(null);
         setBlank(false);
+        loadStarted();
         setSrcDoc(buildSrcDoc(applied));
         setReloads((n) => n + 1);
       },
       followTyping ? TOUR_RELOAD_MS : 0,
     );
     return () => clearTimeout(t);
-  }, [applied, reloadNonce, followTyping]);
+  }, [applied, reloadNonce, followTyping, loadStarted]);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
@@ -370,8 +401,10 @@ export function AppWorkspace({
           line: mapped?.line ?? d.line ?? null,
           file: named ?? mapped?.file,
         });
+        errorSeen(d.message);
       }
       if (d.type === 'ready') {
+        loadReady();
         setBlank(!d.hasContent);
         const shot = pictureRef.current;
         if (shot) {
@@ -387,7 +420,7 @@ export function AppWorkspace({
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [onAppClick, resolveCheck]);
+  }, [onAppClick, resolveCheck, errorSeen, loadReady]);
 
   const postToApp = useCallback((msg: Record<string, unknown>) => {
     frameRef.current?.contentWindow?.postMessage({ __coachCmd: true, ...msg }, '*');
@@ -556,7 +589,6 @@ export function AppWorkspace({
   const handleSubmit = useCallback(() => {
     if (checking) return;
     const frame = checkFrameRef.current;
-    // console.log('Submitting', frame);
     if (!frame) return;
     // A forgotten save must never fail a submit: what is typed is what is graded.
     setSavedFiles(files);
@@ -567,36 +599,53 @@ export function AppWorkspace({
     });
   }, [checking, runChecks, onSubmit, files]);
 
-  // Restore only exists where there is an authored original. A project the learner wrote has none; Start over is the way back.
   const openInTab = () => {
     const url = URL.createObjectURL(new Blob([buildSrcDoc(applied)], { type: 'text/html' }));
     window.open(url, '_blank', 'noopener');
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   };
 
-  const undoLast = () => editorRef.current?.trigger('recover', 'undo', null);
-  const original = current ? originalFiles.find((f) => f.name === current.name) : undefined;
-  const restoreFile = () => {
-    if (!original || !current) return;
-    onFilesChange(
-      files.map((f) => (f.name === current.name ? { ...f, content: original.content } : f)),
-    );
+  /** In the open file the change goes through Monaco as an edit, so Cmd+Z takes it back like any
+   *  change of the learner's own. A starter file that was deleted is added back. */
+  const writeFile = (name: string, content: string) => {
+    const editor = editorRef.current;
+    const model = editor?.getModel();
+    const exists = files.some((f) => f.name === name);
+    if (exists && model && model.uri.path.replace(/^\//, '') === name) {
+      editor.pushUndoStop();
+      editor.executeEdits('repair', [{ range: model.getFullModelRange(), text: content }]);
+      editor.pushUndoStop();
+    } else if (exists) {
+      onFilesChange(files.map((f) => (f.name === name ? { ...f, content } : f)));
+    } else {
+      const base = originalFiles.find((f) => f.name === name);
+      if (!base) return;
+      onFilesChange([...files, { ...base, content }]);
+      setActiveFile(name);
+    }
     setSavedFiles((prev) =>
-      prev.map((f) => (f.name === current.name ? { ...f, content: original.content } : f)),
+      prev.some((f) => f.name === name)
+        ? prev.map((f) => (f.name === name ? { ...f, content } : f))
+        : [...prev, { ...originalFiles.find((f) => f.name === name)!, content }],
     );
-    editorRef.current?.setValue(original.content);
   };
-  const startOver = () => {
-    if (!confirm('Start over? Every file in this project is deleted, and that cannot be undone.'))
-      return;
-    if (persistKey) clearDraft(persistKey);
-    const fresh = originalFiles.map((f) => ({ ...f }));
-    onFilesChange(fresh);
-    setSavedFiles(fresh);
-    setDraftName(null);
-    setNameError(null);
+  // Where the exercise knows its starter lines, a hint's fix only puts those back, so the
+  // learner's own lines survive.
+  /** The file with its missing starter lines put back, from the file as it is now. */
+  const repaired = (name: string) => {
+    const live = files.find((f) => f.name === name);
+    const fileKeep = keep?.files[name];
+    return live && fileKeep ? repairFile(live, fileKeep)?.content : undefined;
   };
-
+  // Worked out when pressed, so typing done since Submit is never undone.
+  const applyFix = (fix: SourceFix) => {
+    const exists = files.some((f) => f.name === fix.file);
+    const content = exists
+      ? repaired(fix.file)
+      : originalFiles.find((f) => f.name === fix.file)?.content;
+    if (content !== undefined) writeFile(fix.file, content);
+    onIssueFixed?.();
+  };
   const commitNewFile = () => {
     const made = makeFile(draftName ?? '', files, maxFiles);
     if ('error' in made) {
@@ -617,29 +666,43 @@ export function AppWorkspace({
 
   // On a project the learner is building from nothing, "rendered nothing" is
   // simply true until the first tag. `empty` stays quiet. A crash or a blank
-  // page after that is a real stop.
-  const empty = open && files.every((f) => !f.content.trim());
+  // page after that is a real stop. A project that lost one of its starter files is
+  // not being built from nothing, so it stops.
+  const lostStarter = originalFiles.some((o) => !files.some((f) => f.name === o.name));
+  const empty = open && !lostStarter && files.every((f) => !f.content.trim());
   // While the coach is building the page, a blank or half-typed page is the
-  // point, not a fault: no red notice until the intro is over.
+  // point, not a fault: nothing is reported until the intro is over.
   const stopped = !tour && !empty && (!!appError || blank);
   const status = empty ? 'empty' : stopped ? 'stopped' : 'live';
   const statusDot = empty ? 'bg-text-low/40' : stopped ? 'bg-rose-400' : 'bg-emerald-400';
-  const noticeTitle = appError
-    ? 'The app stopped running.'
-    : blank
-      ? 'The app rendered nothing.'
-      : undefined;
-  const missingSpot = appError
-    ? explainNullError(
-        appError.message,
-        appError.line
-          ? applied.find((f) => f.name === appError.file)?.content.split('\n')[appError.line - 1]
-          : undefined,
-      )
-    : null;
-  const noticeDetail = appError
-    ? `${missingSpot ?? appError.message}${appError.line ? ` (${appError.file ? `${appError.file}, ` : ''}line ${appError.line})` : ''}`
-    : null;
+  // A stop is told in the Console, where a developer looks, with the shortcut that takes the
+  // last change back. No banner and no button: undo is what they will use in any editor.
+  const stoppedLines: ConsoleLine[] = [];
+  if (stopped) {
+    const spot = appError
+      ? explainNullError(
+          appError.message,
+          appError.line
+            ? applied.find((f) => f.name === appError.file)?.content.split('\n')[appError.line - 1]
+            : undefined,
+        )
+      : null;
+    const where = appError?.line
+      ? ` (${appError.file ? `${appError.file}, ` : ''}line ${appError.line})`
+      : '';
+    stoppedLines.push(
+      {
+        level: 'error',
+        text: appError ? `${spot ?? appError.message}${where}` : PAGE_RENDERED_NOTHING,
+        id: -1,
+      },
+      {
+        level: 'tip',
+        text: /Mac|iPhone|iPad/.test(navigator.userAgent) ? UNDO_TIP_MAC : UNDO_TIP_OTHER,
+        id: -2,
+      },
+    );
+  }
 
   const handleEditorWillMount = (monaco: Monaco) => {
     monaco.languages.typescript.javascriptDefaults.setDiagnosticsOptions({
@@ -824,14 +887,11 @@ export function AppWorkspace({
             )}
           </div>
 
-          <ConsolePanel logs={logs} className={dim('console')} />
+          <ConsolePanel logs={[...logs, ...stoppedLines]} className={dim('console')} />
         </div>
 
         <div className="w-[42%] min-w-[380px] shrink-0 border-l border-border bg-background flex flex-col overflow-y-auto">
-          <div
-            data-tour="browser"
-            className={`flex-1 min-h-0 flex flex-col relative ${dim('browser')}`}
-          >
+          <div data-tour="browser" className={`flex-1 flex flex-col relative ${dim('browser')}`}>
             {/* A dimmed browser still shows that something just changed in it. */}
             {touring &&
               pointer!.focus !== 'browser' &&
@@ -881,20 +941,28 @@ export function AppWorkspace({
 
           {touring && <CoachCard tour={pointer!} />}
 
-          <RecoveryNotice
-            show={stopped}
-            title={noticeTitle}
-            detail={noticeDetail}
-            onUndo={undoLast}
-            restoreName={original ? current?.name : undefined}
-            onRestore={restoreFile}
-            onStartOver={startOver}
-          />
-
-          {reviewStatus === 'failed' && coachingIssues.length > 0 && (
+          {taskIssue ? (
             <div className="p-4">
-              <ReviewFeedbackPanel issues={coachingIssues} />
+              <ReviewFeedbackPanel
+                heading="Before your task"
+                issues={[
+                  {
+                    what: taskIssue.title,
+                    why: taskIssue.text,
+                    nudge: taskIssue.next,
+                    fix: taskIssue.fix,
+                  },
+                ]}
+                onFix={applyFix}
+              />
             </div>
+          ) : (
+            reviewStatus === 'failed' &&
+            coachingIssues.length > 0 && (
+              <div className="p-4">
+                <ReviewFeedbackPanel issues={coachingIssues} onFix={applyFix} />
+              </div>
+            )
           )}
         </div>
       </div>

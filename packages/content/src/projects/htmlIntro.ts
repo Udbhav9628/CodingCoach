@@ -15,7 +15,7 @@ const STORE = `  <p>NILAYA</p>
 `;
 const SHOE = `  <p>Kora Running Shoes · size 8</p>
 `;
-const PRICE = `  <p>Price: <span id="price">₹2,499</span></p>
+const PRICE = `  <p>Price: <span id="price">$24.99</span></p>
 `;
 const BUTTON = `  <button id="track">Track my order</button>
 `;
@@ -128,9 +128,9 @@ const INTRO: TourStep[] = [
     say: 'Your turn. Change the price.',
     voice: 'Your turn. Change the price inside the span. Type any number you like.',
     await: {
-      editText: { file: 'index.html', selector: '#price', original: '₹2,499' },
+      editText: { file: 'index.html', selector: '#price', original: '$24.99' },
       nudge: {
-        say: 'Change the ₹2,499 between the span tags.',
+        say: 'Change the $24.99 between the span tags.',
         voice:
           'Look closely. The price is written between the span tags. Change it, and watch the preview.',
       },
@@ -180,6 +180,8 @@ const INTRO: TourStep[] = [
   },
 ];
 
+const KEEP_CHECK = 'Nothing that was on the page is missing';
+
 const CHECK = `const card = document.querySelector("body > div");
 const text = (el) => ((el && el.textContent) || "").trim();
 const lines = [...document.querySelectorAll("p")];
@@ -189,16 +191,21 @@ return [
   { label: "The page has a Delivery line",
     pass: !!delivery,
     detail: blank ? "There's a line with no text in it." : "There's no Delivery line on the page yet." },
-  { label: "The Delivery line says ₹99",
-    pass: !!delivery && text(delivery).includes("99"),
-    detail: "The Delivery line doesn't show the ₹99." },
+  { label: "The Delivery line says $99",
+    pass: !!delivery && text(delivery).includes("$99"),
+    detail: "The Delivery line doesn't show the $99." },
   { label: "The Delivery line is inside the card",
     pass: !!delivery && !!card && card.contains(delivery),
     detail: "The Delivery line is outside the card." },
+  { label: "${KEEP_CHECK}",
+    pass: !!document.querySelector("h1") && !!card && !!card.querySelector("#price") &&
+      !!card.querySelector("#track") &&
+      [...card.querySelectorAll("p")].filter((p) => p !== delivery).length >= 3,
+    detail: "Part of the page that was there before isn't showing anymore." },
 ];
 `;
 
-const TASK = 'Add a line to the card that says Delivery: ₹99.';
+const TASK = 'Add a line to the card that says Delivery: $99.';
 
 export const htmlIntro: ModuleTopic = {
   id: HTML_INTRO_TOPIC_ID,
@@ -209,7 +216,8 @@ export const htmlIntro: ModuleTopic = {
       task: TASK,
       checklist: [
         'The page has a Delivery line',
-        'The Delivery line says ₹99',
+        'The Delivery line says $99',
+        KEEP_CHECK,
         'The Delivery line is inside the card',
       ],
       appProject: {
@@ -217,14 +225,39 @@ export const htmlIntro: ModuleTopic = {
         check: CHECK,
         editable: 'open',
         maxFiles: 3,
-        sourceHints: { file: 'index.html', tag: 'p', container: 'div', text: 'Delivery', line: 'Delivery: ₹99' },
+        sourceHints: {
+          kind: 'add-html-line',
+          file: 'index.html',
+          tag: 'p',
+          container: 'div',
+          text: 'Delivery',
+          line: 'Delivery: $99',
+        },
+        keep: {
+          check: KEEP_CHECK,
+          files: {
+            'index.html': {
+              called: 'card',
+              added: ['Delivery'],
+              // Marked by tag, id, or text the tour never asks the learner to change. A reworded line still counts as kept.
+              lines: [
+                { name: 'the heading', mark: '<h1', line: HEADING },
+                { name: "the card's opening <div>", mark: '<div', line: BOX_OPEN },
+                { name: 'the store name', mark: 'NILAYA', line: STORE },
+                { name: 'the shoe', mark: 'Kora', line: SHOE },
+                { name: 'the price', mark: 'id="price"', line: PRICE },
+                { name: 'the button', mark: 'id="track"', line: BUTTON },
+                { name: "the card's closing </div>", mark: '</div>', line: BOX_CLOSE },
+              ],
+            },
+          },
+        },
         goals: [
           {
             label: TASK,
-            marker: '<h1>',
             detail: 'One more line in the card, like the others.',
             showMe: [
-              { point: 'body > div', say: 'Add one more line to this card: Delivery, ₹99.' },
+              { point: 'body > div', say: 'Add one more line to this card: Delivery, $99.' },
             ],
           },
         ],

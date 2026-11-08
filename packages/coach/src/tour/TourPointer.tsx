@@ -6,6 +6,7 @@ import type { TourTarget } from '@coding-coach/content';
 import { CoachAvatar } from '@coding-coach/coach-core';
 import type { Rect, TourView } from './types';
 import { PlayGate, arc, same, lineRangeOf, resolve } from './PointerParts';
+import { MEASURE_MS } from '../constants';
 
 // Positions are measured live, so the hand follows typing, scrolling, and a reload. Sound waits for a click: browsers only allow it after one.
 
@@ -17,7 +18,6 @@ interface Props {
   editorRef: RefObject<any>;
 }
 
-const MEASURE_MS = 90;
 const SPRING = { type: 'spring', stiffness: 170, damping: 24 } as const;
 
 export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {

@@ -9,6 +9,7 @@ import { NavArrow } from '@coding-coach/ui';
 import { StepTrail } from '../parts/StepTrail';
 import { EASE } from '@coding-coach/ui';
 import { TONE, ValueToken, PickToken, Compare } from '../parts/ReduceTokens';
+import { JOIN, MATHS, FLIP_START, FLIP_EACH, FLIP_SETTLE } from '../constants';
 
 // A watched animation of the result carrying forward didn't explain anything. The belief to break is that JavaScript pairs the values that "belong together". The learner picks the first pair, then only two values are visible at a time, and a wrong call is caught at that step.
 // Testing forced the rest: "tap two" is the coach line and only tappable things pulse; each choice shows what it does to this pair; a number beside text gains quotes before the pieces slide together; the ending is the expected picture beside what JavaScript did. The line opens as written in the file, and each name flips to its value. Amber is a number, sky is text.
@@ -20,10 +21,6 @@ interface Props {
   onMilestone?: (name: string) => void;
 }
 
-// Collapse choreography, in ms.
-const JOIN = { quote: 700, slide: 450, fuse: 650 };
-const MATHS = { stack: 650, sum: 900 };
-
 type Stage = 'source' | 'pick' | 'predict' | 'step' | 'done';
 type Merge = null | 'quote' | 'slide' | 'fuse' | 'stack' | 'sum';
 
@@ -32,9 +29,6 @@ const asText = (v: ReduceValue): ReduceValue =>
 
 // A real variable name flips from name to value; any other label just sits above.
 const isVariable = (name?: string) => !!name && /^[A-Za-z_$][\w$]*$/.test(name);
-const FLIP_START = 450;
-const FLIP_EACH = 380;
-const FLIP_SETTLE = 700;
 
 export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
   // Commit to an answer first, then find the first pair, then work it through.

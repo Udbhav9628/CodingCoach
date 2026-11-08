@@ -461,11 +461,11 @@ export const orderSummary: ModuleTopic = {
           {
             label: "The shoe's price shows",
             marker: 'id="price"',
-            detail: 'The price of one pair shows on the shoe.',
+            detail: 'The price of one pair shows on the shoe. Keep it in a variable called price.',
             showMe: [
               {
                 point: '#price',
-                say: 'The price of one pair: two thousand, four hundred and ninety nine.',
+                say: 'The price of one pair: two thousand, four hundred and ninety nine. Keep it in a variable called price.',
                 set: [{ selector: '#price', text: '2499' }],
               },
             ],
@@ -475,7 +475,7 @@ export const orderSummary: ModuleTopic = {
             marker: 'id="subtotal"',
             bringIn: BRING_SAVING_BILL,
             detail:
-              'The old price crossed out, the saving (the old price minus the new one), how many pairs, and the subtotal. Money amounts show with ₹ in front, including the price.',
+              'The old price crossed out, the saving (the old price minus the new one), how many pairs, and the subtotal. Money amounts show with ₹ in front, including the price. Keep the old price in fullPrice and the pairs in pairs.',
             showMe: [
               {
                 point: '#price',
@@ -484,7 +484,7 @@ export const orderSummary: ModuleTopic = {
               },
               {
                 point: '#fullPrice',
-                say: 'Beside it, the old price, crossed out. Two thousand, nine hundred and ninety nine rupees.',
+                say: 'Beside it, the old price, crossed out. Two thousand, nine hundred and ninety nine rupees. Keep it in fullPrice.',
                 set: [{ selector: '#fullPrice', text: '₹2999' }],
               },
               {
@@ -494,7 +494,7 @@ export const orderSummary: ModuleTopic = {
               },
               {
                 point: '#pairs',
-                say: 'Two pairs were ordered.',
+                say: 'Two pairs were ordered. Keep that in pairs.',
                 set: [{ selector: '#pairs', text: '2' }],
               },
               {
@@ -509,11 +509,11 @@ export const orderSummary: ModuleTopic = {
             marker: 'id="toPay"',
             bringIn: BRING_PAY,
             detail:
-              'Delivery on its row, and the total they pay: the subtotal plus delivery. Both show with ₹ in front.',
+              'Delivery on its row, and the total they pay: the subtotal plus delivery. Both show with ₹ in front. Keep delivery in a variable called delivery.',
             showMe: [
               {
                 point: '#delivery',
-                say: 'Delivery is ninety nine rupees.',
+                say: 'Delivery is ninety nine rupees. Keep it in delivery.',
                 set: [{ selector: '#delivery', text: '₹99' }],
               },
               {
@@ -541,11 +541,11 @@ export const orderSummary: ModuleTopic = {
             marker: 'id="stock"',
             bringIn: BRING_STOCK,
             detail:
-              'Five pairs are on the shelf. After the order, warn only if one to three are left.',
+              'Five pairs are on the shelf, kept in a variable called inStock. After the order, warn only if one to three are left.',
             showMe: [
               {
                 point: '#stock',
-                say: 'Two pairs were ordered, leaving three. The warning shows with how many are left.',
+                say: 'Five pairs are on the shelf, in inStock. Two were ordered, leaving three. The warning shows with how many are left.',
                 set: [
                   { selector: '#stock', hidden: false },
                   { selector: '#stockLeft', text: '3' },
@@ -558,28 +558,47 @@ export const orderSummary: ModuleTopic = {
 const num = (sel) => { const d = text(sel).replace(/[^0-9.-]/g, ""); return d ? Number(d) : NaN; };
 const shown = (sel) => { const el = document.querySelector(sel); return !!el && !el.hidden; };
 const rupee = (sel) => text(sel).includes("₹");
-const subtotal = 2499 * 2;
-const toPay = subtotal + 99;
-const left = 5 - 2;
+const hint = "Look at where this number comes from in script.js. It should be worked out from your variables, so the page still works for a different order.";
+const o = __order;
+const subtotal = o.price * o.pairs;
+const toPay = subtotal + o.delivery;
+const left = o.inStock - o.pairs;
 const low = left > 0 && left <= 3;
 return [
   { label: "The shoe's price shows",
-    pass: num("#price") === 2499,
-    detail: "The shoe's price isn't showing the right number." },
+    pass: num("#price") === o.price,
+    detail: "The shoe's price isn't showing the right number.",
+    hint },
   { label: "The old price, the saving, the pairs and the subtotal show",
-    pass: num("#price") === 2499 && rupee("#price") && num("#fullPrice") === 2999 && rupee("#fullPrice") && num("#saved") === 500 && rupee("#saved") && num("#pairs") === 2 && num("#subtotal") === subtotal && rupee("#subtotal"),
-    detail: "The old price, the saving, the pairs, or the subtotal isn't right, or a money amount is missing ₹." },
+    pass: num("#price") === o.price && rupee("#price") && num("#fullPrice") === o.fullPrice && rupee("#fullPrice") && num("#saved") === o.fullPrice - o.price && rupee("#saved") && num("#pairs") === o.pairs && num("#subtotal") === subtotal && rupee("#subtotal"),
+    detail: "The old price, the saving, the pairs, or the subtotal isn't right, or a money amount is missing ₹.",
+    hint },
   { label: "What they pay shows, and adds up",
-    pass: num("#delivery") === 99 && rupee("#delivery") && num("#toPay") === toPay && rupee("#toPay"),
-    detail: "The delivery or what they pay doesn't add up, or is missing ₹." },
+    pass: num("#delivery") === o.delivery && rupee("#delivery") && num("#toPay") === toPay && rupee("#toPay"),
+    detail: "The delivery or what they pay doesn't add up, or is missing ₹.",
+    hint },
   { label: "Free returns show only when they should",
     pass: shown("#returns") === (toPay >= 5000),
-    detail: "The free-returns line shows when it shouldn't, or hides when it should show." },
+    detail: "The free-returns line shows when it shouldn't, or hides when it should show.",
+    hint },
   { label: "The low-stock warning shows only when few pairs are left",
     pass: shown("#stock") === low && (!low || num("#stockLeft") === left),
-    detail: "The low-stock warning shows at the wrong time, or shows the wrong number of pairs left." },
+    detail: "The low-stock warning shows at the wrong time, or shows the wrong number of pairs left.",
+    hint },
 ];
 `,
+        // The first run is the order the task describes; the rest sit either side of each rule: free returns at ₹4,999 and exactly ₹5,000, the warning at 4, 1 and 0 pairs left.
+        orders: {
+          file: 'script.js',
+          list: [
+            { price: 2499, fullPrice: 2999, pairs: 2, delivery: 99, inStock: 5 },
+            { price: 1200, fullPrice: 1500, pairs: 3, delivery: 150, inStock: 4 },
+            { price: 2450, fullPrice: 2900, pairs: 2, delivery: 99, inStock: 6 },
+            { price: 2450, fullPrice: 2900, pairs: 2, delivery: 100, inStock: 2 },
+          ],
+          missing:
+            'Keep the order’s facts (the price, the old price, the pairs, the delivery, the pairs on the shelf) in variables at the top of script.js, each as a plain number, so Nilaya can try your page with other orders.',
+        },
         tour: {
           steps: OPENING,
           leaveAt: { file: 'script.js', line: 'The shoe' },
@@ -595,8 +614,8 @@ return [
             content: `const price = 2499;
 const fullPrice = 2999;
 const pairs = 2;
-let stockLeft = 5;
-stockLeft = stockLeft - pairs;
+const inStock = 5;
+const stockLeft = inStock - pairs;
 
 const subtotal = price * pairs;
 const delivery = 99;
@@ -623,7 +642,7 @@ document.querySelector("#stockLeft").textContent = stockLeft;
         badge: 'Project 1 shipped',
         headline: 'You built a real order page.',
         subline:
-          'The order, the bill, free returns, the stock warning: every one of them is JavaScript you wrote and can explain. `let` for the stock that changes, `const` for the facts, operators for the sums and the rules, and one line per element to put it on the page.',
+          'The order, the bill, free returns, the stock warning: every one of them is JavaScript you wrote and can explain. Variables for the facts, operators for the sums and the rules, and one line per element to put it on the page.',
         teaser: 'Next: a page that reacts when the customer taps something.',
         cta: 'Next up',
       },

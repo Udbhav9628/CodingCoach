@@ -1,6 +1,7 @@
 import type { Lesson } from '@coding-coach/content';
 import type { CoachHelpRequest, HelpLevel, Representation } from '../types';
 import { numberLines } from './numberLines';
+import { FILE_CAP, CONSOLE_LINES } from './constants';
 
 // How much help to give is the model's judgement, not a ladder. The server only guards what must never go wrong: the fix leaking, a pointer at nothing, a broken example.
 
@@ -112,9 +113,6 @@ Return ONLY a JSON object, no markdown:
 // which goals pass. The conversation is the messages sent before this one, so it
 // is not repeated here. It never sees the reference solution or the grader's
 // script, so there is nothing for it to leak that the learner couldn't already see.
-
-const FILE_CAP = 6000;
-const CONSOLE_LINES = 8;
 
 /** The page items the coach may point at: what the project calls spots, else every id. */
 export function pointablePage(snap: Pick<CoachHelpRequest, 'page' | 'pageSpots'>) {

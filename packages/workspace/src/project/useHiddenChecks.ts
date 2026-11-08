@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
-import { withValues } from '@coding-coach/sandbox';
+import { withInputs } from '@coding-coach/sandbox';
 import { mergeRuns, type CheckResult, type OrderSpec } from '@coding-coach/sandbox';
 import { buildSrcDoc, type PreviewFile } from '@coding-coach/sandbox';
 
@@ -50,20 +50,28 @@ export function useHiddenChecks({ checkScript, orders, files, onGoals, coachLabe
     async (frame: HTMLIFrameElement, source: PreviewFile[] = files): Promise<CheckResult[]> => {
       if (!orders) return runOnce(frame, buildSrcDoc(source));
       const target = source.find((f) => f.name === orders.file);
+      const [facts] = orders.list;
+      const cannotTry = [
+        {
+          label: 'Nilaya can try your page with other orders',
+          pass: false,
+          detail: orders.missing,
+          hint: 'Start by putting each number in its own variable, then use the variables to fill in the page.',
+        },
+      ];
+      if (!target) return cannotTry;
       const runs: CheckResult[][] = [];
       for (const order of orders.list) {
-        const swapped = target ? withValues(target.content, order) : null;
-        if (!swapped || swapped.missing.length) {
-          return [
-            {
-              label: 'Nilaya can try your page with other orders',
-              pass: false,
-              detail: orders.missing,
-            },
-          ];
-        }
+        const swapped = withInputs(target.content, facts, order);
+        // A file that doesn't parse is run as written, so the check reports what the broken page
+        // shows instead of blaming the learner's variables.
+        if (!swapped) return runOnce(frame, buildSrcDoc(source), facts);
+        if (!swapped.found.length) return cannotTry;
+        // An input the learner never kept in a variable keeps the value the task gave it, so an
+        // early goal can pass before the later variables exist.
+        const given = { ...facts, ...Object.fromEntries(swapped.found.map((k) => [k, order[k]])) };
         const orderFiles = source.map((f) => (f === target ? { ...f, content: swapped.code } : f));
-        runs.push(await runOnce(frame, buildSrcDoc(orderFiles), order));
+        runs.push(await runOnce(frame, buildSrcDoc(orderFiles), given));
       }
       return mergeRuns(runs);
     },

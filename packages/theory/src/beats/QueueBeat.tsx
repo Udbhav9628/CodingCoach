@@ -7,6 +7,7 @@ import { CoachSpeech, formatContent, useTypewriter } from '@coding-coach/coach-c
 import { Button } from '@coding-coach/ui';
 import { NavArrow } from '@coding-coach/ui';
 import { EASE } from '@coding-coach/ui';
+import { STEP_DELAY } from '../constants';
 
 // No syntax. One card runs at a time, so order is the only thing on screen.
 
@@ -14,8 +15,6 @@ interface Props {
   beat: QueueBeatData;
   onContinue: () => void;
 }
-
-const STEP_DELAY = 950; // ms between steps during auto-run
 
 export function QueueBeat({ beat, onContinue }: Props) {
   const [started, setStarted] = useState(false);

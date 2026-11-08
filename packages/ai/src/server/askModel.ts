@@ -1,8 +1,8 @@
 import { flushServerEvents, trackServer } from '@coding-coach/analytics/server';
+import { OPENAI_URL } from './constants';
 
 // Server only. The system prompt is added here, never by the browser.
 
-const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
 const apiKey = process.env.LLM_KEY;
 const model = process.env.MODEL_NAME || 'gpt-4o';
 

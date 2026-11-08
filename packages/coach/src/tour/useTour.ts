@@ -5,16 +5,17 @@ import { filesAt, type TourStep, type TourRegion, type TourTarget } from '@codin
 import type { PreviewFile } from '@coding-coach/sandbox';
 import type { TourView } from './types';
 import { speak } from './speak';
+import {
+  AUDIO_DIR,
+  TICK_MS,
+  CHARS_PER_TICK,
+  SETTLE_MS,
+  NEXT_GAP_MS,
+  NUDGE_AFTER_MS,
+  EDIT_SETTLE_MS,
+} from '../constants';
 
 // A step with `await` stops until the learner does the thing. The voice sets the pace; muted, the same timings run silently.
-
-const AUDIO_DIR = '/audio/tour';
-const TICK_MS = 30;
-const CHARS_PER_TICK = { normal: 2, fast: 14 } as const;
-const SETTLE_MS = 450; // the preview's tour-time reload landing
-const NEXT_GAP_MS = 450;
-const NUDGE_AFTER_MS = 9000;
-const EDIT_SETTLE_MS = 1200;
 
 type Phase = 'main' | 'nudge' | 'wrong' | 'success';
 interface Clip {

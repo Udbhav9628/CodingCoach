@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { EASE } from '@coding-coach/ui';
+import { READ_MS, FLY_MS } from '../constants';
 
 // The theory receipt, not the learner's app. Mounted once for the arc; it animates the difference between descriptions. A `from` row flies a copy of each source into the blank, and the sources stay full. Each row flies once: stepping back shows a receipt already worked out.
 
@@ -28,11 +29,6 @@ interface RowPanelProps {
 }
 
 const SPRING = { type: 'spring', stiffness: 460, damping: 22 } as const;
-
-// Flight choreography, in ms. The sources are read first and the copies land
-// before the amount exists — cause strictly before effect.
-const READ_MS = 420;
-const FLY_MS = 640;
 
 interface Ghost {
   key: string;

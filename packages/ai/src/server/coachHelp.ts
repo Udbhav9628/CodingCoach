@@ -19,6 +19,7 @@ import {
   type MessageKind,
   type Representation,
 } from '../types';
+import { MAX_STEPS, MAX_SAY, MAX_VOICE, MAX_EXAMPLE_LINES, MAX_ATTEMPTS } from './constants';
 
 // A hand that points at nothing is worse than no hand, so every target is checked against the learner's real page and files. One that fails is dropped and the step carries on. The model chooses how much help to give. The server only guards what must never go wrong: a chip means what it says, the reply is complete, and a worked example is short enough to read. A reply that fails is sent back once, then repaired and played — an error screen is worse than a repaired answer.
 
@@ -60,12 +61,6 @@ const ScriptSchema = z.object({
     .array(z.object({ say: z.string().optional(), voice: z.string().optional(), at: AtSchema }))
     .min(1),
 });
-
-const MAX_STEPS = 4;
-const MAX_SAY = 120;
-const MAX_VOICE = 320;
-const MAX_EXAMPLE_LINES = 10;
-const MAX_ATTEMPTS = 2;
 
 /** Spoken text has no use for markdown. */
 const plain = (s: string) => s.replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim();

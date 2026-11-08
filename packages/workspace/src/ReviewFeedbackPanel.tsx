@@ -1,10 +1,16 @@
-import type { CoachingIssue } from '@coding-coach/sandbox';
+import type { CoachingIssue, SourceFix } from '@coding-coach/sandbox';
 
 interface ReviewFeedbackPanelProps {
   issues: CoachingIssue[];
+  onFix?: (fix: SourceFix) => void;
+  heading?: string;
 }
 
-export function ReviewFeedbackPanel({ issues }: ReviewFeedbackPanelProps) {
+export function ReviewFeedbackPanel({
+  issues,
+  onFix,
+  heading = 'Almost there...',
+}: ReviewFeedbackPanelProps) {
   if (!issues || issues.length === 0) return null;
 
   return (
@@ -20,7 +26,7 @@ export function ReviewFeedbackPanel({ issues }: ReviewFeedbackPanelProps) {
             />
           </svg>
         </div>
-        <h3 className="text-sm font-semibold text-amber-500">Almost there...</h3>
+        <h3 className="text-sm font-semibold text-amber-500">{heading}</h3>
       </div>
 
       {issues.map((issue, idx) => (
@@ -59,6 +65,14 @@ export function ReviewFeedbackPanel({ issues }: ReviewFeedbackPanelProps) {
                 How to Fix
               </span>
               <p className="text-[14px] text-white leading-relaxed font-medium">{issue.nudge}</p>
+              {issue.fix && onFix && (
+                <button
+                  onClick={() => onFix(issue.fix!)}
+                  className="mt-1 self-start px-3 py-1.5 rounded-lg bg-primary/15 border border-primary/40 text-primary text-[12px] font-semibold hover:bg-primary/25 transition-colors"
+                >
+                  {issue.fix.label}
+                </button>
+              )}
             </div>
           </div>
         </div>

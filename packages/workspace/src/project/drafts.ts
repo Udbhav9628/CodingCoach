@@ -1,8 +1,5 @@
 import type { PreviewFile } from '@coding-coach/sandbox';
-
-// The learner wrote these files, so a reload has nothing else to restore them from. Versioned, so a later shape drops old entries instead of crashing on them.
-const DRAFT_VERSION = 3;
-const DRAFT_MAX_BYTES = 200_000;
+import { DRAFT_VERSION, DRAFT_MAX_BYTES } from '../constants';
 
 export function saveDraft(key: string, files: PreviewFile[]) {
   try {
@@ -37,6 +34,9 @@ export function clearDraft(key: string) {
 /** Where a task's draft lives. One key per exercise, so two capstones can't
  *  overwrite each other. */
 export const draftKey = (exerciseId: string) => `learn:files:${exerciseId}`;
+
+/** How many of a task's goals the learner has reached. */
+export const goalsKey = (exerciseId: string) => `learn:goals:${exerciseId}`;
 
 /** Set once the learner has seen a task's tour, so it never replays. */
 export const tourKey = (exerciseId: string) => `learn:tour:${exerciseId}`;

@@ -1,14 +1,5 @@
 import type { Monaco } from '@monaco-editor/react';
-
-// One editor palette, defined once.
-//
-// Monaco themes are registered globally by name, and an editor asking for a name
-// nobody has defined silently falls back to the default LIGHT theme. That is
-// exactly what happened to the capstone workspace: it passed `theme="github-dark"`
-// while the three components that defined it were all on other screens, so the
-// learner got a white editor on that one topic. Keeping the definition in one
-// place means a new workspace can never inherit the name without the colours.
-export const EDITOR_THEME = 'github-dark';
+import { EDITOR_THEME } from '../constants';
 
 export function defineEditorTheme(monaco: Monaco) {
   monaco.editor.defineTheme(EDITOR_THEME, {

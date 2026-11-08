@@ -13,10 +13,6 @@ export function lineInFile(srcDoc: string, docLine: number): { file: string; lin
   return found;
 }
 
-// While the coach types, the page refreshes line by line, like a saved file.
-export const TOUR_RELOAD_MS = 120;
-export const RELOAD_DEBOUNCE_MS = 450;
-
 export function mergeMaps(
   prev: Record<string, FileMap>,
   files: PreviewFile[],

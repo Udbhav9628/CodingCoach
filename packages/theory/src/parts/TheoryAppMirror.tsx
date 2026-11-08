@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { BeatMirror } from '@coding-coach/content';
 import { buildSrcDoc, type PreviewFile } from '@coding-coach/sandbox';
+import { WINDOW, LINE_H, VISIBLE_CHARS } from '../constants';
 
 // The exercise's own files. Read-only: a click would let the app's handlers repaint over the scene the beat is scripting. Remounted per beat, so going back never leaves a later beat's state behind. The last height is passed back in so the column doesn't jump while the new document loads.
 
@@ -92,14 +93,6 @@ export function TheoryAppMirror({ files, mirror, reached, initialHeight = 420, o
     </div>
   );
 }
-
-// The whole file stays mounted and scrolls to the line. A fresh excerpt each step made three lines of one file read as three files.
-const WINDOW = 8;
-const LINE_H = 21; // px — must match the line rows below, or the scroll misses
-// About what fits in the 400px column at this size. A focused line whose boxed
-// expression would fall past it is shown from a little before the expression,
-// with a leading "…" — the box is the point, and it must never be clipped away.
-const VISIBLE_CHARS = 50;
 
 function fitFocused(text: string, expr?: string): string {
   if (!expr || text.length <= VISIBLE_CHARS) return text;

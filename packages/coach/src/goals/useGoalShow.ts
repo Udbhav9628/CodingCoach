@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PageChange, TourTarget } from '@coding-coach/content';
 import type { TourView } from '../tour/types';
 import { holdFor, speak } from '../tour/speak';
+import { NEXT_GAP_MS, DONE_SAY } from '../constants';
 
 // Tapping Task plays the current goal on the learner's page: the coach points
 // and talks, and the page shows what that goal looks like. Closing restores
@@ -15,10 +16,6 @@ export interface ShownGoal {
   detail: string;
   showMe: { point?: string; say: string; set?: PageChange[] }[];
 }
-
-const NEXT_GAP_MS = 450;
-
-const DONE_SAY = "That's the whole page. Submit for review when you're ready.";
 
 /** The page as it should look at this step: blanks, then every goal before
  *  this one, then this goal up to the step being spoken. */

@@ -6,6 +6,7 @@ import { CoachSpeech, formatContent, useTypewriter } from './CoachSpeech';
 import { Button } from '@coding-coach/ui';
 import { NavArrow } from '@coding-coach/ui';
 import { EASE } from '@coding-coach/ui';
+import { STALL_MS, TYPE_SPEED } from './constants';
 
 // Renders below the product, never over it. A beat with `await: 'tap'` does not advance until the learner presses the product's own button.
 
@@ -25,9 +26,6 @@ interface Props {
   onSpotlight: (on: boolean) => void;
   onDone: () => void;
 }
-
-const STALL_MS = 5000;
-const TYPE_SPEED = 22; // brisker than the theory beats — this is a demo, not a lesson
 
 export function CoachIntro({ demo, tapCount, onHighlight, onSpotlight, onDone }: Props) {
   const [index, setIndex] = useState(0);

@@ -1,19 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { MachineLane } from '@coding-coach/content';
 import { formatContent } from '@coding-coach/coach-core';
-
-export const LANE_STAGGER = 1.1; // seconds between lane starts
-export const LANE_DURATION = 2.1; // seconds for one lane's full drop→chew→result
-
-// Stepped choreography, in ms from the moment one lane starts running. The gaps
-// are the whole point: the result is allowed to just sit there before anything
-// else moves, so the lane and the app row read as one thing happening twice
-// rather than two things happening at once.
-const CHEW_AT = 450;
-export const RESULT_AT = 1200;
-export const NOTE_AT = 1650;
-export const APP_AT = 2050;
-export const NEXT_AT = 2350;
+import { CHEW_AT, LANES_RESULT_AT } from '../constants';
 
 export const TONES: Record<MachineLane['tone'], { tile: string; result: string; glow: string }> = {
   amber: {
@@ -270,7 +258,12 @@ export function StepLane({
             <motion.span
               initial={{ x: -14, scale: 0.3, opacity: 0 }}
               animate={{ x: 0, scale: 1, opacity: 1 }}
-              transition={{ delay: RESULT_AT / 1000, type: 'spring', stiffness: 440, damping: 14 }}
+              transition={{
+                delay: LANES_RESULT_AT / 1000,
+                type: 'spring',
+                stiffness: 440,
+                damping: 14,
+              }}
               className={`inline-block px-3 py-1 rounded-lg border font-mono font-bold text-[17px] ${tone.result}`}
             >
               {lane.result}

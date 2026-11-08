@@ -30,6 +30,8 @@ interface Args {
   exerciseId: string;
   /** The intro is playing: no help on top of it. */
   disabled: boolean;
+  /** The learner looks stuck: the entry pulses until they open it. */
+  nudge: boolean;
 }
 
 type HelpScript = {
@@ -76,6 +78,7 @@ export function useCoachHelp({
   goals,
   exerciseId,
   disabled,
+  nudge,
 }: Args): {
   view: TourView | undefined;
   entry: ReactNode;
@@ -258,7 +261,11 @@ export function useCoachHelp({
       <button
         onClick={() => setOpen((o) => !o)}
         disabled={disabled}
-        className="flex items-center gap-2 rounded-full pl-1 pr-3.5 py-1 border border-border text-[13px] text-text-low hover:text-text-high hover:bg-white/[0.05] transition-colors disabled:opacity-40"
+        className={`flex items-center gap-2 rounded-full pl-1 pr-3.5 py-1 border text-[13px] hover:text-text-high hover:bg-white/[0.05] transition-colors disabled:opacity-40 ${
+          nudge && !open
+            ? 'animate-pulse border-primary/60 text-text-high'
+            : 'border-border text-text-low'
+        }`}
       >
         <CoachAvatar size={28} />
         Stuck? Ask me

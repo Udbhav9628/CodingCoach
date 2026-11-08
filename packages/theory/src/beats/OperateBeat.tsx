@@ -8,6 +8,13 @@ import { Button } from '@coding-coach/ui';
 import { NavArrow } from '@coding-coach/ui';
 import { EASE } from '@coding-coach/ui';
 import { ValueBox, CodeLine, SwapStrip } from '../parts/OperateParts';
+import {
+  WIRE_AT,
+  OPERATE_RESULT_AT,
+  CODE_AT,
+  SETTLED_AT,
+  OPERATE_RESULT_AT_PANEL,
+} from '../constants';
 
 // Sources stay full, and get an explicit "unchanged" tag: beginners assume the result is put back into one of them. The code line is on screen before the payoff names "operator", and the payoff sits below the code. One operation only — a version that flew the result into the next step didn't explain why `"₹" + 640 + 45` glues. That is `reduce`.
 
@@ -19,17 +26,6 @@ interface Props {
   // beat has settled.
   onMilestone?: (name: string) => void;
 }
-
-// Beat choreography, in ms from the button press. Cause strictly before effect:
-// the sources are read, the wires draw, and only then does the result exist.
-const WIRE_AT = 380;
-const RESULT_AT = 820;
-const CODE_AT = 1450;
-const SETTLED_AT = 2050;
-// With a panel, there are no wires to draw first — the operator runs almost at
-// once and the RECEIPT takes the time instead, landing its amount around 1.2s,
-// comfortably before the code line arrives.
-const RESULT_AT_PANEL = 200;
 
 export function OperateBeat({ beat, onContinue, onMilestone }: Props) {
   type Phase = 'idle' | 'running' | 'wired' | 'result' | 'code' | 'settled';
@@ -52,7 +48,7 @@ export function OperateBeat({ beat, onContinue, onMilestone }: Props) {
     const at = (ms: number, fn: () => void) => timers.current.push(setTimeout(fn, ms));
     setPhase('running');
     if (!hasPanel) at(WIRE_AT, () => setPhase('wired'));
-    at(hasPanel ? RESULT_AT_PANEL : RESULT_AT, () => {
+    at(hasPanel ? OPERATE_RESULT_AT_PANEL : OPERATE_RESULT_AT, () => {
       setPhase('result');
       onMilestone?.('result');
     });

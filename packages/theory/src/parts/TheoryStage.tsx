@@ -3,12 +3,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { BeatPanel } from '@coding-coach/content';
 import { RowPanel, type PanelRow } from './RowPanel';
+import { FIRST_AT, GROUP_MS, POINT_AFTER } from '../constants';
 
 // Owns the receipt across beats. Rendering it inside a beat redrew a new receipt on every advance, and a later beat silently dropped earlier rows. Reveal and fills are cumulative, and fills are not reset from the per-beat milestone map, so stepping back keeps a row the learner already worked out. `after` / `tagAfter` resolve against the current beat's milestones, so a row can sit blank until it is earned.
-
-const FIRST_AT = 260;
-const GROUP_MS = 420;
-const POINT_AFTER = 260;
 
 // Beats that gate on the artifact (PredictBeat holds its options back until the
 // thing it's asking about has landed) read this instead of owning the panel.

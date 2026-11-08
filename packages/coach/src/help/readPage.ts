@@ -1,6 +1,6 @@
 import type { PageItem } from '@coding-coach/ai';
+import { PAGE_TIMEOUT_MS } from '../constants';
 
-const PAGE_TIMEOUT_MS = 800;
 let seq = 0;
 
 /** Ask the running app what it shows. The preview is sandboxed, so this is a

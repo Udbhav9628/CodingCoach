@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > - The roadmap flows **HTML, then CSS, then JS**. The **complete roadmap is built and shown** to the learner: every stage and project slot, including the ones with no content yet.
 > - **Content is built only up to the 1st capstone.** Projects and lessons after it appear on the roadmap as upcoming and are not authored or walkable until they are designed. Do not author content past the 1st capstone without being asked.
 > - Earlier topics survive as **theory lessons** the coach can open. When a lesson ends, the learner is back on the project they came from. Those topics have no exercises of their own.
-> - The HTML intro's exercise is one line the learner adds to the card, graded from the rendered page, with one source-text hint (`htmlHint`) per failed submit.
+> - The HTML intro's exercise is one line the learner adds to the card, graded from the rendered page, with one source-text hint (`sourceHint`) per failed submit. Hints are picked by the exercise's `sourceHints.kind`; the starter lines each file must keep (`appProject.keep`) are put back by a fix button without touching the learner's own lines.
 > - An unknown `topicId` still lands on the order page.
 > - There is no onboarding or verify flow. The roadmap is the learner's map of where they are and what comes next.
 > - The sections below on **Course Structure**, **Running Application / Story**, **Applied Practice** and the **Learn Page Flow** describe the earlier sequential model. Do not implement product flow from them. Their authoring rules for beats, the real-app exercise, the check script, coach walkthroughs and styling still apply to every project and its theory lessons.
@@ -927,6 +927,7 @@ Dependencies run one way, and a package never imports one to its right:
 | An analytics event                         | its name and properties in `packages/analytics/src/events.ts`, sent with `track()` (browser) or `trackServer()`                                              |
 | A Supabase read or write                   | `packages/data/src`                                                                                                                                          |
 | A page or an API endpoint                  | `apps/web/app/<route>/page.tsx` or `apps/web/app/api/<name>/route.ts`                                                                                        |
+| A fixed value (string, timing, limit, id)  | the owning package's `src/constants.ts` (`apps/web/app/constants.ts`, `ai/src/server/constants.ts`); cross-package ones are exported from its barrel         |
 | An app-wide switch                         | `apps/web/app/auth.ts`                                                                                                                                       |
 | A dev script or static asset               | `apps/web/scripts/` or `apps/web/public/`                                                                                                                    |
 
@@ -1067,12 +1068,12 @@ A typed-in answer survives the first assertion and dies on the second. `detail` 
 
 ## Breaking the app is allowed; being stuck is not
 
-`script.js` is fully editable, so the learner can absolutely blank the product — and that's real. What matters is that recovery is one click. `AppWorkspace` tracks two states:
+`script.js` is fully editable, so the learner can absolutely blank the product — and that's real. What matters is that they find their own way back, the way they will in any editor: undo. `AppWorkspace` tracks two states:
 
-- **stopped** (threw, or rendered nothing) — red, with the real error message and line
+- **stopped** (threw, or rendered nothing) — the status dot in the browser bar goes red, and the Console prints the real error message and line in red, then one line of tip with the undo shortcut for their machine (⌘Z or Ctrl+Z, with the redo shortcut beside it)
 - **live** — green
 
-A stop offers _Undo my last change_ (Monaco's own per-file undo) and _Restore `<file>`_, and the notice sits **below** the preview so it never covers the thing it's describing. An empty project the learner is still writing stays quiet.
+There is no banner and no recovery button. The error shows where a developer looks, it does not interrupt the learner, and a beginner is let struggle a little: they may find the fix on their own. A button that only calls undo teaches nothing about the shortcut they will use every day, and a one-click restore would throw their work away. When the same error comes back on three loads in a row, _Stuck? Ask me_ pulses: the coach, not a notice, is how a beginner gets unstuck. An empty project the learner is still writing stays quiet.
 
 ## The code and the app must be visibly one thing
 
@@ -1156,7 +1157,7 @@ Do not force unnecessary "Continue" screens. Every transition should earn itself
 
 The learner's page runs in a preview iframe. `workspace/previewRuntime.ts` is injected before their script: it forwards `console` output and errors, reports clicks, draws the coach's ring, and runs the check script against the real DOM.
 
-`workspace/ast.ts` exports `withValues(code, values)`, which swaps the initializer of named top-level declarations and leaves every other line untouched. Submit uses it to grade one page against several orders. A `demo` beat uses it to replay the finished page with other inputs.
+`sandbox/src/ast.ts` swaps values into the learner's top-level declarations and leaves every other line untouched. `withValues(code, values)` finds them by name, and a `demo` beat uses it to replay the finished page with other inputs. `withInputs(code, facts, order)` finds them by the number the task gave them, so any variable name works, and Submit uses it to grade one page against several orders.
 
 The grade is the check script, not a model. `checklist` is what that script reports. Failed checks become the issues shown beside the editor (`CoachingIssue` in `workspace/checks.ts`).
 

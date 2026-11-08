@@ -1,4 +1,5 @@
 import type { PreviewFile } from './previewRuntime';
+import { NAME_SHAPE } from './constants';
 
 // `buildSrcDoc` decides what a file is from its `language`, and nothing else, so
 // the extension → language mapping is the load-bearing decision and has to be
@@ -10,8 +11,6 @@ const EXTENSIONS: Record<string, PreviewFile['language']> = {
   css: 'css',
   js: 'javascript',
 };
-
-const NAME_SHAPE = /^[A-Za-z0-9._-]+$/;
 
 /** Returns the new file, or the reason it can't be made — in the learner's
  *  language, one reason at a time, most obvious first. */
