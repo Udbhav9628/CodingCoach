@@ -8,8 +8,6 @@ import { Button } from '@coding-coach/ui';
 import { NavArrow } from '@coding-coach/ui';
 import { EASE } from '@coding-coach/ui';
 
-// A drag, not a tapped choice. The wrong box bounces the lock back.
-
 interface Props {
   beat: LockPickBeatData;
   onContinue: () => void;
@@ -24,7 +22,6 @@ export function LockPickBeat({ beat, onContinue }: Props) {
   const solved = lockedIndex !== null;
   const allowTap = beat.allowTap ?? true;
 
-  // The single decision point — used by both a drag-drop and a tap.
   function pick(index: number) {
     if (solved || index < 0) return;
     if (beat.boxes[index].lockable) {
@@ -43,14 +40,14 @@ export function LockPickBeat({ beat, onContinue }: Props) {
       const r = el.getBoundingClientRect();
       return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
     });
-    if (hitIndex >= 0) pick(hitIndex); // wrong box bounces back via dragSnapToOrigin
+    if (hitIndex >= 0) pick(hitIndex);
   }
 
   const coachLine = solved ? beat.success : nudge ? beat.wrongFeedback : beat.prompt;
 
   return (
     <div className="w-full max-w-md">
-      {/* Coach speech */}
+      {}
       <AnimatePresence mode="wait">
         <motion.div
           key={coachLine}
@@ -67,7 +64,7 @@ export function LockPickBeat({ beat, onContinue }: Props) {
         </motion.div>
       </AnimatePresence>
 
-      {/* The boxes */}
+      {}
       {introTyped && (
         <motion.div
           initial={{ opacity: 0, y: 14 }}
@@ -108,7 +105,6 @@ export function LockPickBeat({ beat, onContinue }: Props) {
                   )}
                 </AnimatePresence>
 
-                {/* Completion burst — a quick LOCKED ✓ flash on the right box */}
                 <AnimatePresence>
                   {isLocked && (
                     <motion.div
@@ -127,7 +123,6 @@ export function LockPickBeat({ beat, onContinue }: Props) {
         </motion.div>
       )}
 
-      {/* The draggable lock */}
       {introTyped && !solved && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -149,7 +144,6 @@ export function LockPickBeat({ beat, onContinue }: Props) {
         </motion.div>
       )}
 
-      {/* Continue */}
       {solved && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}

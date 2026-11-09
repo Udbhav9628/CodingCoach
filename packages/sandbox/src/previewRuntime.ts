@@ -233,9 +233,9 @@ export interface PreviewFile {
   readOnly?: boolean;
 }
 
-// Parsed, not concatenated by language. Concatenating dropped a full document's <head> into our <body> (it mostly worked), fixed script order as creation order, and merged JS files so reported line numbers were wrong.
-// A <script src> or <link href> that names a project file is inlined where the tag sits; leftovers append in tab order. Each JS file keeps its own <script> and its own line numbers, and they still share one global scope.
-// index.html is the page; other HTML files stay editable and are not loaded. The runtime script stays first in <head> so it catches an error on the learner's first line.
+// Parsed, not concatenated: concatenating misplaced <head>, fixed script order, and broke line numbers.
+// Each JS file keeps its own <script>, so its own line numbers, while sharing one global scope.
+// The runtime stays first in <head> so it catches an error on the learner's first line.
 
 const ESCAPE_CLOSING_SCRIPT = /<\/script/gi;
 

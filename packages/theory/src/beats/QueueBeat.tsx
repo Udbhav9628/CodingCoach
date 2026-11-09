@@ -9,8 +9,6 @@ import { NavArrow } from '@coding-coach/ui';
 import { EASE } from '@coding-coach/ui';
 import { STEP_DELAY } from '../constants';
 
-// No syntax. One card runs at a time, so order is the only thing on screen.
-
 interface Props {
   beat: QueueBeatData;
   onContinue: () => void;
@@ -18,7 +16,7 @@ interface Props {
 
 export function QueueBeat({ beat, onContinue }: Props) {
   const [started, setStarted] = useState(false);
-  const [activeIdx, setActiveIdx] = useState(-1); // which card is executing
+  const [activeIdx, setActiveIdx] = useState(-1);
   const [doneIdxs, setDoneIdxs] = useState<number[]>([]);
   const [outputs, setOutputs] = useState<string[]>([]);
   const [finished, setFinished] = useState(false);
@@ -54,14 +52,14 @@ export function QueueBeat({ beat, onContinue }: Props) {
 
   return (
     <div className="w-full max-w-lg">
-      {/* Coach */}
+      {}
       <CoachSpeech>
         <p className="text-[17px] text-white/90 leading-[1.7]">
           {!coachTyped ? displayed : formatContent(beat.coach)}
         </p>
       </CoachSpeech>
 
-      {/* The queue — cards left, terminal right */}
+      {}
       <AnimatePresence>
         {coachTyped && (
           <motion.div
@@ -70,7 +68,7 @@ export function QueueBeat({ beat, onContinue }: Props) {
             transition={{ duration: 0.4, ease: EASE }}
             className="mt-7 flex gap-4"
           >
-            {/* Instruction card stack */}
+            {}
             <div className="flex-1 flex flex-col gap-2">
               {beat.items.map((item, i) => {
                 const isActive = activeIdx === i;
@@ -88,7 +86,6 @@ export function QueueBeat({ beat, onContinue }: Props) {
                           : 'border-white/[0.06] bg-transparent'
                     }`}
                   >
-                    {/* Position indicator */}
                     <span
                       className={`text-[11px] font-bold tabular-nums w-4 shrink-0 ${
                         isDone ? 'text-emerald-400/70' : isActive ? 'text-primary' : 'text-white/25'
@@ -97,7 +94,6 @@ export function QueueBeat({ beat, onContinue }: Props) {
                       {isDone ? '✓' : `${i + 1}`}
                     </span>
 
-                    {/* Card text */}
                     <span
                       className={`text-[14px] font-medium leading-snug transition-colors ${
                         isActive ? 'text-white' : isDone ? 'text-white/45' : 'text-white/60'
@@ -106,7 +102,6 @@ export function QueueBeat({ beat, onContinue }: Props) {
                       {item.label}
                     </span>
 
-                    {/* Active pulse ring */}
                     {isActive && (
                       <motion.div
                         className="absolute inset-0 rounded-xl border border-primary/40 pointer-events-none"
@@ -119,7 +114,6 @@ export function QueueBeat({ beat, onContinue }: Props) {
               })}
             </div>
 
-            {/* Terminal */}
             <div className="w-[140px] shrink-0 rounded-xl border border-white/[0.08] bg-surface-stage flex flex-col overflow-hidden">
               <div className="px-3 py-2 border-b border-white/[0.06] bg-white/[0.02]">
                 <span className="text-[11px] font-bold uppercase tracking-widest text-white/30">
@@ -147,7 +141,6 @@ export function QueueBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Run button */}
       {coachTyped && !started && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -168,7 +161,6 @@ export function QueueBeat({ beat, onContinue }: Props) {
         </motion.div>
       )}
 
-      {/* Payoff + continue */}
       {finished && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}

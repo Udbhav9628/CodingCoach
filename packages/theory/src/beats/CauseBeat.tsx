@@ -20,39 +20,27 @@ interface Props {
   onContinue: () => void;
 }
 
-// A ring of particles flung outward from the effect on the click.
 const PARTICLES = Array.from({ length: 14 }, (_, i) => {
   const angle = (i / 14) * Math.PI * 2;
   return { x: Math.cos(angle) * 90, y: Math.sin(angle) * 90, delay: (i % 5) * 0.012 };
 });
 
 export function CauseBeat({ beat, onContinue }: Props) {
-  // phase: 'waiting' → click → 'fired'. The reveal (if any) appears after a beat.
   const [fired, setFired] = useState(false);
   const [showReveal, setShowReveal] = useState(false);
 
-  // Optional coach self-introduction, played once before `waiting` — each line
-  // auto-types and auto-advances with no button (tap anywhere to skip ahead).
   // introIndex -1 = intro finished or not authored at all.
   const introLines = beat.intro ?? [];
   const [introIndex, setIntroIndex] = useState(introLines.length > 0 ? 0 : -1);
   const inIntro = introIndex >= 0;
 
-  // Coach line for the OPENING bubble: intro lines, then "waiting". Never the
-  // payoff — that's a reaction to the effect + reveal below, so it gets its
-  // own bubble at the bottom instead of hijacking this one (see reactionTyping).
   const coachLine = inIntro ? introLines[introIndex] : beat.waiting;
   const typewriterText = inIntro ? introLines[introIndex] : !fired ? beat.waiting : '';
   const { displayed, done } = useTypewriter(typewriterText);
 
-  // The reaction ("You just made the computer do something") only starts
-  // typing once the learner has actually SEEN the effect land and the reveal
-  // (if any) finish — proof before commentary, never the other way round.
   const reactionReady = fired && (!beat.reveal || showReveal);
   const reactionTyping = useRevealAfterTyping(reactionReady ? beat.payoff : null);
 
-  // Auto-advance through the intro: wait for the line to finish typing, hold
-  // for a beat, then move on — the last line rolls straight into `waiting`.
   useEffect(() => {
     if (!inIntro || !done) return;
     const t = setTimeout(() => {
@@ -74,9 +62,7 @@ export function CauseBeat({ beat, onContinue }: Props) {
 
   return (
     <div className="w-full max-w-md flex flex-col items-center">
-      {/* Coach speech — intro then waiting, hero-sized since it's the only
-          thing on screen; tappable during the intro to skip ahead. Exits
-          once fired — the reaction below takes over from there. */}
+      {}
       <AnimatePresence>
         {!fired && (
           <motion.div
@@ -106,12 +92,10 @@ export function CauseBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* The stage — blinking cursor + giant button, then the effect lands here.
-          Hidden during the intro; appears once the coach has finished talking. */}
+      {}
       <div
         className={`mt-10 min-h-[160px] w-full flex flex-col items-center justify-center ${inIntro ? 'opacity-0 pointer-events-none' : ''}`}
       >
-        {/* The effect — slams in on click with a particle burst */}
         <AnimatePresence>
           {fired && (
             <motion.div
@@ -121,7 +105,6 @@ export function CauseBeat({ beat, onContinue }: Props) {
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 460, damping: 16 }}
             >
-              {/* particle burst */}
               {PARTICLES.map((p, i) => (
                 <motion.span
                   key={i}
@@ -138,10 +121,8 @@ export function CauseBeat({ beat, onContinue }: Props) {
           )}
         </AnimatePresence>
 
-        {/* The button + blinking cursor — fades out once fired. `done` also
-            flips true at the end of each INTRO line (not just `waiting`), so
-            this must explicitly require `!inIntro` too — otherwise it flashes
-            visible for a beat between intro lines before the intro is done. */}
+        {/* `done` also flips at the end of each intro line, so `!inIntro` is needed or the
+            button flashes between intro lines. */}
         {!fired && (
           <motion.div
             className="flex flex-col items-center gap-7"
@@ -167,8 +148,6 @@ export function CauseBeat({ beat, onContinue }: Props) {
         )}
       </div>
 
-      {/* The reveal — the instruction that caused it: code → computer → output.
-          Explains nothing about the syntax. Only "this made that." */}
       <AnimatePresence>
         {showReveal && beat.reveal && (
           <motion.div
@@ -217,10 +196,6 @@ export function CauseBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* The reaction — a NEW bubble, not a swap of the one above. Only starts
-          typing once the effect + reveal have actually landed (reactionReady),
-          so the coach is commenting on what the learner just watched happen,
-          never announcing it early. */}
       <AnimatePresence>
         {reactionReady && (
           <motion.div
@@ -239,7 +214,6 @@ export function CauseBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Continue — appears once the reaction above has finished typing */}
       {reactionTyping.revealed && (
         <motion.div
           className="mt-8 w-full"

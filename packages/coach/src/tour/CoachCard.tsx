@@ -5,8 +5,6 @@ import { CoachAvatar, formatContent } from '@coding-coach/coach-core';
 import type { TourView } from './types';
 import { IconButton } from './PointerParts';
 
-// Docked beside the work, never over it: the learner reads the code and the page while the coach talks.
-
 export function CoachCard({ tour }: { tour: TourView }) {
   const current = [...tour.chapters].reverse().find((c) => c.index <= tour.index);
 

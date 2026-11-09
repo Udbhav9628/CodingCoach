@@ -1,10 +1,9 @@
 // Suggests page ids inside querySelector / getElementById only. Never JavaScript: not variable names, not keywords, not values.
 
-import type { PreviewFile } from '@coding-coach/sandbox';
+import { editDistance, type PreviewFile } from '@coding-coach/sandbox';
 
 export interface PageId {
   id: string;
-  /** What the spot is, in words: authored, or read off the page. */
   about: string;
 }
 
@@ -57,7 +56,6 @@ export function selectorUses(code: string): SelectorUse[] {
 export interface IdProblem {
   use: SelectorUse;
   message: string;
-  /** What to put between the quotes instead, when there's one clear answer. */
   fix?: string;
 }
 
@@ -139,7 +137,7 @@ export function closest(typed: string, ids: string[], used: string[] = []): stri
   const tw = words(typed);
   let best: { id: string; score: number } | null = null;
   for (const id of ids) {
-    const d = distance(lower, id.toLowerCase());
+    const d = editDistance(lower, id.toLowerCase());
     // Same word, or the same start of one (savings / saved).
     const shared = words(id).filter((w) =>
       tw.some(
@@ -154,19 +152,6 @@ export function closest(typed: string, ids: string[], used: string[] = []): stri
     if (!best || score > best.score) best = { id, score };
   }
   return best?.id ?? null;
-}
-
-function distance(a: string, b: string): number {
-  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
-  for (let j = 1; j <= b.length; j++) dp[0][j] = j;
-  for (let i = 1; i <= a.length; i++)
-    for (let j = 1; j <= b.length; j++)
-      dp[i][j] = Math.min(
-        dp[i - 1][j] + 1,
-        dp[i][j - 1] + 1,
-        dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1),
-      );
-  return dp[a.length][b.length];
 }
 
 export function explainNullError(message: string, lineText: string | undefined): string | null {

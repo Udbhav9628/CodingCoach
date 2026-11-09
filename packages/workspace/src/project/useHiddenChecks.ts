@@ -3,7 +3,7 @@ import { withInputs } from '@coding-coach/sandbox';
 import { mergeRuns, type CheckResult, type OrderSpec } from '@coding-coach/sandbox';
 import { buildSrcDoc, type PreviewFile } from '@coding-coach/sandbox';
 
-// Checks run in hidden iframes, never the learner's preview, so clicking around can't skew the result. Live goals use a copy of their own.
+// Hidden iframes, never the learner's preview, so clicking around can't skew the result.
 
 interface Args {
   checkScript: string;

@@ -17,7 +17,6 @@ export function track<E extends keyof AnalyticsEvents>(event: E, properties: Ana
   posthog.capture(event, properties);
 }
 
-/** The visitor's PostHog id, or undefined while analytics isn't running. */
 export function getDistinctId(): string | undefined {
   return posthog.__loaded ? posthog.get_distinct_id() : undefined;
 }

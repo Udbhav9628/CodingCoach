@@ -1,9 +1,5 @@
 import type { LessonSource } from './types';
 
-// Theory the coach can open from the Nilaya order page. The exercises these
-// beats used to lead into are gone: when the lesson ends, the learner is back
-// on the project.
-
 export const letVsConstLessons: LessonSource[] = [
   {
     id: 'let-vs-const-intro',
@@ -50,7 +46,6 @@ export const letVsConstLessons: LessonSource[] = [
           box: {
             name: 'playerName',
             value: 'Alex',
-            changeTo: 'Sam',
           },
           panels: ['Welcome, {{name}}!', '{{name}}: 0 points', 'See you, {{name}}!'],
           coach: {

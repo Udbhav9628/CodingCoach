@@ -24,12 +24,6 @@
       "duration": 5.71,
       "cues": []
     },
-    "os-task": {
-      "file": "os-task.mp3",
-      "hash": "6eca8112602d27eb3265d2615137f4782a7b7970",
-      "duration": 5.9,
-      "cues": []
-    },
     "os-html-create": {
       "file": "os-html-create.mp3",
       "hash": "899d39eea2aa226db80f991633abe441899dcc7a",
@@ -58,18 +52,6 @@
       "duration": 10.96,
       "cues": []
     },
-    "os-html-rows": {
-      "file": "os-html-rows.mp3",
-      "hash": "b25d56fa01745a4addedc68e29793d5008f54911",
-      "duration": 7.05,
-      "cues": []
-    },
-    "os-html-notes": {
-      "file": "os-html-notes.mp3",
-      "hash": "30a064a56d416187ac7ab73f96a7a8723fcc0397",
-      "duration": 8.66,
-      "cues": []
-    },
     "os-html-plain": {
       "file": "os-html-plain.mp3",
       "hash": "a99a979ce31f63930e2d152fbd11075990a47f47",
@@ -90,12 +72,6 @@
         9.8
       ]
     },
-    "os-css-rest": {
-      "file": "os-css-rest.mp3",
-      "hash": "4ec8285a6efa2edaad0b605c12d2fb2454313541",
-      "duration": 4.36,
-      "cues": []
-    },
     "os-js-create": {
       "file": "os-js-create.mp3",
       "hash": "ae2e79c3a3bc86acdef3420c9f2dfdc077441ed9",
@@ -106,12 +82,6 @@
       "file": "os-js-link.mp3",
       "hash": "5a588203dafd48d39c612f070d3f86593183119a",
       "duration": 9.36,
-      "cues": []
-    },
-    "os-js-order": {
-      "file": "os-js-order.mp3",
-      "hash": "4d1e81a0b1afa1a70423878cdbce434d3eff9c74",
-      "duration": 16.05,
       "cues": []
     },
     "os-js-shoe": {

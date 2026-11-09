@@ -109,12 +109,8 @@ WORDS
 Return ONLY a JSON object, no markdown:
 {"kind":"...","topic":"what this is about, in a few words","level":"nudge, hint, explain or example (never the kind)","representation":"one of the ways in STEP 3","steps":[{"say":"...","voice":"...","at":{...}}],"answer":{...only when the last step asks something...},"example":"only at level example","lesson":"a lesson id from LESSONS, only when sending them to one"}`;
 
-// The page right now, the learner's files with line numbers, any error, and
-// which goals pass. The conversation is the messages sent before this one, so it
-// is not repeated here. It never sees the reference solution or the grader's
-// script, so there is nothing for it to leak that the learner couldn't already see.
+// It never sees the reference solution or the check script, so there is nothing for it to leak.
 
-/** The page items the coach may point at: what the project calls spots, else every id. */
 export function pointablePage(snap: Pick<CoachHelpRequest, 'page' | 'pageSpots'>) {
   return snap.page.filter((p) => !snap.pageSpots || p.id in snap.pageSpots);
 }
@@ -125,9 +121,7 @@ export interface Standing {
   current?: HelpLevel;
   used: Representation[];
   lastWasLocate: boolean;
-  /** How many of the coach's latest turns in a row asked them something. */
   questionsInARow: number;
-  /** Lessons already offered in this conversation, by id. */
   lessonsOffered: string[];
 }
 

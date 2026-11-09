@@ -3,8 +3,6 @@ import { ArrowLeftIcon } from '@coding-coach/ui';
 import { FileIcon } from './FileIcon';
 import type { PreviewFile } from '@coding-coach/sandbox';
 
-// Files are added or deleted only on an `editable: 'open'` project, inline where the file will appear.
-
 export function NewFileInput({
   value,
   error,

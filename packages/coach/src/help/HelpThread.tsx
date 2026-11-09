@@ -9,24 +9,16 @@ import { MarkdownRenderer } from '@coding-coach/ui';
 import type { CoachMessage } from '@coding-coach/ai';
 import { ReplyChips, type ReplyIntent } from './ReplyChips';
 
-// The conversation with the coach while they're stuck. Every answer plays on the
-// screen first (voice and hand); this is where it stays afterwards, so "I didn't
-// get that" has somewhere to be said. The two chips under the latest answer are
-// the two different ways back: the words missed, or the attempt failed.
-
-/** One turn of the conversation, as stored and as shown. */
 export type HelpTurn = CoachMessage;
 
 interface Props {
   thread: HelpTurn[];
-  /** The question being answered right now. */
   pending: string | null;
   failed: boolean;
   question: string;
   onQuestion: (q: string) => void;
   onAsk: (text: string, intent?: ReplyIntent) => void;
   onReplay: () => void;
-  /** Opens the lesson the coach offered, by id. */
   onLesson: (id: string) => void;
   onReset: () => void;
   onClose: () => void;

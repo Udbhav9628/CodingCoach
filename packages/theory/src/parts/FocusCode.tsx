@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-// The muted part stays a uniform dim. Syntax-highlighting it was tried, and the focus stopped being the only thing the eye went to. On touch, where there is no hover, the focus stays highlighted and the explanation is simply not shown.
+// The muted part stays one dim colour: highlighting it pulled the eye off the focus.
 
 interface Props {
   code: string;
@@ -44,7 +44,7 @@ export function FocusCode({ code, focus, explain }: Props) {
         )}
       </pre>
 
-      {/* Reserved explain row — always present so hover never shifts layout. */}
+      {/* Always rendered, so hover never shifts layout. */}
       {explain && (
         <div className="px-5 pb-3 min-h-[1.5rem]">
           <p

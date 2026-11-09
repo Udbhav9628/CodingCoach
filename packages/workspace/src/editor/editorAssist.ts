@@ -48,7 +48,6 @@ function registerIdSuggestions(monaco: Monaco) {
       if (!typed || !idsForSuggest.length) return { suggestions: [] };
       const byId = typed[1] === 'getElementById';
       const hash = byId ? '' : '#';
-      // Replace what they typed, including a # they already have.
       const range = {
         startLineNumber: position.lineNumber,
         endLineNumber: position.lineNumber,
@@ -60,7 +59,6 @@ function registerIdSuggestions(monaco: Monaco) {
           .filter((u) => !(u.line === position.lineNumber))
           .map((u) => u.text.replace(/^#/, '')),
       );
-      // The closest guess to what they typed first, then unused ids, then used.
       const guess = typed[3]
         ? closest(
             typed[3],
@@ -99,7 +97,6 @@ function registerIdSuggestions(monaco: Monaco) {
   });
 }
 
-// One-click fixes for the id squiggles, keyed by model, line and column.
 const idFixes = new Map<string, string>();
 let idFixRegistered = false;
 function registerIdFixes(monaco: Monaco) {

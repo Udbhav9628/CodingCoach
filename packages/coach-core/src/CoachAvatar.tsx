@@ -4,9 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, useAnimate, type Transition, type TargetAndTransition } from 'framer-motion';
 import { useCoachState, type CoachState } from './CoachContext';
 
-// An animated SVG mascot that expresses five states using Framer Motion.
-
-// Ring glow around the avatar changes colour per state.
 const ringStyle: Record<CoachState, string> = {
   idle: '0 0 0 2px rgba(139,92,246,0.18)',
   correct: '0 0 0 3px rgba(52,211,153,0.55), 0 0 14px rgba(52,211,153,0.18)',
@@ -21,7 +18,6 @@ function SVGCoach({ state, size }: { state: CoachState; size: number }) {
   const [bounceKey, setBounceKey] = useState(0);
   const prevBounce = useRef<CoachState>('idle');
 
-  // Re-fire the shake whenever state transitions into 'wrong'.
   useEffect(() => {
     if (state === 'wrong' && prev.current !== 'wrong') {
       animateShake(
@@ -42,7 +38,6 @@ function SVGCoach({ state, size }: { state: CoachState; size: number }) {
     prevBounce.current = state;
   }, [state]);
 
-  // Movement: each state drives a different y/scale animation on the wrapper.
   const bounceProps: { animate: TargetAndTransition; transition: Transition } = (() => {
     switch (state) {
       case 'correct':
@@ -69,7 +64,6 @@ function SVGCoach({ state, size }: { state: CoachState; size: number }) {
   })();
 
   return (
-    // shake scope wraps the whole avatar so it can be imperatively animated
     <div ref={shakeScope} style={{ width: size, height: size }}>
       <motion.div
         key={state === 'correct' || state === 'celebrating' ? `${state}-${bounceKey}` : state}
@@ -83,7 +77,6 @@ function SVGCoach({ state, size }: { state: CoachState; size: number }) {
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          {/* Body */}
           <circle cx="30" cy="33" r="24" fill="rgba(139,92,246,0.07)" />
           <circle
             cx="30"
@@ -93,7 +86,6 @@ function SVGCoach({ state, size }: { state: CoachState; size: number }) {
             stroke="rgba(139,92,246,0.25)"
             strokeWidth="1.5"
           />
-          {/* Graduation cap */}
           <polygon points="30,8 11,19 49,19" fill="#6d28d9" />
           <rect x="11" y="17" width="38" height="5" rx="2.5" fill="#7c3aed" />
           <line
@@ -106,10 +98,8 @@ function SVGCoach({ state, size }: { state: CoachState; size: number }) {
             strokeLinecap="round"
           />
           <circle cx="49" cy="30.5" r="2.2" fill="#a78bfa" />
-          {/* Eyes */}
           <circle cx="22" cy="38" r="2.8" fill="white" opacity="0.92" />
           <circle cx="38" cy="38" r="2.8" fill="white" opacity="0.92" />
-          {/* Pupils — shift based on state */}
           <circle
             cx={state === 'thinking' ? 21.5 : 23}
             cy={state === 'thinking' ? 36.5 : 39}
@@ -122,7 +112,6 @@ function SVGCoach({ state, size }: { state: CoachState; size: number }) {
             r="1.4"
             fill="#16172a"
           />
-          {/* Mouth — changes shape with state */}
           {state === 'correct' || state === 'celebrating' ? (
             // Big smile
             <path
@@ -164,7 +153,6 @@ function SVGCoach({ state, size }: { state: CoachState; size: number }) {
               opacity="0.85"
             />
           )}
-          {/* State-specific accents */}
           {(state === 'correct' || state === 'celebrating') && (
             <>
               <circle cx="14" cy="20" r="2" fill="#34d399" opacity="0.7" />

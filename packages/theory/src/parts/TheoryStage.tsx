@@ -1,14 +1,13 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState } from 'react';
-import type { BeatPanel } from '@coding-coach/content';
-import { RowPanel, type PanelRow } from './RowPanel';
+import type { BeatPanel, BeatPanelRow } from '@coding-coach/content';
+import { RowPanel } from './RowPanel';
 import { FIRST_AT, GROUP_MS, POINT_AFTER } from '../constants';
 
-// Owns the receipt across beats. Rendering it inside a beat redrew a new receipt on every advance, and a later beat silently dropped earlier rows. Reveal and fills are cumulative, and fills are not reset from the per-beat milestone map, so stepping back keeps a row the learner already worked out. `after` / `tagAfter` resolve against the current beat's milestones, so a row can sit blank until it is earned.
+// Owns the receipt across beats: drawn inside a beat, each advance redrew it and dropped earlier
+// rows. Fills are cumulative, so stepping back keeps a row the learner already worked out.
 
-// Beats that gate on the artifact (PredictBeat holds its options back until the
-// thing it's asking about has landed) read this instead of owning the panel.
 export const TheoryStageContext = createContext<{ ready: boolean } | null>(null);
 export function useTheoryStage() {
   return useContext(TheoryStageContext);
@@ -16,7 +15,7 @@ export function useTheoryStage() {
 
 interface Props {
   panel: BeatPanel;
-  reached: string[]; // milestones the current beat has emitted
+  reached: string[];
   onReady?: (ready: boolean) => void;
 }
 
@@ -32,13 +31,10 @@ export function TheoryStage({ panel, reached, onReady }: Props) {
     tagged: [],
   });
 
-  // Reset the ring the moment the beat changes, in render rather than in an
-  // effect — a ring left over from the previous beat points at nothing.
+  // Reset in render, not an effect: a ring left from the previous beat points at nothing.
   const [arrival, setArrival] = useState({ panel, pointing: false });
   if (arrival.panel !== panel) setArrival({ panel, pointing: false });
 
-  // Rows this beat introduces arrive in their authored groups; rows it inherits
-  // are already on screen and are skipped.
   useEffect(() => {
     const fresh = panel.rows.map((r) => r.id).filter((id) => !revealed.includes(id));
     const groups = panel.reveal
@@ -63,10 +59,7 @@ export function TheoryStage({ panel, reached, onReady }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panel]);
 
-  // The beat says what it has done; the rows waiting on it fill. Folded into
-  // state during render rather than in an effect, because it is a pure function
-  // of the milestones plus what has already been earned — and because the row
-  // should fill on THIS render, not one frame later.
+  // Folded into state in render, so the row fills on this render rather than a frame later.
   const filled = merge(
     earned.filled,
     panel.rows.filter((r) => r.after && reached.includes(r.after)).map((r) => r.id),
@@ -77,7 +70,7 @@ export function TheoryStage({ panel, reached, onReady }: Props) {
   );
   if (filled !== earned.filled || tagged !== earned.tagged) setEarned({ filled, tagged });
 
-  const rows: PanelRow[] = panel.rows.map((r) => {
+  const rows: BeatPanelRow[] = panel.rows.map((r) => {
     const isFilled = !r.after || filled.includes(r.id);
     const showTag = !!r.tag && (!r.tagAfter || tagged.includes(r.id));
     return {
@@ -94,8 +87,6 @@ export function TheoryStage({ panel, reached, onReady }: Props) {
       icon={panel.icon}
       rows={rows}
       revealed={revealed}
-      // The ring drops once the row it points at has arrived — "look here" is
-      // noise after the thing has landed.
       point={arrival.pointing ? panel.point : undefined}
     />
   );

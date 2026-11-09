@@ -20,7 +20,6 @@ interface Props {
   onContinue: () => void;
 }
 
-// idle → rising (value climbs) → blocked (lock slams, snaps back) → failed (error)
 type Phase = 'idle' | 'rising' | 'blocked' | 'failed';
 
 export function LockBeat({ beat, onContinue }: Props) {
@@ -30,28 +29,21 @@ export function LockBeat({ beat, onContinue }: Props) {
 
   const broke = phase === 'failed';
   const shaking = phase === 'blocked' || phase === 'failed';
-  // The value climbs while rising; every other phase shows the locked value.
   const shownValue = phase === 'rising' ? beat.attemptValue : beat.value;
 
   function attack() {
     if (phase !== 'idle') return;
     setPhase('rising');
-    setTimeout(() => setPhase('blocked'), 550); // lock intercepts
-    setTimeout(() => setPhase('failed'), 1000); // error surfaces
-    // The coach's reaction waits for the error + comparison to actually land,
-    // so the line STARTS typing when it becomes visible rather than being
-    // half-typed already behind a delayed fade-in.
+    setTimeout(() => setPhase('blocked'), 550);
+    setTimeout(() => setPhase('failed'), 1000);
     setTimeout(() => setPayoffReady(true), 1550);
   }
 
-  // The payoff is a REACTION to the failure the learner just triggered, so it
-  // lands in its own bubble BELOW the proof (error → code → comparison) and
-  // types out, rather than being swapped into the opening slot above.
   const payoffTyping = useRevealAfterTyping(payoffReady ? beat.payoff : null);
 
   return (
     <div className="w-full max-w-md">
-      {/* Opening coach line — the setup, before the attempt. */}
+      {}
       <AnimatePresence>
         {!broke && (
           <motion.div
@@ -70,7 +62,7 @@ export function LockBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* The const box — the value tries to climb, then gets snapped back */}
+      {}
       {introTyped && (
         <div className="mt-6 relative h-36 flex items-center justify-center">
           <motion.div
@@ -82,7 +74,6 @@ export function LockBeat({ beat, onContinue }: Props) {
                 : 'border-purple-400/40 bg-purple-500/[0.06]'
             }`}
           >
-            {/* Lock — punches in scale when it slams shut */}
             <motion.span
               animate={
                 phase === 'blocked' ? { scale: [1, 1.5, 1], rotate: [0, -8, 0] } : { scale: 1 }
@@ -111,7 +102,6 @@ export function LockBeat({ beat, onContinue }: Props) {
         </div>
       )}
 
-      {/* The thrown error — appears only AFTER the bounce */}
       <AnimatePresence>
         {broke && (
           <motion.div
@@ -125,7 +115,6 @@ export function LockBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* The code line — fades in last, as the explanation (not the opener) */}
       {broke && (
         <motion.pre
           initial={{ opacity: 0, y: 8 }}
@@ -137,7 +126,6 @@ export function LockBeat({ beat, onContinue }: Props) {
         </motion.pre>
       )}
 
-      {/* Attack control — only before the attempt */}
       {introTyped && phase === 'idle' && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -155,7 +143,6 @@ export function LockBeat({ beat, onContinue }: Props) {
         </motion.div>
       )}
 
-      {/* The metaphor at rest: locked const vs unlocked, free-counting let */}
       {broke && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -180,8 +167,6 @@ export function LockBeat({ beat, onContinue }: Props) {
         </motion.div>
       )}
 
-      {/* The reaction — the coach commenting on the failure they just watched,
-          below the proof, typed out rather than appearing all at once. */}
       <AnimatePresence>
         {payoffReady && (
           <motion.div
@@ -200,7 +185,6 @@ export function LockBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Continue — once the reaction above has actually finished */}
       {broke && payoffTyping.done && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}

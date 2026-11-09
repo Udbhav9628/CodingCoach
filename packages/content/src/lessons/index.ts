@@ -7,10 +7,6 @@ import { onThePageLessons } from './on-the-page';
 
 export type { Lesson, LessonSource } from './types';
 
-// The earlier topics survive here as theory only. When a learner on the order
-// page is missing an idea, the coach opens the lesson that teaches it, and
-// they come straight back. Nothing in a lesson leads into an exercise.
-
 function toLesson(source: LessonSource): Lesson {
   return {
     id: source.id,
@@ -25,7 +21,7 @@ function toLesson(source: LessonSource): Lesson {
   };
 }
 
-/** Course order: the order these ideas were taught before the project. */
+// Course order.
 const LESSONS: Lesson[] = [
   ...consoleLogLessons,
   ...letVsConstLessons,
@@ -34,14 +30,10 @@ const LESSONS: Lesson[] = [
   ...onThePageLessons,
 ].map(toLesson);
 
-/** Every lesson. They all come before the order page, the only exercise left. */
-export function lessonsBefore(exerciseId: string): Lesson[] {
-  const index = LESSONS.findIndex((lesson) => lesson.id === exerciseId);
-  if (index === -1) return LESSONS;
-  return LESSONS.slice(0, index);
+export function allLessons(): Lesson[] {
+  return LESSONS;
 }
 
-/** One lesson by id. */
 export function findLesson(id: string): Lesson | null {
   return LESSONS.find((lesson) => lesson.id === id) ?? null;
 }

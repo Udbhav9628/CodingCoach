@@ -1,7 +1,5 @@
 'use client';
 
-// Presentational. Reload is wired by the workspace: it rebuilds from the files, not a browser reload of the iframe.
-
 interface BrowserTab {
   title: string;
   dot?: string;
@@ -12,7 +10,6 @@ interface Props {
   activeIndex: number;
   onSelect?: (index: number) => void;
   url: string;
-  /** https padlock vs plain globe. Local pages aren't served over https. */
   secure?: boolean;
   onReload?: () => void;
   light?: boolean;

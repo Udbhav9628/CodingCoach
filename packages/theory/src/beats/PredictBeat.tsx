@@ -12,17 +12,9 @@ import { NavArrow } from '@coding-coach/ui';
 import { StepTrail } from '../parts/StepTrail';
 import { motion } from 'framer-motion';
 
-// Tap-to-predict. The learner guesses, gets caught, and the concept is taught at
-// the exact moment of curiosity — instant, hand-written feedback (no AI latency).
-//
-// GAMIFIED RESOLVE: a wrong tap doesn't end the round — that option is eliminated
-// (shake) and the output panel buzzes but stays hidden. The learner keeps going
-// until they get it, and only then does the real value RUN into the output. A win
-// you cannot lose that still teaches each misconception as it's hit.
-
 interface Props {
   beat: PredictBeatData;
-  // `firstTry` = correct on the very first tap (cold) — used to earn a test-out.
+  // `firstTry`: right on the first tap, which earns a test-out.
   onResolved: (result: { correct: boolean; chosenLabel: string; firstTry: boolean }) => void;
   onContinue: () => void;
 }
@@ -31,20 +23,15 @@ export function PredictBeat({ beat, onResolved, onContinue }: Props) {
   const [eliminated, setEliminated] = useState<Set<number>>(new Set());
   const [solved, setSolved] = useState(false);
   const [lastWrong, setLastWrong] = useState<number | null>(null);
-  const [wrongNonce, setWrongNonce] = useState(0); // re-fires shake/buzz on each wrong tap
+  const [wrongNonce, setWrongNonce] = useState(0);
   const [attempts, setAttempts] = useState(0);
-  // With a panel, the options wait for the artifact to finish arriving — asking
-  // the question before the thing it's about has landed is the problem the
-  // panel exists to fix. The artifact itself lives in the stage column now
-  // (`TheoryStage`), because it outlives this beat; all this needs from it is
-  // whether it has settled.
+  // With a panel, the options wait until it has arrived: the question is about it.
   const stage = useTheoryStage();
 
   const correctIndex = useMemo(() => beat.options.findIndex((o) => o.correct), [beat.options]);
   const outputValue =
     beat.outputValue ?? (correctIndex >= 0 ? beat.options[correctIndex].label : '');
 
-  // The feedback to show: success once solved, else the last wrong correction.
   const feedback =
     solved && correctIndex >= 0
       ? beat.options[correctIndex].feedback
@@ -71,14 +58,9 @@ export function PredictBeat({ beat, onResolved, onContinue }: Props) {
 
   const outputState = solved ? 'filled' : lastWrong !== null ? 'error' : 'waiting';
 
-  // Prompt types; the code block, gloss, and options all wait for it, then
-  // reveal together. The gloss is supporting/footnote text (not the coach's
-  // primary voice) so it just fades in — no character-by-character typing.
   const promptTyping = useRevealAfterTyping(beat.prompt);
   const contentRevealed = promptTyping.revealed;
 
-  // The panel is rendered beside the whole arc rather than inside this beat, so
-  // the question is asked next to an artifact that was already there.
   const hasPanel = !!beat.panel;
   const optionsReady = contentRevealed && (!hasPanel || (stage?.ready ?? true));
 
@@ -88,9 +70,7 @@ export function PredictBeat({ beat, onResolved, onContinue }: Props) {
         <p className="text-[18px] text-white font-medium leading-[1.7] mb-1">
           {!promptTyping.done ? promptTyping.displayed : formatContent(beat.prompt)}
         </p>
-        {/* Inline gloss: plain-language reading so the predict is answerable even
-            when it uses a freshly-introduced symbol. Supporting text — fades in,
-            never types. */}
+        {}
         {beat.gloss && (
           <motion.p
             initial={{ opacity: 0, y: 4 }}
@@ -103,18 +83,14 @@ export function PredictBeat({ beat, onResolved, onContinue }: Props) {
         )}
       </CoachSpeech>
 
-      {/* Code + output + options — waits for the prompt above to finish
-          typing, then fades in as one group. */}
+      {}
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: contentRevealed ? 1 : 0, y: contentRevealed ? 0 : 10 }}
         transition={{ duration: 0.35, ease: [0.25, 0.46, 0.45, 0.94] }}
         style={{ pointerEvents: contentRevealed ? 'auto' : 'none' }}
       >
-        {/* Code + output. Prefer focus-in-context; fall back to a plain block.
-          Output panel is suppressed when the options aren't program output
-          (showOutput: false) — otherwise a reasoning answer like "Change all
-          3 lines" would show up inside a "this just ran" terminal. */}
+        {}
         {beat.contextCode ? (
           <div className="mt-5">
             <FocusCode code={beat.contextCode} focus={beat.focus} explain={beat.focusExplain} />
@@ -133,7 +109,7 @@ export function PredictBeat({ beat, onResolved, onContinue }: Props) {
           </div>
         ) : null}
 
-        {/* Options — held back until the panel has finished arriving. */}
+        {}
         <motion.div
           initial={false}
           animate={{ opacity: optionsReady ? 1 : 0, y: optionsReady ? 0 : 8 }}
@@ -170,13 +146,10 @@ export function PredictBeat({ beat, onResolved, onContinue }: Props) {
         </motion.div>
       </motion.div>
 
-      {/* Reaction — reserved space so the layout never jumps on tap. This is
-          explanatory feedback (why the answer is right/wrong), not a coach
-          "moment" — it fades in but never types, like a gloss or caption. */}
+      {/* Reserved height, so the layout doesn't jump on tap. */}
       <div className="mt-7 min-h-[120px]">
         {feedback && (
           <div className="animate-in fade-in duration-300">
-            {/* The how, as a picture, before the words about it. */}
             {solved && beat.trail && beat.trail.length > 0 && (
               <div className="mb-5">
                 <StepTrail rows={beat.trail} />

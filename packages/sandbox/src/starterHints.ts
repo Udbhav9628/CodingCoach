@@ -9,8 +9,6 @@ import {
 
 type Language = PreviewFile['language'];
 
-/** What losing part of a file does, in each language's own terms: a hidden HTML line stops
- *  showing, a hidden CSS rule stops applying, hidden JS stops running. */
 const LANGUAGE_WORDS: Record<
   Language,
   { title: string; skips: string; had: string; holds: string }

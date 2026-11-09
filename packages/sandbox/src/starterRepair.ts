@@ -1,7 +1,7 @@
 import type { PreviewFile } from './previewRuntime';
 import { VOID_TAGS } from './constants';
 
-export interface KeepLine {
+interface KeepLine {
   /** How a hint names it, e.g. "the price". */
   name: string;
   /** Text only this line has, matched ignoring case. Finding it means the line is still there. */
@@ -10,8 +10,7 @@ export interface KeepLine {
   line: string;
 }
 
-/** The starter lines one file must keep, in file order. */
-export interface FileKeep {
+interface FileKeep {
   lines: KeepLine[];
   /** Text of the lines the exercise asks the learner to add in this file. They are uncommented
    *  along with the starter, and never mistaken for a starter line the learner reworded. */
@@ -20,14 +19,12 @@ export interface FileKeep {
   called?: string;
 }
 
-/** A project's starter: the lines each file must keep, and the check that fails when one is not on
- *  the page, so a repair is only offered for the failure it explains. */
+// `check` is the check that fails when a line is missing, so a repair is offered only for that failure.
 export interface StarterKeep {
   check: string;
   files: Record<string, FileKeep>;
 }
 
-/** What `repairFile` changed, so a hint can say it in words. */
 export interface StarterRepair {
   content: string;
   /** The lines that were commented out, 1-based in the learner's file, and the kind of comment. */
@@ -39,7 +36,6 @@ export interface StarterRepair {
   missing: string[];
   moved: string[];
   retagged: { name: string; from: string; to: string }[];
-  /** The tag that holds the lines, when the file has one. */
   container: string | null;
 }
 
@@ -50,7 +46,6 @@ export type CommentStyle = 'tag' | 'block' | 'line';
 
 interface Line {
   text: string;
-  /** Which keep line this is, once found. */
   key?: number;
 }
 
@@ -83,9 +78,7 @@ function uncomment(comment: string): string {
   return body;
 }
 
-/** Puts a file's starter lines back: it uncomments them, puts deleted ones back, and in HTML moves
- *  stray ones back inside their container and swaps a changed tag back. It never deletes a line,
- *  and an HTML line the learner reworded counts as kept, so their own lines and edits survive.
+/** Never deletes a line, and a reworded HTML line counts as kept, so the learner's edits survive.
  *  Null when nothing needs repairing. */
 export function repairFile(
   file: { content: string; language: Language },

@@ -9,15 +9,13 @@ import { NavArrow } from '@coding-coach/ui';
 import { CodeBlock } from '@coding-coach/ui';
 import { EASE } from '@coding-coach/ui';
 
-// Recognition before a definition. The formal name arrives only as a tag, never in the sentence. A field can morph (Yes → true) so the UI word and the code value are the same thing.
+// The formal name arrives only as a tag, never in the sentence.
 
 interface Props {
   beat: ValueTapBeatData;
   onContinue: () => void;
 }
 
-// Per-kind color classes. Keyed by `tone` so the data stays declarative and the
-// palette stays consistent across topics (string=sky, number=amber, boolean=emerald…).
 const TONES: Record<ValueTapField['tone'], { chip: string; card: string; value: string }> = {
   sky: {
     chip: 'bg-sky-500/15 border-sky-400/30 text-sky-300',
@@ -64,25 +62,19 @@ export function ValueTapBeat({ beat, onContinue }: Props) {
     if (field.morphTo) {
       setTimeout(() => setMorphed((m) => m.map((v, j) => (j === i ? true : v))), morphDelay);
     }
-    // reading + tag land after the (optional) morph settles
     setTimeout(() => {
       setRevealed((r) => r.map((v, j) => (j === i ? true : v)));
       setInspected((ins) => ins.map((v, j) => (j === i ? true : v)));
     }, morphDelay + 420);
-    // release the spotlight once the reveal has landed — the remaining values
-    // brighten and resume their pulse, so it's obvious they're tappable next
     setTimeout(() => setFocus(null), morphDelay + 1150);
   }
 
-  // The value a field currently displays (post-morph fields show their code form).
   const displayValue = (i: number) =>
     morphed[i] && beat.fields[i].morphTo ? beat.fields[i].morphTo! : beat.fields[i].value;
 
   return (
     <div className="w-full max-w-md flex flex-col items-center">
-      {/* Coach — intro throughout, finale once the kind cards land. Each value's
-          reading renders INLINE in the card (under the tapped value) instead of
-          up here, so it lands where the learner is already looking. */}
+      {}
       <div className="w-full">
         <AnimatePresence mode="wait">
           <motion.div
@@ -105,7 +97,7 @@ export function ValueTapBeat({ beat, onContinue }: Props) {
         </AnimatePresence>
       </div>
 
-      {/* The fake app card / the kind cards */}
+      {}
       <AnimatePresence>
         {coachTyped && (
           <motion.div
@@ -116,7 +108,7 @@ export function ValueTapBeat({ beat, onContinue }: Props) {
           >
             {phase === 'explore' ? (
               <div className="rounded-2xl bg-surface border border-white/[0.08] overflow-hidden">
-                {/* App header */}
+                {}
                 <div className="px-6 py-4 border-b border-white/[0.06] bg-white/[0.02] flex items-center gap-2.5">
                   {beat.card.icon && <span className="text-[18px]">{beat.card.icon}</span>}
                   <span className="text-[12px] font-bold uppercase tracking-widest text-text-low">
@@ -124,12 +116,10 @@ export function ValueTapBeat({ beat, onContinue }: Props) {
                   </span>
                 </div>
 
-                {/* Value rows */}
+                {}
                 <div className="px-6 py-3">
                   {beat.fields.map((field, i) => {
                     const tone = TONES[field.tone];
-                    // Spotlight only while a tapped value's reveal is playing;
-                    // it releases right after, so the next values invite a tap.
                     const dimmed = focus !== null && focus !== i;
                     const isFocus = focus === i;
                     return (
@@ -146,13 +136,11 @@ export function ValueTapBeat({ beat, onContinue }: Props) {
                           {field.label}
                         </span>
                         <span className="w-full flex items-center gap-3">
-                          {/* The tappable value — pulses until inspected */}
+                          {}
                           <AnimatePresence mode="wait">
                             <motion.span
                               key={displayValue(i)}
                               initial={{ scale: 0.5, opacity: 0 }}
-                              // Bouncy spring (low damping) so the tapped value POPS
-                              // with a visible overshoot — the tiny game-feel dopamine
                               animate={{
                                 scale: isFocus && !revealed[i] ? 1.18 : 1,
                                 opacity: 1,
@@ -169,8 +157,6 @@ export function ValueTapBeat({ beat, onContinue }: Props) {
                                   : ''
                               }`}
                             >
-                              {/* Live-app status dot — disappears once the value
-                                  morphs into its code form (Yes → true) */}
                               {field.dot && !morphed[i] && (
                                 <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
                               )}
@@ -178,8 +164,6 @@ export function ValueTapBeat({ beat, onContinue }: Props) {
                             </motion.span>
                           </AnimatePresence>
 
-                          {/* The whispered formal name — lands a beat AFTER the
-                              reading below, so the plain words come first */}
                           <AnimatePresence>
                             {revealed[i] && (
                               <motion.span
@@ -194,8 +178,6 @@ export function ValueTapBeat({ beat, onContinue }: Props) {
                           </AnimatePresence>
                         </span>
 
-                        {/* The plain-language reading — inline, right under the
-                            value the learner just tapped, where their eyes are */}
                         <AnimatePresence>
                           {revealed[i] && (
                             <motion.div
@@ -271,7 +253,6 @@ export function ValueTapBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Hint under the card while exploring */}
       {coachTyped && phase === 'explore' && !allInspected && (
         <p className="mt-4 text-[12px] text-text-low">
           Tap a value to inspect it
@@ -281,7 +262,6 @@ export function ValueTapBeat({ beat, onContinue }: Props) {
         </p>
       )}
 
-      {/* Advance: explore → cards → continue */}
       {phase === 'explore' && allInspected && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}

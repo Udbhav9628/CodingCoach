@@ -1,9 +1,6 @@
 'use client';
 
-// The ways back to the coach after an answer, as one tap each. They mean
-// different things and get different help: the words missed (explain it another
-// way, no more of the answer), they tried it and it still fails (one step more
-// help), or they want to see an example (shown at once, on a different problem).
+// Each chip gets different help: explain it another way, one step more, or an example on another problem.
 
 export type ReplyIntent = 'didnt-understand' | 'still-stuck' | 'wants-example';
 

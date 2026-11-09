@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 
 export type ConsoleLine = { level: string; text: string; id: number };
 
-/** Shown here rather than in devtools, which a beginner has never opened. */
 export function ConsolePanel({
   logs,
   className = '',
@@ -11,7 +10,6 @@ export function ConsolePanel({
   className?: string;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
-  // The newest line is the one they are looking for, such as the error that just stopped the page.
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;

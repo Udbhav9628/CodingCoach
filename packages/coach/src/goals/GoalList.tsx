@@ -1,8 +1,5 @@
 'use client';
 
-// The task names, beside the page the coach is showing. Done and current tasks
-// play on the page. A later one is only its name until they reach it.
-
 interface Item {
   label: string;
   done: boolean;

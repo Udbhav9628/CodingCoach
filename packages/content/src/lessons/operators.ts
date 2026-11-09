@@ -1,9 +1,5 @@
 import type { LessonSource } from './types';
 
-// Theory the coach can open from the Nilaya order page. The exercises these
-// beats used to lead into are gone: when the lesson ends, the learner is back
-// on the project.
-
 export const operatorLessons: LessonSource[] = [
   {
     id: 'operators-1',

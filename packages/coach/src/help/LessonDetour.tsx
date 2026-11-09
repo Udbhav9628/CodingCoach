@@ -5,11 +5,8 @@ import { motion } from 'framer-motion';
 import type { Lesson } from '@coding-coach/content';
 import { TheoryFlow } from '@coding-coach/theory';
 
-// The short lesson the coach sent them to, over the project. The project stays
-// mounted underneath, untouched: when the lesson ends, or they leave it early,
-// they are back at the exact spot, with their code, their page and the
-// conversation as they left them. Portalled to the body so no transformed
-// ancestor can trap the overlay inside the workspace.
+// The project stays mounted underneath, so they return to the exact spot. Portalled to the body so
+// no transformed ancestor can trap the overlay inside the workspace.
 
 interface Props {
   lesson: Lesson;

@@ -49,21 +49,8 @@ export function useTypewriter(text: string, speed = 40, onFinished?: () => void)
 }
 
 // The standard "coach speaks, then the rest of the beat appears" sequencing.
-// `revealed` flips true once `text` finishes typing and stays true — later
-// text changes (e.g. a beat that re-types a new coach line per phase) restart
-// the typewriter but never re-hide content already gated on `revealed`.
-//
-// Two distinct inputs, do not confuse them:
-//   - '' (empty string)  = there is genuinely nothing to type (an optional
-//                          field that wasn't authored) — reveals immediately.
-//   - null / undefined   = not ready YET — a gate (e.g. `condition ? text :
-//                          null`) that will later flip to the real string.
-//                          Stays unrevealed until that happens. Passing ''
-//                          here instead of null is the classic bug: '' makes
-//                          the typewriter trivially "done" on the very first
-//                          render, so anything gated on `.revealed` (a
-//                          Continue button, a next section) shows up
-//                          immediately — before the condition is even true.
+// `revealed` stays true once typed, so later text never re-hides gated content. '' means nothing to
+// type and reveals at once; null means not ready yet. Passing '' for "not ready" reveals too early.
 export function useRevealAfterTyping(text: string | null | undefined, speed = 40) {
   const ready = text != null;
   const [latched, setLatched] = useState(false);

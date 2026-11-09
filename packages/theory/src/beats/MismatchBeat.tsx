@@ -93,7 +93,6 @@ function DemoRow({
               <span className="font-mono text-[14px] text-white/40">
                 {demo.left} + {demo.right} →
               </span>
-              {/* The landed result: wrong wobbles under a ❓, right lands clean with a ✓ */}
               <motion.span
                 initial={{ scale: 0.2, opacity: 0 }}
                 animate={
@@ -153,7 +152,6 @@ export function MismatchBeat({ beat, onContinue }: Props) {
 
   return (
     <div className="w-full max-w-md flex flex-col items-center">
-      {/* Coach — setup, then the moral */}
       <div className="w-full">
         <AnimatePresence mode="wait">
           <motion.div
@@ -176,7 +174,6 @@ export function MismatchBeat({ beat, onContinue }: Props) {
         </AnimatePresence>
       </div>
 
-      {/* The profile card, back again */}
       <AnimatePresence>
         {coachTyped && (
           <motion.div
@@ -200,7 +197,6 @@ export function MismatchBeat({ beat, onContinue }: Props) {
                 onRun={() => runDemo('wrong')}
                 runnable={wrongPhase === 'idle'}
               />
-              {/* The right-job demo unlocks after the absurd one has landed */}
               <DemoRow
                 demo={beat.right}
                 kind="right"
@@ -213,7 +209,6 @@ export function MismatchBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Continue */}
       {allDone && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}

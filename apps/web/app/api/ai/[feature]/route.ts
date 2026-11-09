@@ -4,11 +4,8 @@ import type { z } from 'zod';
 import { coachHelp } from '@coding-coach/ai/server';
 import { CoachHelpRequestSchema } from '@coding-coach/ai';
 
-// The browser's only way to the model. It names a feature and sends that
-// feature's data; the prompt is chosen and written here. There is no route that
-// forwards arbitrary messages, so the key can't be used for anything else.
+// No route forwards arbitrary messages, so the key can't be used for anything else.
 
-/** Validates a feature's input, runs it, and answers. */
 const feature =
   <I>(schema: z.ZodType<I>, run: (input: I, distinctId: string) => Promise<unknown | null>) =>
   async (body: unknown, distinctId: string) => {

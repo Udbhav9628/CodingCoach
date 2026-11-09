@@ -31,8 +31,7 @@ export function clearDraft(key: string) {
   }
 }
 
-/** Where a task's draft lives. One key per exercise, so two capstones can't
- *  overwrite each other. */
+// One key per exercise, so two projects can't overwrite each other.
 export const draftKey = (exerciseId: string) => `learn:files:${exerciseId}`;
 
 /** How many of a task's goals the learner has reached. */

@@ -4,11 +4,10 @@ import { motion } from 'framer-motion';
 import type { ComparisonOp } from '@coding-coach/content';
 import { RULER_PX } from '../constants';
 
-// The gate never computes the answer. It shows what is stored, with its real type: a boolean lights the gate, a quoted "true" shows as text, a missing variable shows a question mark. Cards wired into an operator circle were tried and lost the thread — keep the sign and add lines to it.
+// The gate never computes the answer: it shows what is stored, with its real type, so a quoted
+// "true" shows as text.
 
-// How each operator reads on a real sign, in the plainest words a beginner
-// already uses: "120 cm or more", "less than 190 cm". "At least / over /
-// under / at most" tripped learners up — "or more" and "less than" don't.
+// "At least / over / under / at most" tripped learners up; "or more" and "less than" don't.
 export function sayLimit(op: ComparisonOp, n: number | string, unit = ''): string {
   switch (op) {
     case '>=':
@@ -163,7 +162,6 @@ export function HeightCheck({
 
   return (
     <div className="w-full max-w-sm mx-auto rounded-2xl border border-white/[0.09] bg-[#16171f] overflow-hidden">
-      {/* The sign */}
       <div className="px-5 pt-4 pb-3 border-b border-white/[0.06] flex items-center gap-3">
         <span className="text-[24px]" aria-hidden>
           🎢
@@ -176,7 +174,6 @@ export function HeightCheck({
         </div>
       </div>
 
-      {/* Ruler + child */}
       <div className="px-5 pt-5">
         <div className="relative" style={{ height: RULER_PX }}>
           {ticks.map((t) => (
@@ -199,7 +196,6 @@ export function HeightCheck({
             />
           )}
 
-          {/* The lines on the sign — one per question */}
           {lines.map((l, i) =>
             l.limit === undefined ? null : (
               <motion.div
@@ -226,7 +222,6 @@ export function HeightCheck({
             ),
           )}
 
-          {/* The child: head on top of a body, grown to their height */}
           {h !== undefined && (
             <motion.div
               initial={false}
@@ -243,7 +238,6 @@ export function HeightCheck({
             </motion.div>
           )}
 
-          {/* The grown-up beside the child — or the empty spot where one would stand */}
           {companion !== undefined && (
             <div
               className="absolute bottom-0 left-[62%] w-[52px] flex flex-col items-center"
@@ -289,7 +283,6 @@ export function HeightCheck({
         </div>
       </div>
 
-      {/* The gate reads the stored answer */}
       <div className="px-5 pb-5 flex flex-col gap-3">
         <Gate
           answer={answer}

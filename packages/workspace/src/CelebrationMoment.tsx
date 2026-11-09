@@ -19,8 +19,6 @@ const PARTICLES = Array.from({ length: 16 }, (_, i) => {
 });
 
 export function CelebrationMoment({ celebration, onContinue }: Props) {
-  // The headline TYPES out, like the coach speaking — everything after it
-  // waits for that to finish rather than racing it on a guessed delay.
   const headlineTyping = useRevealAfterTyping(celebration.headline);
 
   return (
@@ -84,7 +82,7 @@ export function CelebrationMoment({ celebration, onContinue }: Props) {
           {!headlineTyping.done ? headlineTyping.displayed : formatContent(celebration.headline)}
         </h2>
 
-        {/* Fades in once the headline has finished, rather than typing. */}
+        {}
         {celebration.subline && headlineTyping.revealed && (
           <motion.p
             className="mt-3 text-[15px] text-white/55 leading-[1.7]"

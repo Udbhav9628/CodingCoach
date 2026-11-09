@@ -23,16 +23,16 @@ const theme: Record<string, CSSProperties> = {
   comment: { color: 'var(--color-code-comment)', fontStyle: 'italic' },
   punctuation: { color: 'var(--color-code-punct)' },
   operator: { color: 'var(--color-code-punct)' },
-  keyword: { color: 'var(--color-code-keyword)' }, // purple — const, return, function
+  keyword: { color: 'var(--color-code-keyword)' },
   'class-name': { color: 'var(--color-code-class)' },
-  function: { color: 'var(--color-code-function)' }, // blue — method names
-  string: { color: 'var(--color-code-string)' }, // green
-  number: { color: 'var(--color-code-number)' }, // orange
-  boolean: { color: 'var(--color-code-number)' }, // orange — true / false
+  function: { color: 'var(--color-code-function)' },
+  string: { color: 'var(--color-code-string)' },
+  number: { color: 'var(--color-code-number)' },
+  boolean: { color: 'var(--color-code-number)' },
   'template-string': { color: 'var(--color-code-string)' },
   'template-literal': { color: 'var(--color-code-string)' },
   'attr-name': { color: 'var(--color-code-property)' },
-  property: { color: 'var(--color-code-property)' }, // teal — object keys
+  property: { color: 'var(--color-code-property)' },
   'maybe-class-name': { color: 'var(--color-code-class)' },
   parameter: { color: 'var(--color-code-class)' },
   arrow: { color: 'var(--color-code-punct)' },

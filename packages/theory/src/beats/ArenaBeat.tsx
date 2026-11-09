@@ -13,8 +13,6 @@ import { Button } from '@coding-coach/ui';
 import { NavArrow } from '@coding-coach/ui';
 import { EASE } from '@coding-coach/ui';
 
-// The difference between let and const is seen before either word exists.
-
 interface Props {
   beat: ArenaBeatData;
   onContinue: () => void;
@@ -22,10 +20,9 @@ interface Props {
 
 export function ArenaBeat({ beat, onContinue }: Props) {
   const [taps, setTaps] = useState(0);
-  const [chips, setChips] = useState<number[]>([]); // ids of in-flight "+step" chips
+  const [chips, setChips] = useState<number[]>([]);
   const [answered, setAnswered] = useState<boolean | null>(null);
-  // The question waits for the last "+step" chip to land before it's asked, so
-  // it reads as a reaction to what they just watched, not a race with it.
+  // The question waits for the last chip to land, so it reacts to what they watched.
   const [questionReady, setQuestionReady] = useState(false);
 
   const value = beat.changing.start + taps * beat.changing.step;
@@ -39,7 +36,6 @@ export function ArenaBeat({ beat, onContinue }: Props) {
     setChips((c) => [...c, id]);
     setTaps((t) => t + 1);
     setTimeout(() => setChips((c) => c.filter((x) => x !== id)), 700);
-    // Last tap — let the chip finish flying before the coach speaks up.
     if (taps + 1 >= beat.taps) setTimeout(() => setQuestionReady(true), 620);
   }
 
@@ -47,17 +43,12 @@ export function ArenaBeat({ beat, onContinue }: Props) {
     if (isChanging) setAnswered(true);
   }
 
-  // Everything past the opening prompt is a REACTION to something the learner
-  // did (tapping through the attacks, then picking a box), so it renders in a
-  // new bubble BELOW the stage and types out — never swapped into the opening
-  // slot above, which would read as the coach narrating instead of reacting.
   const reactionLine = answered ? beat.feedback : questionReady ? beat.question : null;
   const reactionTyping = useRevealAfterTyping(reactionLine);
 
   return (
     <div className="w-full max-w-md">
-      {/* Opening coach line — the framing, before any action. Exits once the
-          first reaction is ready to take over below. */}
+      {}
       <AnimatePresence>
         {!reactionLine && (
           <motion.div
@@ -76,7 +67,7 @@ export function ArenaBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* The two live boxes */}
+      {}
       {introTyped && (
         <motion.div
           initial={{ opacity: 0, y: 14 }}
@@ -84,7 +75,7 @@ export function ArenaBeat({ beat, onContinue }: Props) {
           transition={{ duration: 0.45, ease: EASE }}
           className="mt-6 grid grid-cols-2 gap-3"
         >
-          {/* Changing box */}
+          {}
           <button
             disabled={!questionReady || answered !== null}
             onClick={() => choose(true)}
@@ -113,7 +104,6 @@ export function ArenaBeat({ beat, onContinue }: Props) {
               </AnimatePresence>
             </div>
 
-            {/* "+step" chips flying in */}
             <AnimatePresence>
               {chips.map((id) => (
                 <motion.span
@@ -129,7 +119,6 @@ export function ArenaBeat({ beat, onContinue }: Props) {
             </AnimatePresence>
           </button>
 
-          {/* Fixed box */}
           <button
             disabled={!questionReady || answered !== null}
             onClick={() => choose(false)}
@@ -150,7 +139,6 @@ export function ArenaBeat({ beat, onContinue }: Props) {
         </motion.div>
       )}
 
-      {/* Attack control */}
       {introTyped && !tappedOut && (
         <motion.div
           initial={{ opacity: 0 }}
@@ -168,8 +156,6 @@ export function ArenaBeat({ beat, onContinue }: Props) {
         </motion.div>
       )}
 
-      {/* The reaction — a new bubble BELOW the stage, typed, so it reads as the
-          coach responding to what the learner just did. */}
       <AnimatePresence mode="wait">
         {reactionLine && (
           <motion.div
@@ -189,7 +175,6 @@ export function ArenaBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Affordance nudge — the boxes themselves are the options */}
       {questionReady && answered === null && reactionTyping.done && (
         <motion.p
           initial={{ opacity: 0 }}
@@ -201,7 +186,6 @@ export function ArenaBeat({ beat, onContinue }: Props) {
         </motion.p>
       )}
 
-      {/* Continue — once the closing reaction has actually finished typing */}
       {answered && reactionTyping.done && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}

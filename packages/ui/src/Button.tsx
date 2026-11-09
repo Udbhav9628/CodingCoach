@@ -1,9 +1,5 @@
 import type { ReactNode } from 'react';
 
-// `size="cta"` is the full-width call to action that moves the learner on (the
-// theory beats, the coach, the pass screen); `md` is a toolbar button such as
-// Submit.
-
 type Variant = 'primary' | 'primary-glass';
 type Size = 'md' | 'cta';
 

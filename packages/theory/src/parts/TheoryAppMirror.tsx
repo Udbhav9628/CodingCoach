@@ -6,12 +6,13 @@ import type { BeatMirror } from '@coding-coach/content';
 import { buildSrcDoc, type PreviewFile } from '@coding-coach/sandbox';
 import { WINDOW, LINE_H, VISIBLE_CHARS } from '../constants';
 
-// The exercise's own files. Read-only: a click would let the app's handlers repaint over the scene the beat is scripting. Remounted per beat, so going back never leaves a later beat's state behind. The last height is passed back in so the column doesn't jump while the new document loads.
+// Read-only: a click would let the app's handlers repaint over the scripted scene. The last
+// height is passed back in so the column doesn't jump while the new document loads.
 
 interface Props {
   files: PreviewFile[];
   mirror: BeatMirror;
-  reached: string[]; // milestones the beat has emitted, in order ("start" is implied)
+  reached: string[];
   initialHeight?: number;
   onHeight?: (h: number) => void;
 }
@@ -42,8 +43,7 @@ export function TheoryAppMirror({ files, mirror, reached, initialHeight = 420, o
     return () => window.removeEventListener('message', onMessage);
   }, [onHeight]);
 
-  // Replay every entry reached so far, in authored order, on top of the fresh
-  // app. Flashes fire once per milestone — a replay shouldn't re-pulse history.
+  // Flashes fire once per milestone, so a replay doesn't re-pulse history.
   useEffect(() => {
     if (!ready) return;
     const hit = new Set(['start', ...reached]);
@@ -60,12 +60,9 @@ export function TheoryAppMirror({ files, mirror, reached, initialHeight = 420, o
     post({ type: 'point', selector: point, finger: false });
   }, [ready, reached, mirror]);
 
-  // The line in focus: the latest reached entry that names one.
   const hit = new Set(['start', ...reached]);
   let focus: { line: string; expr?: string } | undefined;
   for (const entry of mirror.at) if (hit.has(entry.when) && entry.code) focus = entry.code;
-  // Only beats that are about a line of the file get the file. A beat that never
-  // names a line (an illustration, not code) shows just the app, as it always did.
   const script = mirror.at.some((e) => e.code)
     ? files.find((f) => f.language === 'javascript')
     : undefined;

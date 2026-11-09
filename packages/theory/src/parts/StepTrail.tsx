@@ -2,7 +2,6 @@
 
 import { motion } from 'framer-motion';
 
-// Each row's result is the value the next row starts from.
 export function StepTrail({ rows }: { rows: { code: string; result: string }[] }) {
   return (
     <div className="grid gap-2.5">
@@ -21,7 +20,7 @@ export function StepTrail({ rows }: { rows: { code: string; result: string }[] }
             {row.code}
           </code>
           <span className="text-code-punct text-[14px] shrink-0">→</span>
-          {/* Quoted is text (sky), anything else a number (amber) — the reduce colours. */}
+          {}
           <code
             className={`font-mono text-[15px] font-semibold whitespace-pre ${
               row.result.startsWith('"') ? 'text-sky-300' : 'text-amber-300'

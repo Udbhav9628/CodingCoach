@@ -8,8 +8,6 @@ import { Button } from '@coding-coach/ui';
 import { NavArrow } from '@coding-coach/ui';
 import { EASE } from '@coding-coach/ui';
 
-// The expression is replaced by its value before anything is printed. JavaScript solves it, then passes the result on.
-
 interface Props {
   beat: EvalBeatData;
   onContinue: () => void;
@@ -22,23 +20,16 @@ export function EvalBeat({ beat, onContinue }: Props) {
 
   const { displayed, done: coachTyped } = useTypewriter(beat.coach);
 
-  // The payoff explains the mechanism (not a coach "moment"), so it fades in
-  // rather than types — but still only once the output panel has actually
-  // appeared, commentary after the proof, not announced ahead of it.
-
   function calculate() {
     if (fired) return;
     setFired(true);
-    // expression glows briefly, then exits → result enters
     setTimeout(() => setMorphed(true), 380);
-    // output panel appears after result spring-lands
     setTimeout(() => setOutput(true), 860);
   }
 
   return (
     <div className="w-full max-w-md flex flex-col items-center">
-      {/* Coach — the framing line stays true throughout, so it just stays put
-          (hero-sized until the code block joins it) rather than swapping. */}
+      {}
       <div className="w-full">
         <CoachSpeech hero={!coachTyped}>
           <p className="text-[17px] text-white/90 leading-[1.7]">
@@ -47,7 +38,7 @@ export function EvalBeat({ beat, onContinue }: Props) {
         </CoachSpeech>
       </div>
 
-      {/* The code block */}
+      {}
       <AnimatePresence>
         {coachTyped && (
           <motion.div
@@ -56,16 +47,15 @@ export function EvalBeat({ beat, onContinue }: Props) {
             transition={{ duration: 0.4, ease: EASE }}
             className="mt-8 w-full rounded-2xl bg-code-bg border border-white/[0.08] px-6 py-8"
           >
-            {/* The live code line */}
+            {}
             <div className="flex items-center justify-center gap-0 font-mono text-[20px] sm:text-[24px] text-code-fg flex-wrap">
               <span>console.log(</span>
 
-              {/* The morphing token */}
+              {}
               <AnimatePresence mode="wait">
                 {!morphed ? (
                   <motion.span
                     key="expr"
-                    // When fired: glow pulse before shrinking
                     animate={
                       fired
                         ? {
@@ -102,7 +92,7 @@ export function EvalBeat({ beat, onContinue }: Props) {
               <span>)</span>
             </div>
 
-            {/* Output panel — appears after the morph */}
+            {}
             <AnimatePresence>
               {outputShown && (
                 <motion.div
@@ -133,7 +123,7 @@ export function EvalBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Calculate button — disappears once fired */}
+      {}
       {coachTyped && !fired && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -154,9 +144,7 @@ export function EvalBeat({ beat, onContinue }: Props) {
         </motion.div>
       )}
 
-      {/* The payoff — a new bubble below, appearing only after the output
-          panel has actually shown, so it reads as commentary on what the
-          learner just watched rather than a race with it. */}
+      {}
       <AnimatePresence>
         {outputShown && (
           <motion.div
@@ -175,7 +163,7 @@ export function EvalBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Continue — appears alongside the payoff above */}
+      {}
       {outputShown && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}

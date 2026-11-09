@@ -38,10 +38,7 @@ interface Props {
   topicId: string;
   onComplete: () => void;
   onBack?: () => void;
-  /** The exercise's real app, when it has one. Beats that author `mirror` show
-   *  it beside themselves and script it step by step. */
   appProject?: { files: PreviewFile[] };
-  /** The finished page for a `demo` beat (try other orders on the live preview). */
   demoApp?: NonNullable<TopicTask['demoApp']>;
 }
 
@@ -163,7 +160,6 @@ export function TheoryFlow({
     <CoachStateContext.Provider value={coachState}>
       <TheoryStageContext.Provider value={stageValue}>
         <div className="h-full w-full flex flex-col bg-background">
-          {/* Header */}
           <div className="h-11 px-4 border-b border-border/40 bg-surface/30 shrink-0 flex items-center gap-2">
             {(index > 0 || onBack) && (
               <button
@@ -185,11 +181,7 @@ export function TheoryFlow({
             </button>
           </div>
 
-          {/* Body — the beat, and beside it whatever the arc is ABOUT: the
-          exercise's real app when it mirrors one, otherwise the drawn artifact.
-          Either way it gets its own column, so it stays put while the beats
-          change around it. On a narrow screen it pins to the top instead
-          (theory is not desktop-gated — only the editor stage is). */}
+          {/* The artifact gets its own column so it stays put while beats change. */}
           <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
             {showStage && panel && (
               <aside className="order-first md:order-last w-full md:w-[380px] shrink-0 border-b md:border-b-0 md:border-l border-border/40 bg-background overflow-y-auto max-h-[38vh] md:max-h-none p-5">
@@ -201,9 +193,7 @@ export function TheoryFlow({
               </aside>
             )}
             <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden relative">
-              {/* ── Beat content ─────────────────────────────────────────────────── */}
-              {/* LayoutGroup scopes the layoutId="variable-box" animation so the box
-            can fly between MemoryBoxBeat and BlueprintBeat. */}
+              {/* Lets the variable box fly between MemoryBoxBeat and BlueprintBeat. */}
               <LayoutGroup>
                 <AnimatePresence mode="wait">
                   <motion.div
@@ -292,7 +282,6 @@ export function TheoryFlow({
                       />
                     )}
 
-                    {/* The finished product, live — handed over before the build. */}
                     {beat.kind === 'demo' && demoApp && (
                       <DemoBeat beat={beat} spec={demoApp} onDone={handleBeatComplete} />
                     )}

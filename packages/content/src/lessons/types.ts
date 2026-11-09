@@ -16,7 +16,6 @@ export interface LessonSource {
 }
 
 export interface Lesson {
-  /** The lesson id (the exercise it used to belong to). */
   id: string;
   title: string;
   topicId: string;
@@ -24,6 +23,5 @@ export interface Lesson {
   /** What its beats teach, from their `concept` tags. */
   concepts: string[];
   theory: TheorySection;
-  /** Files a mirrored beat shows beside itself. */
   appProject?: { files: NonNullable<LessonSource['files']> };
 }

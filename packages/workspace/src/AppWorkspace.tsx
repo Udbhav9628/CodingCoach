@@ -42,58 +42,42 @@ import {
   UNDO_TIP_OTHER,
 } from './constants';
 
-// The preview is the learner's own HTML, CSS, and JS. Edits apply on save, not on each keystroke; the tour follows what is typed because the learner isn't the one typing.
-// `console.log` is shown here, not in devtools. Hover rings come from the learner's own code, so a rename still works.
-
 interface Props {
-  /** May be empty: a scratch project the learner creates from nothing. */
   files: PreviewFile[];
   onFilesChange: (files: PreviewFile[]) => void;
   /** What a hint's fix goes back to. Empty for a project the learner authored. */
   originalFiles: PreviewFile[];
-  /** The starter lines a hint's fix puts back without touching the learner's own. */
   keep?: StarterKeep;
   checkScript: string;
   reviewStatus: ReviewStatus;
   coachingIssues?: CoachingIssue[];
-  /** A coaching issue's fix was applied, so that issue no longer describes the page. */
   onIssueFixed?: () => void;
   onSubmit: (results: CheckResult[]) => void;
   onBack?: () => void;
   onAppClick?: (id: string | null) => void;
   editorLocked?: boolean;
-  /** `'open'` lets the learner add and delete files; an empty project is a normal state, and work survives a reload. `'fixed'` is an authored repo. */
   editable?: 'fixed' | 'open';
-  /** Ceiling on an `'open'` project, so a capstone can't turn into file admin. */
   maxFiles?: number;
   pageSpots?: Record<string, string>;
   site?: { title: string; url: string };
   /** Absent means don't persist. */
   persistKey?: string;
   tour?: TourView;
-  /** Line the editor rests on once the intro closes. */
   tourLeaveAt?: { file: string; line: string };
-  /** Lessons the coach may offer come from before this exercise. */
-  exerciseId: string;
   onReplayTour?: () => void;
   onTourFileTap?: (file: string) => void;
-  /** Scroll the open file to the end while the coach types into it. */
   followTyping?: boolean;
-  /** `checkScript` run against a hidden copy after each reload. */
   onGoals?: (results: CheckResult[]) => void;
   goalProgress?: { done: number; total: number };
   /** Which goals already pass, in checklist order. Task shows the first that doesn't. */
   goalDone?: boolean[];
-  /** The current goal, played on the learner's page. */
   goals?: ShownGoal[];
-  /** The page before any goal, so the walkthrough starts from the dashes. */
   showBlank?: PageChange[];
   /** Goal labels the coach may hear about. Later goals stay out until they are on the page. */
   coachLabels?: string[];
   /** The coach just added a goal's page: play that goal now, then close by itself. */
   goalRequest?: { goal: number; run: number } | null;
   onGoalRequestDone?: () => void;
-  /** Each order is swapped into `file`, its inputs found by value, and `check` receives it as `__order`. */
   orders?: OrderSpec;
 }
 
@@ -117,7 +101,6 @@ export function AppWorkspace({
   persistKey,
   tour,
   tourLeaveAt,
-  exerciseId,
   onReplayTour,
   onTourFileTap,
   followTyping = false,
@@ -180,28 +163,20 @@ export function AppWorkspace({
   const [activeFile, setActiveFile] = useState<string | undefined>(
     () => files.find((f) => !f.readOnly)?.name ?? files[0]?.name,
   );
-  // Creating a file, or deleting the open one, changes which tab should be
-  // showing. Derived from the previous render rather than fixed up in an effect
-  // — an effect here trips the React Compiler's set-state-in-effect rule, and
-  // would render one frame with the wrong file open.
+  // Derived from the previous render, not an effect, so no frame shows the wrong file.
   const [tabsFor, setTabsFor] = useState(files);
   if (tabsFor !== files) {
     setTabsFor(files);
     if (files.length && !files.some((f) => f.name === activeFile)) {
-      // A newly added file is always appended, so the last one is the new one;
-      // when the active file was deleted instead, the last file is as good a
-      // landing place as any.
+      // A new file is always appended, so the last one is the new one.
       setActiveFile(files[files.length - 1].name);
     }
   }
   const [draftName, setDraftName] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
-  // What the page is built from. `files` is what is typed; `savedFiles` is the
-  // last thing the learner saved. During the tour the page follows what is typed.
+  // `savedFiles` is the last save. During the tour the page follows what is typed instead.
   const autoApply = followTyping || !!tour;
   const [savedFiles, setSavedFiles] = useState(files);
-  // When the tour ends, what it wrote counts as saved. Derived from the previous
-  // render rather than synced in an effect (React Compiler set-state-in-effect).
   const [wasAutoApply, setWasAutoApply] = useState(autoApply);
   const leavingLiveApply = wasAutoApply && !autoApply;
   if (wasAutoApply !== autoApply) {
@@ -230,7 +205,6 @@ export function AppWorkspace({
   const [checking, setChecking] = useState(false);
   const { struggling, loadStarted, errorSeen, loadReady } = useErrorStreak();
 
-  // Rebuilt when the saved files change, not on every keystroke.
   const [srcDoc, setSrcDoc] = useState(() => buildSrcDoc(applied));
   const srcDocRef = useRef(srcDoc);
   useEffect(() => {
@@ -261,7 +235,6 @@ export function AppWorkspace({
     error: appError,
     console: logs.map((l) => l.text),
     goals: goalsRef,
-    exerciseId,
     disabled: !!tour || goalOn,
     nudge: struggling,
   });
@@ -664,14 +637,11 @@ export function AppWorkspace({
     setSavedFiles((prev) => prev.filter((f) => f.name !== name));
   };
 
-  // On a project the learner is building from nothing, "rendered nothing" is
-  // simply true until the first tag. `empty` stays quiet. A crash or a blank
-  // page after that is a real stop. A project that lost one of its starter files is
-  // not being built from nothing, so it stops.
+  // On a project built from nothing, a blank page is normal until the first tag. One that lost a
+  // starter file isn't built from nothing, so it stops.
   const lostStarter = originalFiles.some((o) => !files.some((f) => f.name === o.name));
   const empty = open && !lostStarter && files.every((f) => !f.content.trim());
-  // While the coach is building the page, a blank or half-typed page is the
-  // point, not a fault: nothing is reported until the intro is over.
+  // While the coach builds the page, a half-typed page isn't a fault.
   const stopped = !tour && !empty && (!!appError || blank);
   const status = empty ? 'empty' : stopped ? 'stopped' : 'live';
   const statusDot = empty ? 'bg-text-low/40' : stopped ? 'bg-rose-400' : 'bg-emerald-400';
@@ -892,7 +862,6 @@ export function AppWorkspace({
 
         <div className="w-[42%] min-w-[380px] shrink-0 border-l border-border bg-background flex flex-col overflow-y-auto">
           <div data-tour="browser" className={`flex-1 flex flex-col relative ${dim('browser')}`}>
-            {/* A dimmed browser still shows that something just changed in it. */}
             {touring &&
               pointer!.focus !== 'browser' &&
               pointer!.focus !== 'none' &&
@@ -978,8 +947,6 @@ export function AppWorkspace({
         </Button>
       </div>
 
-      {/* The check's own copy of the app — loaded fresh on every submit so a
-          learner who has been clicking around can't skew their own result. */}
       <iframe
         ref={checkFrameRef}
         title="Verification sandbox"

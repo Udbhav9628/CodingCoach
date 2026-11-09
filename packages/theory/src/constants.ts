@@ -11,8 +11,7 @@ export const FLIP_EACH = 380;
 
 export const FLIP_SETTLE = 700;
 
-// Beat choreography, in ms from the button press. Cause strictly before effect:
-// the sources are read, the wires draw, and only then does the result exist.
+// Operate choreography, in ms from the button press: sources read, wires draw, then the result.
 export const WIRE_AT = 380;
 
 export const OPERATE_RESULT_AT = 820;
@@ -21,19 +20,13 @@ export const CODE_AT = 1450;
 
 export const SETTLED_AT = 2050;
 
-// With a panel, there are no wires to draw first — the operator runs almost at
-// once and the RECEIPT takes the time instead, landing its amount around 1.2s,
-// comfortably before the code line arrives.
 export const OPERATE_RESULT_AT_PANEL = 200;
 
 export const LANE_STAGGER = 1.1; // seconds between lane starts
 
 export const LANE_DURATION = 2.1; // seconds for one lane's full drop→chew→result
 
-// Stepped choreography, in ms from the moment one lane starts running. The gaps
-// are the whole point: the result is allowed to just sit there before anything
-// else moves, so the lane and the app row read as one thing happening twice
-// rather than two things happening at once.
+// Stepped lanes, in ms from the lane's start. The result holds before the app row moves.
 export const CHEW_AT = 450;
 
 export const LANES_RESULT_AT = 1200;
@@ -44,22 +37,19 @@ export const APP_AT = 2050;
 
 export const NEXT_AT = 2350;
 
-// Flight choreography, in ms. The sources are read first and the copies land
-// before the amount exists — cause strictly before effect.
+// Receipt flight, in ms: sources are read first and copies land before the amount exists.
 export const READ_MS = 420;
 
 export const FLY_MS = 640;
 
 export const RULER_PX = 220;
 
-// The whole file stays mounted and scrolls to the line. A fresh excerpt each step made three lines of one file read as three files.
+// The file stays mounted and scrolls: a fresh excerpt per step read as three different files.
 export const WINDOW = 8;
 
 export const LINE_H = 21; // px — must match the line rows below, or the scroll misses
 
-// About what fits in the 400px column at this size. A focused line whose boxed
-// expression would fall past it is shown from a little before the expression,
-// with a leading "…" — the box is the point, and it must never be clipped away.
+// What fits in the 400px column. A longer line starts just before its boxed expression, after "…".
 export const VISIBLE_CHARS = 50;
 
 export const FIRST_AT = 260;
@@ -67,3 +57,19 @@ export const FIRST_AT = 260;
 export const GROUP_MS = 420;
 
 export const POINT_AFTER = 260;
+
+// Number is amber, text is sky, everywhere a value is drawn as a tile.
+export const VALUE_TONES = {
+  amber: {
+    tile: 'bg-amber-400/[0.12] border-amber-400/30 text-amber-300',
+    result: 'bg-amber-400/[0.16] border-amber-400/45 text-amber-200',
+    glow: 'shadow-[0_0_26px_rgba(251,191,36,0.35)] border-amber-400/50',
+    burst: 'bg-amber-300',
+  },
+  sky: {
+    tile: 'bg-sky-400/[0.12] border-sky-400/30 text-sky-300',
+    result: 'bg-sky-400/[0.16] border-sky-400/45 text-sky-200',
+    glow: 'shadow-[0_0_26px_rgba(56,189,248,0.35)] border-sky-400/50',
+    burst: 'bg-sky-300',
+  },
+} as const;

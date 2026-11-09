@@ -1,6 +1,7 @@
 import { VOID_TAGS } from '@coding-coach/sandbox';
 
-// Monaco leaves `<p>` open when `>` is typed. `onDidType` is not fired by every real keyboard path, so this watches for a lone `>` landing in the model instead. The coach's tour replaces whole files (`setValue`, `repair`), which is never a single-character insert, so it is unaffected.
+// Watches for a lone `>` landing in the model: `onDidType` isn't fired by every keyboard path.
+// The tour replaces whole files, never a single character, so it is unaffected.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function autoCloseTags(editor: any) {
   let closing = false;

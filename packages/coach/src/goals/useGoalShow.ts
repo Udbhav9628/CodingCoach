@@ -1,24 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { PageChange, TourTarget } from '@coding-coach/content';
+import type { Goal, PageChange, TourTarget } from '@coding-coach/content';
 import type { TourView } from '../tour/types';
 import { holdFor, speak } from '../tour/speak';
 import { NEXT_GAP_MS, DONE_SAY } from '../constants';
 
-// Tapping Task plays the current goal on the learner's page: the coach points
-// and talks, and the page shows what that goal looks like. Closing restores
-// their real page.
+export type ShownGoal = Pick<Goal, 'label' | 'detail' | 'showMe'>;
 
-export interface ShownGoal {
-  label: string;
-  /** One sentence for a task they have not reached yet. */
-  detail: string;
-  showMe: { point?: string; say: string; set?: PageChange[] }[];
-}
-
-/** The page as it should look at this step: blanks, then every goal before
- *  this one, then this goal up to the step being spoken. */
 function goalPicture(
   goals: ShownGoal[],
   blank: PageChange[],
@@ -56,7 +45,6 @@ interface Options {
   blank: PageChange[];
   /** null: closed. -1: every goal already passes. */
   goalIndex: number | null;
-  /** Bumped to replay the same goal from the start. */
   run: number;
   onDone: () => void;
   /** Close by itself after the last line. Opened by hand with Task, it stays until dismissed. */
@@ -66,7 +54,6 @@ interface Options {
 export function useGoalShow({ goals, blank, goalIndex, run, onDone, autoClose = false }: Options): {
   view: TourView | undefined;
   picture: { changes: PageChange[]; flash: string[] } | null;
-  /** Which task row is open. -1 when none is (every goal already passes). */
   picked: number;
   pick: (index: number) => void;
 } {

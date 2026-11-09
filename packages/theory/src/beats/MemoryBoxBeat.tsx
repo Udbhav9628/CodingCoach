@@ -7,7 +7,7 @@ import { CoachSpeech, formatContent, useTypewriter } from '@coding-coach/coach-c
 import { Button } from '@coding-coach/ui';
 import { NavArrow } from '@coding-coach/ui';
 
-// `revealedSteps` only grows, so content that is already visible stays when the coach line changes. `layoutId="variable-box"` is shared with the beats that follow, so the box flies between them.
+// `layoutId="variable-box"` is shared with the beats that follow, so the box flies between them.
 
 interface Props {
   beat: MemoryBoxBeatData;
@@ -25,32 +25,23 @@ const PREDICT_OPTIONS = [
 export function MemoryBoxBeat({ beat, onContinue }: Props) {
   const [step, setStep] = useState(0);
 
-  // Step 0
   const [labelInput, setLabelInput] = useState(beat.box.name);
   const [labelSet, setLabelSet] = useState(false);
 
-  // Step 2
   const [predictChoice, setPredictChoice] = useState<string | null>(null);
 
-  // Step 3
   const [editInput, setEditInput] = useState(beat.box.value);
   const [appliedName, setAppliedName] = useState(beat.box.value);
   const [hasApplied, setHasApplied] = useState(false);
 
-  // Arrow measurement
   const containerRef = useRef<HTMLDivElement>(null);
   const boxRef = useRef<HTMLDivElement>(null);
   const panelRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [arrowPaths, setArrowPaths] = useState<string[]>([]);
   const measuredRef = useRef(false);
 
-  // Sequential reveal gate — only ever grows
   const [revealedSteps, setRevealedSteps] = useState(() => new Set<number>());
 
-  // Coach line (changes on step, hasApplied) — the top bubble asks the
-  // question and then STAYS PUT once answered; the reaction to the actual
-  // choice lands in its own bubble below the options (see reactionLine),
-  // not by swapping this one out from under the learner.
   const c = beat.coach;
   const coachLine = (() => {
     if (step === 0) return c?.label ?? 'Every box needs a **label**.';
@@ -60,9 +51,6 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
     return c?.editDone ?? '**One change. Every panel updates.**';
   })();
 
-  // The reaction to the tapped option — fades in below the options (like
-  // PredictBeat's feedback) rather than typing, since it's explanatory
-  // feedback, not a coach "moment".
   const reactionLine = predictChoice
     ? predictChoice === 'all'
       ? (c?.predictRight ?? "**Exactly.** Let's prove it.")
@@ -141,7 +129,6 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
 
   return (
     <div className="w-full max-w-2xl">
-      {/* Coach — text types; bubble slides on key change */}
       <AnimatePresence mode="wait">
         <motion.div
           key={coachKey}
@@ -158,14 +145,12 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
         </motion.div>
       </AnimatePresence>
 
-      {/* ── Two-column layout — appears after step 0 coach finishes typing ── */}
       {step0Revealed && (
         <div
           ref={containerRef}
           className="mt-7 relative grid items-center gap-8"
           style={{ gridTemplateColumns: '1fr 160px' }}
         >
-          {/* SVG arrows — draw when step 1 is revealed */}
           <svg
             className="absolute inset-0 pointer-events-none overflow-visible"
             style={{ width: '100%', height: '100%', zIndex: 5 }}
@@ -201,7 +186,6 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
               )}
           </svg>
 
-          {/* Left: panels — stagger in at step 0 reveal */}
           <div className="space-y-2.5" style={{ position: 'relative', zIndex: 10 }}>
             {beat.panels.map((template, i) => (
               <motion.div
@@ -235,7 +219,6 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
             ))}
           </div>
 
-          {/* Right: memory box — appears after panels, persistent via layoutId */}
           <div style={{ position: 'relative', zIndex: 10 }}>
             <motion.div
               ref={boxRef}
@@ -245,7 +228,6 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
               transition={{ delay: 0.55, duration: 0.4 }}
               className="rounded-xl border border-primary/40 bg-primary/[0.08] overflow-hidden"
             >
-              {/* Label row */}
               <div className="px-3 py-2.5 bg-primary/[0.12] border-b border-primary/20">
                 {!labelSet ? (
                   <div className="flex items-center gap-1">
@@ -279,7 +261,6 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
                 )}
               </div>
 
-              {/* Value row — appears when step 1 is revealed; becomes editable at step 3 */}
               {step >= 1 && step1IsRevealed && (
                 <motion.div
                   initial={{ opacity: 0 }}
@@ -362,7 +343,6 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
         </div>
       )}
 
-      {/* ── Step 1 CTA — appears after arrows finish drawing ──────────────── */}
       {step === 1 && step1Ready && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -377,7 +357,6 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
         </motion.div>
       )}
 
-      {/* ── Prediction options (step 2) — appear after step 2 coach types ── */}
       {step === 2 && step2Revealed && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -415,10 +394,6 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
         </motion.div>
       )}
 
-      {/* ── Reaction to the tapped option — its own bubble below the options
-          (reacting to what was just tapped, not swapping the prompt above),
-          fades in rather than types, and waits for an explicit tap to move
-          on instead of a timer racing the reveal. ─────────────────────── */}
       {step === 2 && reactionLine && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}
@@ -442,7 +417,6 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
         </motion.div>
       )}
 
-      {/* ── Step 3 CTA — after learner edits the box ──────────────────────── */}
       {step === 3 && hasApplied && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}

@@ -8,8 +8,6 @@ import type { Rect, TourView } from './types';
 import { PlayGate, arc, same, lineRangeOf, resolve } from './PointerParts';
 import { MEASURE_MS } from '../constants';
 
-// Positions are measured live, so the hand follows typing, scrolling, and a reload. Sound waits for a click: browsers only allow it after one.
-
 interface Props {
   tour: TourView;
   rootRef: RefObject<HTMLElement | null>;
@@ -23,8 +21,6 @@ const SPRING = { type: 'spring', stiffness: 170, damping: 24 } as const;
 export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
   const [rect, setRect] = useState<Rect | null>(null);
   const { at, typing } = tour;
-  // A help reply with nothing to point at is just the coach talking: no ring,
-  // no hand, nothing dimmed, only the bubble.
   const free = tour.kind === 'help' && !at && !typing;
 
   // The preview is sandboxed, so an element's position has to be asked for.
@@ -53,8 +49,7 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
     };
   }, [appSelector, frameRef]);
 
-  // Ring the line(s) being explained in the editor itself, and bring them into
-  // view. Keyed by file as well as line, so it follows the coach switching files.
+  // Keyed by file as well as line, so it follows the coach switching files.
   const lineTarget = !typing && at && ('line' in at || 'lineNo' in at) ? JSON.stringify(at) : '';
   const [lineKey, setLineKey] = useState('');
   useEffect(() => {

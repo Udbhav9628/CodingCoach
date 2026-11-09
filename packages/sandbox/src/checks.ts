@@ -4,7 +4,6 @@ export interface CoachingIssue {
   what: string;
   why: string;
   nudge: string;
-  /** Offered as a button beside the issue. */
   fix?: SourceFix;
 }
 
@@ -22,7 +21,6 @@ export interface CheckResult {
 export interface OrderSpec {
   file: string;
   list: Record<string, string | number | boolean>[];
-  /** Said when none of the first order's values is found in the file to swap. */
   missing: string;
 }
 

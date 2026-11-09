@@ -3,29 +3,17 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { EASE } from '@coding-coach/ui';
+import type { BeatPanelRow } from '@coding-coach/content';
 import { READ_MS, FLY_MS } from '../constants';
 
-// The theory receipt, not the learner's app. Mounted once for the arc; it animates the difference between descriptions. A `from` row flies a copy of each source into the blank, and the sources stay full. Each row flies once: stepping back shows a receipt already worked out.
-
-export interface PanelRow {
-  id: string;
-  label: string;
-  value?: string; // formatted ("₹640"); undefined → dashed blank
-  working?: string; // faint derivation, e.g. "640 + 45"
-  trail?: string[]; // ghost values it used to hold (the overwrite story)
-  negative?: boolean; // rendered with a leading −
-  emphasis?: boolean; // the TO PAY line
-  dividerAbove?: boolean;
-  from?: string[]; // source row ids — the values that fly into this one
-  tag?: string; // small chip beside the value, e.g. "still ₹260"
-}
+// Each row flies once: stepping back shows a receipt already worked out.
 
 interface RowPanelProps {
   title?: string;
   icon?: string;
-  rows: PanelRow[];
-  revealed?: string[]; // row ids currently on screen; omitted = all of them
-  point?: string; // row id to ring — "look here", never "press here"
+  rows: BeatPanelRow[];
+  revealed?: string[];
+  point?: string;
 }
 
 const SPRING = { type: 'spring', stiffness: 460, damping: 22 } as const;
@@ -38,14 +26,14 @@ interface Ghost {
   delay: number;
 }
 interface Flight {
-  id: string; // the row being worked out
-  sources: string[]; // rows being read — they pulse, they do not empty
-  ghosts: Ghost[]; // [] while still reading
+  id: string;
+  sources: string[];
+  ghosts: Ghost[];
 }
 
-function EmptySlot({ width = 'w-16' }: { width?: string }) {
+function EmptySlot() {
   return (
-    <span className={`inline-block ${width} border-b-2 border-dashed border-border align-middle`}>
+    <span className={`inline-block w-16 border-b-2 border-dashed border-border align-middle`}>
       &nbsp;
     </span>
   );
@@ -58,18 +46,16 @@ function Row({
   pending,
   slotRef,
 }: {
-  row: PanelRow;
+  row: BeatPanelRow;
   pointed: boolean;
-  reading: boolean; // being read by a row below — pulse, keep the value
-  pending: boolean; // its own amount is still in flight
+  reading: boolean;
+  pending: boolean;
   slotRef: (el: HTMLDivElement | null) => void;
 }) {
-  const moved = !!row.trail?.length;
   const derived = !!row.working;
-  const sign = row.negative ? '−' : '';
   const showValue = !pending && row.value !== undefined;
 
-  const valueTone = moved ? 'text-amber-300' : derived ? 'text-primary' : 'text-text-high';
+  const valueTone = derived ? 'text-primary' : 'text-text-high';
 
   return (
     <motion.div
@@ -79,8 +65,7 @@ function Row({
       exit={{ opacity: 0, y: -8 }}
       transition={{ duration: 0.34, ease: EASE }}
     >
-      {/* The ring says "look here". Deliberately no pointing finger: a finger
-          means "press this", and a receipt line isn't something you can press. */}
+      {}
       <motion.div
         animate={
           pointed
@@ -99,40 +84,14 @@ function Row({
             ? { outlineWidth: 2, outlineStyle: 'solid', outlineOffset: 3, borderRadius: 10 }
             : undefined
         }
-        className={`px-1 ${row.emphasis ? 'py-3' : 'py-2.5'} ${
+        className={`px-1 py-2.5 ${
           row.dividerAbove ? 'border-t border-dashed border-border/60' : ''
         }`}
       >
         <div className="flex items-baseline justify-between gap-3">
-          <span
-            className={
-              row.emphasis
-                ? 'text-[11px] font-bold uppercase tracking-widest text-text-high'
-                : 'text-[13px] text-text-low truncate'
-            }
-          >
-            {row.label}
-          </span>
+          <span className="text-[13px] text-text-low truncate">{row.label}</span>
 
           <div ref={slotRef} className="flex items-baseline gap-2.5">
-            {/* Ghost trail — every amount this line has already held */}
-            <AnimatePresence>
-              {row.trail?.map((v, i) => (
-                <motion.span
-                  key={`${i}-${v}`}
-                  initial={{ opacity: 0, x: 6 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.3 }}
-                  className="font-mono text-[12px] text-amber-300/40 tabular-nums"
-                >
-                  {sign}
-                  {v} <span className="text-white/20">→</span>
-                </motion.span>
-              ))}
-            </AnimatePresence>
-
-            {/* Where a derived amount came from — faint, but always present */}
             <AnimatePresence>
               {row.working && showValue && (
                 <motion.span
@@ -157,34 +116,19 @@ function Row({
                     : { y: 0, opacity: 1, scale: 1 }
                 }
                 transition={reading ? { duration: 0.5, ease: EASE } : SPRING}
-                className={`font-mono font-bold tabular-nums ${valueTone} ${
-                  row.emphasis ? 'text-[22px]' : 'text-[16px]'
-                }`}
+                className={`font-mono font-bold tabular-nums text-[16px] ${valueTone}`}
               >
-                {sign}
                 {row.value}
               </motion.span>
             ) : (
-              <EmptySlot width={row.emphasis ? 'w-20' : 'w-16'} />
+              <EmptySlot />
             )}
           </div>
         </div>
 
-        {/* Reserved strip under the amount: the overwrite warning the exercise
-            baits, or the chip that names what a line did NOT do. */}
         <div className="h-4 flex justify-end">
           <AnimatePresence>
-            {moved ? (
-              <motion.span
-                initial={{ opacity: 0, y: -4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="text-[10px] font-semibold uppercase tracking-widest text-amber-400/80"
-              >
-                overwritten — this line is gone
-              </motion.span>
-            ) : row.tag ? (
+            {row.tag && (
               <motion.span
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -194,7 +138,7 @@ function Row({
               >
                 {row.tag}
               </motion.span>
-            ) : null}
+            )}
           </AnimatePresence>
         </div>
       </motion.div>
@@ -313,8 +257,7 @@ export function RowPanel({ title, icon, rows, revealed, point }: RowPanelProps) 
         </AnimatePresence>
       </motion.div>
 
-      {/* The copies in mid-air. They live above the rows, not inside them, so a
-          row's own clipping can never cut one in half. */}
+      {/* Above the rows, so a row's clipping can't cut a copy in half. */}
       <AnimatePresence>
         {flight?.ghosts.map((g) => (
           <motion.span

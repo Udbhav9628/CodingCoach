@@ -3,9 +3,8 @@ import type { CheckResult } from '@coding-coach/sandbox';
 import type { ChangesSince, CoachHelpRequest } from '@coding-coach/ai';
 import { MAX_EDITS, MAX_LINES, LINE_CAP } from '../constants';
 
-// "I tried it, still stuck" only means something if the coach can see what they
-// tried. Rather than log every keystroke, the workspace keeps one snapshot of
-// the screen at each ask and compares it with now at the next one.
+// "Still stuck" only means something if the coach sees what they tried: one snapshot per ask,
+// compared with now at the next one.
 
 export interface Snapshot {
   files: Record<string, string>;
@@ -28,9 +27,7 @@ export function snapshot(
   };
 }
 
-/** Each separate edit in a file: lines that match are kept, and every run of
- *  differing lines becomes one edit (what was there, what is there now). A
- *  longest-common-subsequence match on lines, which is cheap for files this size. */
+// A longest-common-subsequence match on lines, cheap at these file sizes.
 function editsOf(file: string, before: string, after: string): ChangesSince['edits'] {
   if (before === after) return [];
   const a = before.split('\n');
@@ -62,7 +59,6 @@ function editsOf(file: string, before: string, after: string): ChangesSince['edi
   return edits;
 }
 
-/** What moved between `then` and now, or null if there is no earlier snapshot. */
 export function changesSince(
   then: Snapshot | null,
   files: PreviewFile[],

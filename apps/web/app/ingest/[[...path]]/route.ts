@@ -20,7 +20,6 @@ async function handleProxy(request: NextRequest, pathSegments: string[] = []) {
   const searchParams = request.nextUrl.searchParams;
   const path = pathSegments.join('/');
 
-  // Decide which host to use based on the path
   let host = 'https://us.i.posthog.com';
   if (pathSegments[0] === 'static' || pathSegments[0] === 'array') {
     host = 'https://us-assets.i.posthog.com';

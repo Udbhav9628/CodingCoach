@@ -14,7 +14,6 @@ const PageItemSchema = z.object({
   /** Hidden itself, or inside something hidden. */
   hidden: z.boolean(),
 });
-/** One element of the running page, as the learner sees it right now. */
 export type PageItem = z.infer<typeof PageItemSchema>;
 
 /** How much help an answer gives, lightest first. The top is a worked example
@@ -34,7 +33,6 @@ export const REPRESENTATIONS = [
 ] as const;
 export type Representation = (typeof REPRESENTATIONS)[number];
 
-/** What the learner's message is, in the conversation so far. */
 export const MESSAGE_KINDS = [
   'question', // a new thing to be stuck on
   'follow-up', // about what was just said ("and the other one?")
@@ -59,7 +57,6 @@ const CoachMessageSchema = z.discriminatedUnion('role', [
     role: z.literal('user'),
     content: text(2_000),
     metadata: z.object({
-      /** What the screen looked like when they asked: goals working, any error. */
       state: text(1_000),
     }),
   }),
@@ -67,36 +64,29 @@ const CoachMessageSchema = z.discriminatedUnion('role', [
     role: z.literal('assistant'),
     content: text(2_000),
     metadata: z.object({
-      /** What this reply is doing: a question, a hint, an explanation, or chat. */
       kind: z.enum(REPLY_KINDS),
       level: z.enum(HELP_LEVELS).optional(),
       representation: z.enum(REPRESENTATIONS).optional(),
       /** What the coach asked them, if it asked: "tap a line of script.js 18-21". */
       asked: text(500).optional(),
-      /** The lesson it offered to send them to, by id. */
       lesson: text(200).optional(),
       /** What the learner's message was. Not the reply's own kind. */
       about: z.enum(MESSAGE_KINDS),
-      /** The worked example shown with this reply, when there was one. */
       example: text(4_000).optional(),
     }),
   }),
 ]);
 export type CoachMessage = z.infer<typeof CoachMessageSchema>;
 
-/** What moved on their screen since the coach last answered. */
 const ChangesSinceSchema = z.object({
-  /** Their own code that changed: the block from `line`, as it was and as it is. */
   edits: z
     .array(
       z.object({ file: text(200), line: z.number(), removed: lines(8, 300), added: lines(8, 300) }),
     )
     .max(6),
-  /** Goals that started or stopped working. */
   goals: z.array(z.object({ label: text(500), now: z.enum(['working', 'broken']) })).max(30),
   /** A new error message, or 'cleared'. Absent when the error is the same. */
   error: text(2_000).optional(),
-  /** New console lines. */
   consoleNew: lines(5, 300),
 });
 export type ChangesSince = z.infer<typeof ChangesSinceSchema>;
@@ -107,14 +97,10 @@ export const CoachHelpRequestSchema = z.object({
   since: ChangesSinceSchema.optional(),
   /** The conversation before this question, oldest first. No system message. */
   messages: z.array(CoachMessageSchema).max(40),
-  /** Set when they tapped a reply chip instead of typing: no guessing needed. */
   intent: z
     .enum(['didnt-understand', 'still-stuck', 'wants-example', 'back-from-lesson'])
     .optional(),
-  /** The exercise they're on: the coach may only send them to lessons before it. */
-  exerciseId: text(200),
   page: z.array(PageItemSchema).max(300),
-  /** What each page id is, in words (authored per project). */
   pageSpots: z.record(z.string(), text(500)).optional(),
   files: z
     .array(
@@ -137,25 +123,18 @@ export const CoachHelpRequestSchema = z.object({
 export type CoachHelpRequest = z.infer<typeof CoachHelpRequestSchema>;
 
 /** A help answer is a short script in the intro's own shape, played by the same player. */
-/** How the learner answers the coach's question, when it asked one. Typing is
- *  always possible too. */
 export type HelpAsk =
-  /** Tap one of these lines in the editor, or the `none` button. */
   | { kind: 'line'; file: string; from: number; to: number; none?: string }
-  /** Tap one of these. */
   | { kind: 'choice'; options: string[] };
 
 export interface CoachHelpResponse {
   steps: TourStep[];
-  /** The last step asks them something, answered like this. */
   ask?: HelpAsk;
-  /** What it asked them, in words, to record on the coach's turn. */
   asked?: string;
   kind: MessageKind;
   level?: HelpLevel;
   representation?: Representation;
   /** The worked example, at the `example` level only. */
   example?: string;
-  /** A lesson the coach offers to send them to; they come straight back. */
   lesson?: { id: string; title: string };
 }

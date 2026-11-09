@@ -2,7 +2,6 @@ import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from './config';
 
-/** Refreshes the session cookies and returns who is signed in. */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({
     request: {

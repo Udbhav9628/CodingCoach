@@ -2,79 +2,36 @@
 
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import type { DemoBeat } from '@coding-coach/content';
 import { CoachSpeech, formatContent, useTypewriter } from './CoachSpeech';
-import { Button } from '@coding-coach/ui';
-import { NavArrow } from '@coding-coach/ui';
-import { EASE } from '@coding-coach/ui';
-import { STALL_MS, TYPE_SPEED } from './constants';
-
-// Renders below the product, never over it. A beat with `await: 'tap'` does not advance until the learner presses the product's own button.
-
-interface IntroStep {
-  say: string;
-  point?: string;
-  await?: 'tap';
-  nudge?: string;
-  button?: string;
-}
+import { Button, EASE, NavArrow } from '@coding-coach/ui';
+import { TYPE_SPEED } from './constants';
 
 interface Props {
-  demo: { steps: IntroStep[] };
-  tapCount: number;
-  // `target` is a CSS selector inside the running app.
-  onHighlight: (target: string | undefined, tapHint: boolean) => void;
-  onSpotlight: (on: boolean) => void;
+  steps: DemoBeat['steps'];
+  onPoint: (selector: string | undefined) => void;
   onDone: () => void;
 }
 
-export function CoachIntro({ demo, tapCount, onHighlight, onSpotlight, onDone }: Props) {
+export function CoachIntro({ steps, onPoint, onDone }: Props) {
   const [index, setIndex] = useState(0);
-  const [stalled, setStalled] = useState(false);
-  const [tapBaseline, setTapBaseline] = useState(tapCount);
 
-  const step = demo.steps[index];
-  const isLast = index === demo.steps.length - 1;
-  const awaitingTap = step?.await === 'tap';
-  const tapped = awaitingTap && tapCount > tapBaseline;
-
-  const line = stalled && step?.nudge ? step.nudge : (step?.say ?? '');
+  const step = steps[index];
+  const isLast = index === steps.length - 1;
+  const line = step?.say ?? '';
   const { displayed, done } = useTypewriter(line, TYPE_SPEED);
 
-  // Indicate what's being discussed, and show the pointing finger only when the
-  // beat actually wants a tap. The FINAL beat releases the dim as it begins —
-  // that line points at the code, so the code is already lit by the time the
-  // learner looks for it.
   useEffect(() => {
-    onHighlight(step?.point, !!awaitingTap);
-    onSpotlight(!isLast);
-  }, [index, step?.point, awaitingTap, isLast, onHighlight, onSpotlight]);
-
-  // Nudge if they don't realise the + is theirs to press — counted from when the
-  // coach STOPS talking. (`stalled` resets in `advance`.)
-  useEffect(() => {
-    if (!awaitingTap || tapped || !done) return;
-    const t = setTimeout(() => setStalled(true), STALL_MS);
-    return () => clearTimeout(t);
-  }, [index, awaitingTap, tapped, done]);
-
-  // A tap satisfies the beat — give them a moment to watch the number land.
-  useEffect(() => {
-    if (!tapped) return;
-    const t = setTimeout(() => advance(), 1100);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tapped]);
+    onPoint(step?.point);
+  }, [step?.point, onPoint]);
 
   function advance() {
     if (isLast) {
-      onHighlight(undefined, false);
-      onSpotlight(false);
+      onPoint(undefined);
       onDone();
       return;
     }
     setIndex((i) => i + 1);
-    setStalled(false);
-    setTapBaseline(tapCount);
   }
 
   return (
@@ -87,7 +44,7 @@ export function CoachIntro({ demo, tapCount, onHighlight, onSpotlight, onDone }:
     >
       <AnimatePresence mode="wait">
         <motion.div
-          key={`${index}-${stalled}`}
+          key={index}
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -6 }}
@@ -101,7 +58,7 @@ export function CoachIntro({ demo, tapCount, onHighlight, onSpotlight, onDone }:
         </motion.div>
       </AnimatePresence>
 
-      {done && !awaitingTap && (
+      {done && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}

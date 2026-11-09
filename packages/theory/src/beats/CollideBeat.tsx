@@ -2,11 +2,10 @@
 
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import type { CollideBeat as CollideBeatData, CollideCase } from '@coding-coach/content';
+import type { CollideBeat as CollideBeatData } from '@coding-coach/content';
 import { CoachSpeech, formatContent, useTypewriter } from '@coding-coach/coach-core';
-import { Button } from '@coding-coach/ui';
-import { NavArrow } from '@coding-coach/ui';
-import { EASE } from '@coding-coach/ui';
+import { Button, EASE, NavArrow } from '@coding-coach/ui';
+import { VALUE_TONES } from '../constants';
 
 // Both cases run before Continue. The surprising one is real JavaScript, not a planted error.
 
@@ -15,20 +14,6 @@ interface Props {
   onContinue: () => void;
 }
 
-const TONES: Record<CollideCase['tone'], { tile: string; result: string; burst: string }> = {
-  amber: {
-    tile: 'bg-amber-400/[0.12] border-amber-400/30 text-amber-300',
-    result: 'bg-amber-400/[0.16] border-amber-400/45 text-amber-200',
-    burst: 'bg-amber-300',
-  },
-  sky: {
-    tile: 'bg-sky-400/[0.12] border-sky-400/30 text-sky-300',
-    result: 'bg-sky-400/[0.16] border-sky-400/45 text-sky-200',
-    burst: 'bg-sky-300',
-  },
-};
-
-// Radial particle burst fired at the moment of impact.
 function Burst({ colorClass }: { colorClass: string }) {
   return (
     <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
@@ -82,7 +67,6 @@ export function CollideBeat({ beat, onContinue }: Props) {
 
   return (
     <div className="w-full max-w-md flex flex-col items-center">
-      {/* Coach — setup → surprise reaction → payoff */}
       <div className="w-full">
         <AnimatePresence mode="wait">
           <motion.div
@@ -107,7 +91,6 @@ export function CollideBeat({ beat, onContinue }: Props) {
         </AnimatePresence>
       </div>
 
-      {/* The expression cases */}
       <AnimatePresence>
         {coachTyped && (
           <motion.div
@@ -117,7 +100,7 @@ export function CollideBeat({ beat, onContinue }: Props) {
             className="mt-8 w-full flex flex-col gap-4"
           >
             {beat.cases.map((c, i) => {
-              const tone = TONES[c.tone];
+              const tone = VALUE_TONES[c.tone];
               const phase = phases[i];
 
               return (
@@ -133,11 +116,9 @@ export function CollideBeat({ beat, onContinue }: Props) {
                       : 'border-white/[0.08] cursor-default py-7'
                   } ${phase === 'idle' && !anyRunning ? 'animate-pulse' : ''}`}
                 >
-                  {/* ── Stage ── */}
                   <div className="relative flex items-center justify-center font-mono text-[22px]">
                     {phase === 'impact' && <Burst colorClass={tone.burst} />}
 
-                    {/* Operand tiles — converge, squash, then give way to the result */}
                     {phase !== 'result' && phase !== 'done' && (
                       <div className="flex items-center justify-center">
                         <motion.span
@@ -180,7 +161,6 @@ export function CollideBeat({ beat, onContinue }: Props) {
                       </div>
                     )}
 
-                    {/* The result — pops from the collision with a bouncy overshoot */}
                     {phase === 'result' && (
                       <motion.span
                         initial={{ scale: 0.1, opacity: 0 }}
@@ -192,7 +172,6 @@ export function CollideBeat({ beat, onContinue }: Props) {
                       </motion.span>
                     )}
 
-                    {/* Done — the full story on one line */}
                     {phase === 'done' && (
                       <motion.div
                         initial={{ opacity: 0 }}
@@ -213,7 +192,6 @@ export function CollideBeat({ beat, onContinue }: Props) {
                     )}
                   </div>
 
-                  {/* Idle hint */}
                   {phase === 'idle' && (
                     <span className="absolute bottom-1.5 inset-x-0 text-center text-[10px] uppercase tracking-widest text-white/25">
                       tap to run
@@ -226,7 +204,6 @@ export function CollideBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Continue */}
       {allDone && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}

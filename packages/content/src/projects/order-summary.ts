@@ -112,7 +112,6 @@ const CSS_RETURNS = `
 const CSS_STOCK = `.note--warn { color: #92400e; background: #fffbeb; }
 `;
 
-// Tour types the section headings. The learner stores the price after the tour.
 const ORDER_SCRIPT = [
   `
 // ── The shoe ──────────────────────────────
@@ -133,13 +132,10 @@ interface Piece {
   file: 'index.html' | 'styles.css';
   code: string;
   before?: string;
-  /** A line of the file to point at while it is typed. */
   line: string;
   say: string;
 }
 
-/** The coach adds one goal's page: a line of praise for the goal just passed,
- *  then the HTML and CSS pieces, then back to script.js for the learner. */
 function bring(
   id: string,
   praise: { at: string; say: string },

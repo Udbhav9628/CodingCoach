@@ -2,8 +2,6 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 
-// A wrong guess buzzes red, and the value stays hidden until the answer is right.
-
 type OutputState = 'waiting' | 'filled' | 'error';
 
 interface Props {

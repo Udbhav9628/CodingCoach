@@ -14,8 +14,6 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(ORDER_PAGE_PATH, request.url));
   }
 
-  // Unauthenticated visitor on a protected page. Sign-in is off, so this stays
-  // dormant; there is no landing page to send them to.
   if (REQUIRE_SIGN_IN && !user && PROTECTED_ROUTES.some((route) => pathname.startsWith(route))) {
     return NextResponse.redirect(new URL(ORDER_PAGE_PATH, request.url));
   }

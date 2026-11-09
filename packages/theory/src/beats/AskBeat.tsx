@@ -9,23 +9,18 @@ import { Button } from '@coding-coach/ui';
 import { NavArrow } from '@coding-coach/ui';
 import { EASE } from '@coding-coach/ui';
 
-// The payoff waits until both a true and a false are on screen. `and` waits until the child has been below the band, inside it, and above it. `or` waits until the gate has been shut, opened by height, and opened by the grown-up. `ops` waits until every chip has been tried. `unpack` works the line out under itself, so the answer is produced rather than swapped in as a label.
-
 interface Props {
   beat: AskBeatData;
   onContinue: () => void;
 }
 
-// One half of an `&&` line, ringed in the same colour as its line on the ruler,
-// with a small tick or cross so each half visibly answers on its own.
 const QUESTION_TONES = [
   'ring-amber-400/60 bg-amber-400/10',
   'ring-orange-400/60 bg-orange-400/10',
   'ring-violet-400/60 bg-violet-400/10',
 ];
 
-// The line, worked out underneath itself. Keyed by the parent on value + op,
-// so it replays on every change: value in, plain question, answer.
+// Keyed by the parent on value + op, so it replays on every change.
 function Unpack({
   name,
   value,
@@ -202,9 +197,7 @@ export function AskBeat({ beat, onContinue }: Props) {
         style={{ pointerEvents: coachTyping.revealed ? 'auto' : 'none' }}
         className="mt-8 grid gap-6 md:grid-cols-[1fr_minmax(0,380px)] items-start"
       >
-        {/* Left: the code, the stepper, then the reaction */}
         <div className="flex flex-col gap-4 min-w-0">
-          {/* The signs to try — on an ops screen, they lead */}
           {beat.ops && (
             <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-4">
               <p className="text-[14px] text-white/70 text-center mb-3">
@@ -367,7 +360,6 @@ export function AskBeat({ beat, onContinue }: Props) {
             </div>
           </div>
 
-          {/* Stepper — a plainly non-code control */}
           <div className="rounded-2xl bg-white/[0.03] border border-white/[0.08] px-6 py-4 flex items-center justify-center gap-5">
             <button
               onClick={() => change(value - step)}
@@ -419,7 +411,6 @@ export function AskBeat({ beat, onContinue }: Props) {
           )}
         </div>
 
-        {/* Right: the sign, the child, the stored answer */}
         <HeightCheck
           height={value}
           rules={beat.and ? [{ op, limit: beat.limit }, beat.and] : [{ op, limit: beat.limit }]}

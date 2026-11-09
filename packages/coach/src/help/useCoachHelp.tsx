@@ -17,8 +17,6 @@ import { changesSince, snapshot, type Snapshot } from './changesSince';
 import type { ReplyIntent } from './ReplyChips';
 import { LessonDetour } from './LessonDetour';
 
-// Nothing is scripted per situation. A lesson opens over the project and, when it closes, the coach picks up at the same spot.
-
 interface Args {
   frameRef: RefObject<HTMLIFrameElement | null>;
   files: PreviewFile[];
@@ -26,11 +24,7 @@ interface Args {
   error: CoachHelpRequest['error'];
   console: string[];
   goals: RefObject<CheckResult[]>;
-  /** The exercise they're on: lessons offered come from before it. */
-  exerciseId: string;
-  /** The intro is playing: no help on top of it. */
   disabled: boolean;
-  /** The learner looks stuck: the entry pulses until they open it. */
   nudge: boolean;
 }
 
@@ -42,7 +36,6 @@ type HelpScript = {
 };
 type Answer = Omit<HelpScript, 'id'>;
 
-/** The coach asked which line: those lines are tappable in the editor. */
 interface LineAnswer {
   file: string;
   from: number;
@@ -59,7 +52,6 @@ function replyKind(answer: CoachHelpResponse, content: string): ReplyKind {
   return 'hint';
 }
 
-/** What the screen looked like when they asked, so the coach can see what moved. */
 function stateNow(goals: CheckResult[], error: CoachHelpRequest['error']): string {
   const done = goals.filter((g) => g.pass).length;
   const parts = [
@@ -76,7 +68,6 @@ export function useCoachHelp({
   error,
   console: logs,
   goals,
-  exerciseId,
   disabled,
   nudge,
 }: Args): {
@@ -143,7 +134,6 @@ export function useCoachHelp({
       question: text,
       messages: thread.slice(-40),
       intent,
-      exerciseId,
       ...(since ? { since } : {}),
       files,
       page,

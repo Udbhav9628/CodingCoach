@@ -8,8 +8,6 @@ import { Button } from '@coding-coach/ui';
 import { NavArrow } from '@coding-coach/ui';
 import { EASE } from '@coding-coach/ui';
 
-// The learner drives every transition, and the word "string" is not said yet. One line the whole time: they break it and put it back.
-
 interface Props {
   beat: QuotesRevealBeatData;
   onContinue: () => void;
@@ -37,13 +35,7 @@ const COACH_KEY: Record<
 
 const PHASE_ORDER: Phase[] = ['glow', 'removed', 'error', 'restored'];
 
-// How long each phase's own visual takes to actually settle (quotes fading
-// off, the error panel spring-landing, the restore sparks + checkmark
-// resolving) — matched to the transitions authored below. The coach's
-// commentary on that phase waits this long after the click before it starts
-// typing, so it reads as reacting to what the learner just watched happen,
-// not narrating a click that hasn't visually landed yet. `glow` is the
-// opening line, not a reaction to anything, so it has no wait.
+// Matched to each phase's transition below: the coach waits for the visual to land before reacting.
 const PHASE_SETTLE_MS: Record<Phase, number> = {
   glow: 0,
   removed: 300,
@@ -98,10 +90,6 @@ function QuoteMark({
 
 export function QuotesRevealBeat({ beat, onContinue }: Props) {
   const [phase, setPhase] = useState<Phase>('glow');
-  // The coach line lags behind `phase` by PHASE_SETTLE_MS — `phase` drives
-  // the code/error/restore visuals instantly (the click should feel snappy),
-  // `coachPhase` drives what the coach says, catching up once that visual
-  // has actually landed.
   const [coachPhase, setCoachPhase] = useState<Phase>('glow');
   const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const word = beat.word ?? 'Hello';
@@ -134,20 +122,13 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
     if (phase === 'error') goTo('restored');
   }
 
-  // Types the current (settled) phase's coach line; `staged` flips true once
-  // the FIRST line finishes and then stays true — the code block + hint/run
-  // controls wait for it before appearing, instead of dumping alongside the
-  // coach line. Later phase changes re-type the new coach line but never
-  // re-hide the stage.
+  // `staged` flips once the first line has typed and never resets, so later lines don't re-hide the stage.
   const coachTyping = useRevealAfterTyping(beat[COACH_KEY[coachPhase]]);
   const staged = coachTyping.revealed;
 
   return (
     <div className="w-full max-w-md flex flex-col items-center gap-7">
-      {/* ── Opening coach line — only the framing question (glow), before any
-          action. Exits for good the moment the learner acts; every reaction
-          after that gets its own bubble below the stage instead of reusing
-          this slot. ─────────────────────────────────────────────────────── */}
+      {}
       <AnimatePresence>
         {phase === 'glow' && (
           <motion.div
@@ -165,9 +146,7 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* ── Stage: code block + output/error — waits for the coach line above
-          to finish typing, then fades in as one group (sequential, not all
-          at once) ─────────────────────────────────────────────────────────── */}
+      {}
       <motion.div
         className="w-full space-y-3"
         initial={{ opacity: 0, y: 10 }}
@@ -175,7 +154,7 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
         transition={{ duration: 0.35, ease: EASE }}
         style={{ pointerEvents: staged ? 'auto' : 'none' }}
       >
-        {/* Code block */}
+        {}
         <div className="rounded-2xl bg-code-bg border border-white/[0.08] px-6 py-5">
           <div className="flex items-center gap-2 mb-4">
             <div className="flex gap-1.5">
@@ -192,7 +171,7 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
             <span className="text-code-function">log</span>
             <span className="text-code-fg">(</span>
 
-            {/* Warm halo behind the quoted word while glowing */}
+            {}
             <motion.span
               className="inline-flex items-center rounded-md px-0.5"
               animate={{
@@ -202,7 +181,7 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
             >
               <QuoteMark quotesOn={quotesOn} glowing={glowing} restored={restored} />
 
-              {/* The word — red identifier once it's run without quotes */}
+              {}
               <motion.span
                 animate={{
                   color: showError ? '#f7768e' : '#a9b1d6',
@@ -225,7 +204,7 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
           </div>
         </div>
 
-        {/* Hint chip / Run button — the learner's next move, always obvious */}
+        {}
         <div className="min-h-[52px] flex items-center justify-center">
           <AnimatePresence mode="wait">
             {phase === 'glow' && (
@@ -301,8 +280,7 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
           </AnimatePresence>
         </div>
 
-        {/* Output / Error panel — labeled so it's unambiguous this box is
-            what the code above produced, not a second unrelated line of text. */}
+        {}
         <div className="relative overflow-hidden">
           <span className="block mb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/25">
             Output
@@ -330,7 +308,6 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
                 </motion.div>
               </motion.div>
             ) : phase === 'removed' ? (
-              /* Waiting state — the code hasn't been run yet */
               <motion.div
                 key="waiting"
                 initial={{ opacity: 0 }}
@@ -349,15 +326,11 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
                 initial={{ opacity: 0, y: 14, scale: 0.97 }}
                 animate={{ opacity: 1, y: 0, scale: 1 }}
                 exit={{ opacity: 0 }}
-                // Lands after the code block, never alongside it — even on first
-                // mount (phase === 'glow'), before any click — so it reads as a
-                // computed result, not a second block that happened to appear
-                // at the same time as the code above it.
                 transition={{ delay: restored ? 0.22 : 0.45, duration: 0.35, ease: EASE }}
                 className="rounded-2xl bg-emerald-950/30 border border-emerald-400/20 px-6 py-4"
               >
                 <div className="flex items-center gap-3 relative">
-                  {/* Spark burst when the output comes back to life */}
+                  {}
                   {restored && (
                     <div className="relative shrink-0 w-5 h-5 flex items-center justify-center">
                       {SPARKS.map((s, i) => (
@@ -394,11 +367,7 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
         </div>
       </motion.div>
 
-      {/* ── The reaction — a new bubble below the stage, one per phase past
-          glow. Only appears once that phase's visual has settled (coachPhase
-          catching up to phase, see PHASE_SETTLE_MS), so it reads as the coach
-          commenting on what the learner just watched, not narrating the click
-          itself. Cross-fades between removed → error → restored. ─────────── */}
+      {}
       <AnimatePresence mode="wait">
         {coachPhase !== 'glow' && (
           <motion.div
@@ -420,7 +389,7 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
         )}
       </AnimatePresence>
 
-      {/* ── Phase progress dots ───────────────────────────────────────────── */}
+      {}
       <div className="flex items-center gap-2">
         {PHASE_ORDER.map((p, i) => (
           <motion.div
@@ -438,9 +407,7 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
         ))}
       </div>
 
-      {/* ── Continue — only once the restore reaction has finished typing,
-          not a fixed delay off the click (which now lands before the coach
-          line even starts, since that's deliberately delayed above) ─────── */}
+      {}
       <AnimatePresence>
         {restored && coachPhase === 'restored' && coachTyping.done && (
           <motion.div

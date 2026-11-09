@@ -7,7 +7,6 @@
   --background: #0d1117;
   --surface: #161b22;
   --primary: #58a6ff;
-  --secondary: #61dafb;
   --text-high: #e6edf3;
   --text-low: #8b949e;
   --border: #30363d;
@@ -17,7 +16,6 @@
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-primary: var(--primary);
-  --color-secondary: var(--secondary);
   --color-text-high: var(--text-high);
   --color-text-low: var(--text-low);
   --color-border: var(--border);
@@ -52,7 +50,6 @@ body {
     'Apple Color Emoji', 'Segoe UI Emoji';
 }
 
-/* ── Beat interaction feedback (predict output panel + wrong-answer) ── */
 @keyframes beat-shake {
   0%,
   100% {
@@ -94,9 +91,8 @@ body {
   animation: beat-buzz 0.45s ease both;
 }
 
-/* ── Real-app workspace: code ↔ app ─────────────────────────────────────────
-   Yellow is the hover/trace colour inside both the editor and the app, so a lit
-   line and the element it rings read as the same signal. */
+/* Yellow is the hover colour in both the editor and the app, so a lit line and the element it
+   rings read as one signal. */
 .hover-line {
   background: rgba(250, 204, 21, 0.07);
 }

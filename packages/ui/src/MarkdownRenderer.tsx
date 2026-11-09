@@ -1,10 +1,5 @@
 import React from 'react';
-
-/**
- * Lightweight Markdown renderer for AI tutor responses.
- * Supports: **bold**, *italic*, `inline code`, ```code blocks```, and line breaks.
- * No external dependencies.
- */
+import { CodeBlock } from './CodeBlock';
 
 interface MarkdownRendererProps {
   text: string;
@@ -12,13 +7,11 @@ interface MarkdownRendererProps {
 }
 
 function renderInline(text: string): React.ReactNode[] {
-  // Order matters — process bold first, then italic, then inline code
-  // Pattern: split by tokens, reassemble with React nodes
+  // Order matters: bold before italic.
   const nodes: React.ReactNode[] = [];
   const remaining = text;
   let key = 0;
 
-  // Regex matches: **bold**, *italic*, `code`
   const inlineRegex = /(\*\*(.+?)\*\*)|(\*(.+?)\*)|(`([^`]+?)`)/g;
 
   let lastIndex = 0;
@@ -99,7 +92,6 @@ function parseBlocks(text: string): Block[] {
       continue;
     }
 
-    // H3 heading
     const h3Match = line.match(/^###\s+(.+)/);
     if (h3Match) {
       blocks.push({ type: 'h3', content: h3Match[1] });
@@ -107,7 +99,6 @@ function parseBlocks(text: string): Block[] {
       continue;
     }
 
-    // Bullet list — collect consecutive `- ` lines
     if (line.startsWith('- ')) {
       const items: string[] = [];
       while (i < lines.length && lines[i].startsWith('- ')) {
@@ -118,13 +109,11 @@ function parseBlocks(text: string): Block[] {
       continue;
     }
 
-    // Blank line — skip
     if (line.trim() === '') {
       i++;
       continue;
     }
 
-    // Regular paragraph — collect consecutive non-blank, non-fence lines
     const paraLines: string[] = [];
     while (
       i < lines.length &&
@@ -142,9 +131,9 @@ function parseBlocks(text: string): Block[] {
   return blocks;
 }
 
-function CodeBlock({ code, language }: { code: string; language?: string }) {
+function FencedCode({ code, language }: { code: string; language?: string }) {
   return (
-    <div className="rounded-lg border border-white/10 bg-[#0d1117] overflow-hidden my-2 shadow-sm">
+    <div className="rounded-lg border border-white/10 bg-background overflow-hidden my-2 shadow-sm">
       {language && (
         <div className="px-3 py-1 border-b border-white/5 bg-white/[0.02]">
           <span className="text-[10px] font-mono text-gray-500 uppercase tracking-wider">
@@ -152,11 +141,7 @@ function CodeBlock({ code, language }: { code: string; language?: string }) {
           </span>
         </div>
       )}
-      <pre className="px-4 py-3 overflow-x-auto">
-        <code className="font-mono text-[13px] leading-relaxed text-blue-200 whitespace-pre-wrap break-words">
-          {code}
-        </code>
-      </pre>
+      <CodeBlock code={code} language={language} />
     </div>
   );
 }
@@ -170,7 +155,7 @@ export function MarkdownRenderer({ text, className = '' }: MarkdownRendererProps
     <div className={`space-y-4 ${className}`}>
       {blocks.map((block, i) => {
         if (block.type === 'code') {
-          return <CodeBlock key={i} code={block.content} language={block.language} />;
+          return <FencedCode key={i} code={block.content} language={block.language} />;
         }
 
         if (block.type === 'h3') {

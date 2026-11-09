@@ -1,9 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import { STRUGGLE_AFTER } from '../constants';
 
-/** The same error on load after load is a learner who is stuck, not one still working it out.
- *  Call `loadStarted` when the preview reloads, `errorSeen` for each error it reports and
- *  `loadReady` when it says it is ready. */
+/** The same error on load after load is a learner who is stuck, not one still working it out. */
 export function useErrorStreak() {
   const [struggling, setStruggling] = useState(false);
   const streak = useRef({ message: '', count: 0 });

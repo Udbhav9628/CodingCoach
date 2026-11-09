@@ -1,25 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import type { MachineLane } from '@coding-coach/content';
 import { formatContent } from '@coding-coach/coach-core';
-import { CHEW_AT, LANES_RESULT_AT } from '../constants';
+import { CHEW_AT, LANES_RESULT_AT, VALUE_TONES } from '../constants';
 
-export const TONES: Record<MachineLane['tone'], { tile: string; result: string; glow: string }> = {
-  amber: {
-    tile: 'bg-amber-400/[0.12] border-amber-400/30 text-amber-300',
-    result: 'bg-amber-400/[0.16] border-amber-400/45 text-amber-200',
-    glow: 'shadow-[0_0_26px_rgba(251,191,36,0.35)] border-amber-400/50',
-  },
-  sky: {
-    tile: 'bg-sky-400/[0.12] border-sky-400/30 text-sky-300',
-    result: 'bg-sky-400/[0.16] border-sky-400/45 text-sky-200',
-    glow: 'shadow-[0_0_26px_rgba(56,189,248,0.35)] border-sky-400/50',
-  },
-};
-
-// A value, with the variable it came from written above it — so `640` in theory
-// is visibly the `subtotal` the learner will read in the file.
-// Lanes without names (every existing use) render exactly as before — no label row.
-export function Operand({
+function Operand({
   value,
   name,
   tile,
@@ -55,11 +39,10 @@ export function Lane({
   delay: number;
   running: boolean;
 }) {
-  const tone = TONES[lane.tone];
+  const tone = VALUE_TONES[lane.tone];
 
   return (
     <div className="flex-1 flex flex-col items-center gap-3">
-      {/* Operands — drop into the machine when running */}
       <motion.div
         animate={running ? { y: 58, scale: 0.55, opacity: 0 } : { y: 0, scale: 1, opacity: 1 }}
         transition={{ delay, duration: 0.55, ease: 'easeIn' }}
@@ -68,19 +51,18 @@ export function Lane({
         <Operand
           value={lane.left}
           name={lane.leftName}
-          tile={TONES[lane.leftTone ?? lane.tone].tile}
+          tile={VALUE_TONES[lane.leftTone ?? lane.tone].tile}
           labelled={!!(lane.leftName || lane.rightName)}
         />
         <span className="mx-1.5 pb-0.5 text-white/60">{lane.op}</span>
         <Operand
           value={lane.right}
           name={lane.rightName}
-          tile={TONES[lane.rightTone ?? lane.tone].tile}
+          tile={VALUE_TONES[lane.rightTone ?? lane.tone].tile}
           labelled={!!(lane.leftName || lane.rightName)}
         />
       </motion.div>
 
-      {/* The machine — chews right after the operands drop in */}
       <motion.div
         animate={
           running
@@ -98,7 +80,6 @@ export function Lane({
         </span>
       </motion.div>
 
-      {/* The result — plops out of the bottom */}
       <div className="h-10 flex items-start justify-center">
         {running && (
           <motion.span
@@ -126,7 +107,7 @@ export function RowLane({
   delay: number;
   running: boolean;
 }) {
-  const tone = TONES[lane.tone];
+  const tone = VALUE_TONES[lane.tone];
   return (
     <div className="flex items-center gap-3">
       <motion.div
@@ -137,14 +118,14 @@ export function RowLane({
         <Operand
           value={lane.left}
           name={lane.leftName}
-          tile={TONES[lane.leftTone ?? lane.tone].tile}
+          tile={VALUE_TONES[lane.leftTone ?? lane.tone].tile}
           labelled={!!(lane.leftName || lane.rightName)}
         />
         <span className="mx-1.5 pb-0.5 text-white/60">{lane.op}</span>
         <Operand
           value={lane.right}
           name={lane.rightName}
-          tile={TONES[lane.rightTone ?? lane.tone].tile}
+          tile={VALUE_TONES[lane.rightTone ?? lane.tone].tile}
           labelled={!!(lane.leftName || lane.rightName)}
         />
       </motion.div>
@@ -196,7 +177,7 @@ export function StepLane({
   dim: boolean; // an earlier lane, already done with
   note: boolean; // show the reading under it
 }) {
-  const tone = TONES[lane.tone];
+  const tone = VALUE_TONES[lane.tone];
   const labelled = !!(lane.leftName || lane.rightName);
 
   return (
@@ -215,14 +196,14 @@ export function StepLane({
           <Operand
             value={lane.left}
             name={lane.leftName}
-            tile={TONES[lane.leftTone ?? lane.tone].tile}
+            tile={VALUE_TONES[lane.leftTone ?? lane.tone].tile}
             labelled={labelled}
           />
           <span className="mx-1.5 pb-0.5 text-white/60">{lane.op}</span>
           <Operand
             value={lane.right}
             name={lane.rightName}
-            tile={TONES[lane.rightTone ?? lane.tone].tile}
+            tile={VALUE_TONES[lane.rightTone ?? lane.tone].tile}
             labelled={labelled}
           />
         </motion.div>

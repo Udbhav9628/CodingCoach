@@ -888,7 +888,7 @@ A **Yarn-workspaces + Turborepo monorepo**. `apps/web` is a Next.js 16 App Route
 
 ```text
 apps/web/                  routes and wiring only
-  app/page.tsx  layout.tsx  providers.tsx  auth.ts  globals.css
+  app/layout.tsx  providers.tsx  auth.ts  globals.css
   app/learn/page.tsx       /learn?topicId=order-summary
   app/api/ai/[feature]/    POST /api/ai/coach-help
   app/ingest/              PostHog proxy
@@ -1157,7 +1157,7 @@ Do not force unnecessary "Continue" screens. Every transition should earn itself
 
 The learner's page runs in a preview iframe. `workspace/previewRuntime.ts` is injected before their script: it forwards `console` output and errors, reports clicks, draws the coach's ring, and runs the check script against the real DOM.
 
-`sandbox/src/ast.ts` swaps values into the learner's top-level declarations and leaves every other line untouched. `withValues(code, values)` finds them by name, and a `demo` beat uses it to replay the finished page with other inputs. `withInputs(code, facts, order)` finds them by the number the task gave them, so any variable name works, and Submit uses it to grade one page against several orders.
+`sandbox/src/ast.ts` swaps values into the learner's top-level declarations and leaves every other line untouched. `withInputs(code, facts, order)` finds them by the number the task gave them, so any variable name works, and Submit uses it to grade one page against several orders.
 
 The grade is the check script, not a model. `checklist` is what that script reports. Failed checks become the issues shown beside the editor (`CoachingIssue` in `workspace/checks.ts`).
 

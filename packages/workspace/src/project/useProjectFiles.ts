@@ -5,7 +5,6 @@ import type { PreviewFile } from '@coding-coach/sandbox';
 import type { CheckResult } from '@coding-coach/sandbox';
 import { draftKey, goalsKey, loadDraft, tourKey } from './drafts';
 
-/** Plays once, and never over work already saved. */
 function shouldTour(task: TopicTask | undefined, verify: boolean): boolean {
   const project = task?.appProject;
   if (!task || !project?.tour || verify) return false;
@@ -47,14 +46,8 @@ function handoffContent(written: string, mine: PreviewFile | undefined, complete
   return cur.trim() ? cur : written;
 }
 
-/**
- * The files a task opens with.
- *
- * A saved draft wins over the authored starter, because on an `editable: 'open'`
- * project the learner wrote those files and there is nothing else to get them
- * back from. It is read when the task opens rather than in the workspace, so
- * there is no render-phase storage read and no SSR hydration mismatch.
- */
+// A saved draft wins over the starter: the learner's files exist nowhere else. Read here, not in the
+// workspace, so there is no render-phase storage read or hydration mismatch.
 function startingFiles(task: TopicTask | undefined): PreviewFile[] | null {
   if (!task?.appProject) return null;
   const authored = task.appProject.files;
@@ -70,13 +63,11 @@ function startingFiles(task: TopicTask | undefined): PreviewFile[] | null {
 
 export function useProjectFiles(task: TopicTask | undefined) {
   const [files, setFiles] = useState<PreviewFile[] | null>(null);
-  // One coach run at a time: the opening tour, or the coach adding the next goal's page.
   const [coach, setCoach] = useState<
     | { kind: 'intro' }
     | { kind: 'bridge'; steps: TourStep[]; seed: PreviewFile[]; goal: number }
     | null
   >(null);
-  /** Set when a bridge finishes: play that goal on the page, then hand over. */
   const [showGoal, setShowGoal] = useState<{ goal: number; run: number } | null>(null);
   const [reached, setReached] = useState(0);
   const reach = (count: number) => {
@@ -85,12 +76,10 @@ export function useProjectFiles(task: TopicTask | undefined) {
     saveReached(task, count);
   };
   const tourOn = coach?.kind === 'intro';
-  // Work the learner already had when they chose to watch the intro again.
   const tourStash = useRef<PreviewFile[] | null>(null);
 
   const openTask = (next: TopicTask | undefined, verify: boolean) => {
     const touring = shouldTour(next, verify);
-    // The intro builds the project in front of them, so it starts empty.
     const opening = touring ? [] : startingFiles(next);
     setFiles(opening);
     setReached(reachedAt(next, opening));
@@ -129,7 +118,6 @@ export function useProjectFiles(task: TopicTask | undefined) {
     setCoach(null);
   };
 
-  // Plays on an empty project; their files come back after.
   const replayTour = () => {
     if (!task || coach) return;
     tourStash.current = files;

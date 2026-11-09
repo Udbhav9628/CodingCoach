@@ -1,4 +1,5 @@
 export * from './ast';
+export * from './editDistance';
 export * from './checks';
 export * from './previewRuntime';
 export * from './projectFiles';

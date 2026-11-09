@@ -31,7 +31,7 @@ export function ValueBox({
       >
         {value}
       </motion.div>
-      {/* "unchanged" — the point of the beat is that this box did not move. */}
+      {}
       <div className="h-4">
         <AnimatePresence>
           {tag && (
@@ -50,8 +50,6 @@ export function ValueBox({
   );
 }
 
-// The real line, with its operator(s) lit up — so "that symbol" has a referent.
-// A chained line lights every step's operator, in order.
 export function CodeLine({ code, ops }: { code: string; ops: string[] }) {
   const wanted = new Set(ops);
   const parts: { text: string; op: boolean }[] = [];
@@ -90,18 +88,7 @@ export function CodeLine({ code, ops }: { code: string; ops: string[] }) {
   );
 }
 
-// "The other three work the same way" — tapped, not told.
-//
-// The buttons sit BELOW the expression, not between the operands. An earlier
-// version rendered `12 [+][-][*][/] 4 → 48`, which reads as three separate
-// things: the operator row visually severed the 4 from the 12, so it was never
-// obvious that 12 was being multiplied BY 4. With the selected operator shown
-// inline instead, `12 * 4` reads as one expression and the chips are plainly a
-// control for it.
-//
-// Each chip carries its plain-word meaning underneath, which is what finally
-// answers "what is `*`?" — a footnote saying "`*` is ×" was tried first and
-// meant nothing to a learner who had only ever seen `+`.
+// Chips sit below the expression: placed between the operands they split `12 * 4` apart.
 export function SwapStrip({ swap }: { swap: NonNullable<OperateBeatData['swap']> }) {
   const [active, setActive] = useState(0);
   const current = swap.ops[active];
@@ -112,9 +99,7 @@ export function SwapStrip({ swap }: { swap: NonNullable<OperateBeatData['swap']>
         <p className="text-[13px] text-white/55 text-center mb-4">{formatContent(swap.intro)}</p>
       )}
 
-      {/* Rendered as a real line of code, in the same CodeLine treatment the
-          beat used a moment ago — so what the learner is tapping is visibly
-          JavaScript they could type, not a row of sums. */}
+      {}
       <CodeLine
         code={`const ${swap.name ?? 'answer'} = ${swap.left} ${current.op} ${swap.right};`}
         ops={[current.op]}
@@ -136,7 +121,6 @@ export function SwapStrip({ swap }: { swap: NonNullable<OperateBeatData['swap']>
         </AnimatePresence>
       </div>
 
-      {/* The control row */}
       <div className="mt-5 flex justify-center gap-2">
         {swap.ops.map((o, i) => (
           <motion.button

@@ -1,8 +1,6 @@
 import { DISTINCT_ID_HEADER, getDistinctId } from '@coding-coach/analytics';
 import type { CoachHelpRequest, CoachHelpResponse } from './types';
 
-// Resolves null when no usable answer came back, so the caller says so instead of guessing. The prompt and the model stay on the server.
-
 async function post<T>(feature: string, body: unknown, timeoutMs?: number): Promise<T | null> {
   try {
     const distinctId = getDistinctId();

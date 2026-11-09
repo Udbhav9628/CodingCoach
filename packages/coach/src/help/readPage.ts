@@ -3,9 +3,7 @@ import { PAGE_TIMEOUT_MS } from '../constants';
 
 let seq = 0;
 
-/** Ask the running app what it shows. The preview is sandboxed, so this is a
- *  message there and back. Resolves empty if the app doesn't answer (it has
- *  crashed, or is mid-reload): no answer is better than a wrong one. */
+// Resolves empty if the app doesn't answer (crashed, or mid-reload): no answer beats a wrong one.
 export function readPage(frame: HTMLIFrameElement | null): Promise<PageItem[]> {
   const win = frame?.contentWindow;
   if (!win) return Promise.resolve([]);

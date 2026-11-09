@@ -10,18 +10,15 @@ import { EASE } from '@coding-coach/ui';
 import { Lane, RowLane, StepLane } from '../parts/MachineLanes';
 import { LANE_STAGGER, LANE_DURATION, NOTE_AT, APP_AT, NEXT_AT } from '../constants';
 
-// Default runs every lane on one press, so two lanes can be seen together. `stepped` exists because three lanes beside the app on one press overlapped, and each result landed on the same frame as its row. One lane at a time: the first is demonstrated (a rule has to be shown before it is applied), then the learner sends each pair. The result holds, and only then does the app light up.
-
 interface Props {
   beat: MachineBeatData;
   onContinue: () => void;
-  /** "lane-1"…"lane-N" as each result lands, then "done" — drives a mirrored app. */
   onMilestone?: (name: string) => void;
 }
 
 function SteppedMachine({ beat, onContinue, onMilestone }: Props) {
   const [step, setStep] = useState(0);
-  const [picked, setPicked] = useState(false); // the machine for THIS lane is known
+  const [picked, setPicked] = useState(false);
   const [run, setRun] = useState(false);
   const [landed, setLanded] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -37,8 +34,6 @@ function SteppedMachine({ beat, onContinue, onMilestone }: Props) {
   const revealed = !lane.decide || picked;
   const deciding = !!lane.decide && !picked && !run;
 
-  // The machines on offer, in the order they first turn up. Derived, so a beat
-  // never has to author the same two tiles twice.
   const choices = useMemo(() => {
     const seen = new Map<string, MachineLane['machine']>();
     for (const l of beat.lanes)
@@ -46,8 +41,7 @@ function SteppedMachine({ beat, onContinue, onMilestone }: Props) {
     return [...seen.values()];
   }, [beat.lanes]);
 
-  // Put the file on the line this step is about, BEFORE it runs — "here is the
-  // line" and "here is where it lands" are two moments, never one.
+  // Show the line before it runs: "here is the line" and "here is where it lands" are two moments.
   useEffect(() => {
     const t = setTimeout(() => onMilestone?.(`line-${step + 1}`), 60);
     return () => clearTimeout(t);
@@ -128,8 +122,6 @@ function SteppedMachine({ beat, onContinue, onMilestone }: Props) {
         </AnimatePresence>
       </div>
 
-      {/* Lanes already done stay on screen, dimmed — by the end the payoff has
-          all three sitting under it as its evidence. Only the current one moves. */}
       <AnimatePresence>
         {coachTyped && (
           <motion.div
@@ -152,7 +144,6 @@ function SteppedMachine({ beat, onContinue, onMilestone }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Send it somewhere — the decision the rule is actually about */}
       {coachTyped && deciding && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -176,7 +167,6 @@ function SteppedMachine({ beat, onContinue, onMilestone }: Props) {
         </motion.div>
       )}
 
-      {/* The first lane is demonstrated: they press it, they don't judge it. */}
       {coachTyped && !lane.decide && !run && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -258,7 +248,6 @@ function AllAtOnceMachine({ beat, onContinue, onMilestone }: Props) {
 
   return (
     <div className={`w-full ${asRows ? 'max-w-2xl' : 'max-w-lg'} flex flex-col items-center`}>
-      {/* Coach — setup, then the gold line */}
       <div className="w-full">
         <AnimatePresence mode="wait">
           <motion.div
@@ -281,7 +270,6 @@ function AllAtOnceMachine({ beat, onContinue, onMilestone }: Props) {
         </AnimatePresence>
       </div>
 
-      {/* The lanes */}
       <AnimatePresence>
         {coachTyped && (
           <motion.div
@@ -301,7 +289,6 @@ function AllAtOnceMachine({ beat, onContinue, onMilestone }: Props) {
         )}
       </AnimatePresence>
 
-      {/* Run button */}
       {coachTyped && !running && (
         <motion.div
           initial={{ opacity: 0, y: 8 }}
@@ -322,7 +309,6 @@ function AllAtOnceMachine({ beat, onContinue, onMilestone }: Props) {
         </motion.div>
       )}
 
-      {/* Continue */}
       {finished && (
         <motion.div
           initial={{ opacity: 0, y: 10 }}

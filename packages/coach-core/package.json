@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters"
   },
   "dependencies": {
+    "@coding-coach/content": "*",
     "framer-motion": "^12.40.0",
     "@coding-coach/ui": "*"
   },

@@ -1,14 +1,12 @@
 import type { PreviewFile } from './previewRuntime';
 import type { SourceHint } from './sourceHints';
 import { VOID_TAGS, KNOWN_TAGS } from './constants';
+import { editDistance } from './editDistance';
 
-/** An exercise that asks for one line of HTML inside a container. */
 export interface AddHtmlLineSpec {
   kind: 'add-html-line';
   file: string;
-  /** The tag the missing line is written with. */
   tag: string;
-  /** The tag the line belongs inside. */
   container: string;
   /** Text the missing line contains, matched ignoring case. */
   text: string;
@@ -16,30 +14,15 @@ export interface AddHtmlLineSpec {
   line: string;
 }
 
-/** A hint before the title, which is the same for every hint about this line. */
 type LineHint = Omit<SourceHint, 'title' | 'fix'>;
 
 const TAG = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)\b[^>]*>/g;
-
-function distance(a: string, b: string): number {
-  const row = Array.from({ length: b.length + 1 }, (_, j) => j);
-  for (let i = 1; i <= a.length; i++) {
-    let diagonal = row[0];
-    row[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const above = row[j];
-      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] === b[j - 1] ? 0 : 1));
-      diagonal = above;
-    }
-  }
-  return row[b.length];
-}
 
 function typoHint(tags: { name: string }[], preferred: string): LineHint | null {
   const typo = tags.find((t) => !KNOWN_TAGS.has(t.name));
   if (!typo) return null;
   const near = [...KNOWN_TAGS]
-    .map((name) => ({ name, d: distance(typo.name, name) }))
+    .map((name) => ({ name, d: editDistance(typo.name, name) }))
     .filter((c) => c.d <= 2)
     .sort((a, b) => a.d - b.d || Number(b.name === preferred) - Number(a.name === preferred))[0];
   return {

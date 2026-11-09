@@ -16,14 +16,13 @@ import {
   OPERATE_RESULT_AT_PANEL,
 } from '../constants';
 
-// Sources stay full, and get an explicit "unchanged" tag: beginners assume the result is put back into one of them. The code line is on screen before the payoff names "operator", and the payoff sits below the code. One operation only — a version that flew the result into the next step didn't explain why `"₹" + 640 + 45` glues. That is `reduce`.
+// Sources get an explicit "unchanged" tag: beginners assume the result is put back into one of
+// them. The code is on screen before the payoff names "operator". One operation only: a
+// multi-operator line is `reduce`.
 
 interface Props {
   beat: OperateBeatData;
   onContinue: () => void;
-  // Milestones the artifact beside the beat reacts to: `result` when the
-  // operator has run (a receipt's derived line waits on it), `done` when the
-  // beat has settled.
   onMilestone?: (name: string) => void;
 }
 
@@ -38,7 +37,6 @@ export function OperateBeat({ beat, onContinue, onMilestone }: Props) {
   const hasResult = phase === 'result' || phase === 'code' || phase === 'settled';
   const hasCode = phase === 'code' || phase === 'settled';
   const settled = phase === 'settled';
-  // An authored panel means the artifact is the picture; the boxes stand down.
   const hasPanel = !!beat.panel;
 
   useEffect(() => () => timers.current.forEach(clearTimeout), []);
@@ -61,8 +59,7 @@ export function OperateBeat({ beat, onContinue, onMilestone }: Props) {
 
   return (
     <div className="w-full max-w-lg flex flex-col items-center">
-      {/* Setup line — stays put for the whole beat. The payoff is a separate
-          reaction further down, next to the thing it's reacting to. */}
+      {}
       <div className="w-full">
         <CoachSpeech>
           <p className="text-[17px] text-white/90 leading-[1.7]">
@@ -79,14 +76,10 @@ export function OperateBeat({ beat, onContinue, onMilestone }: Props) {
             transition={{ duration: 0.4, ease: EASE }}
             className="mt-8 w-full"
           >
-            {/* The boxes are the picture only when nothing else is. With a
-                panel authored, the receipt in the stage column is already
-                showing this operation happen on a real line of a real order —
-                a diagram of the same event beside it is two pictures of one
-                thing, and the abstract one is not the one the story is about. */}
+            {}
             {!hasPanel && (
               <>
-                {/* The two source values, with the operator between them */}
+                {}
                 <div className="flex items-start gap-3">
                   <ValueBox
                     label={beat.left.label}
@@ -105,8 +98,7 @@ export function OperateBeat({ beat, onContinue, onMilestone }: Props) {
                   />
                 </div>
 
-                {/* Wires: both boxes feed one stem. Drawn, not faded, so the
-                direction of flow is legible. */}
+                {}
                 <div className="relative h-11 w-full">
                   <motion.div
                     initial={false}
@@ -137,7 +129,7 @@ export function OperateBeat({ beat, onContinue, onMilestone }: Props) {
                   />
                 </div>
 
-                {/* The new box — it does not exist until the operator has run */}
+                {}
                 <div className="min-h-[86px] flex flex-col items-center gap-2">
                   <AnimatePresence>
                     {hasResult && (
@@ -162,8 +154,7 @@ export function OperateBeat({ beat, onContinue, onMilestone }: Props) {
               </>
             )}
 
-            {/* While the receipt works the amount out in its own column, this
-                one stays quiet and points at it rather than competing. */}
+            {}
             {hasPanel && started && !hasCode && (
               <motion.p
                 initial={{ opacity: 0 }}
@@ -175,7 +166,7 @@ export function OperateBeat({ beat, onContinue, onMilestone }: Props) {
               </motion.p>
             )}
 
-            {/* The line that did it, then the reaction to it */}
+            {}
             <AnimatePresence>
               {hasCode && beat.code && (
                 <motion.div

@@ -1,14 +1,10 @@
 import { START_WITHIN_MS, FINISH_SLACK_MS } from '../constants';
 
-// For lines with no recorded clip. Spoken a sentence at a time (Chrome cuts long
-// utterances off), and restarted rather than resumed after a pause (its
-// pause/resume is unreliable). With no voice at all, or one that never reports
-// back, the line is held silently for as long as reading it takes. Returns a
-// cancel function.
+// For lines with no recorded clip. One sentence at a time (Chrome cuts long utterances off), and
+// restarted rather than resumed after a pause (its pause/resume is unreliable).
 
 interface SpeakOptions {
   rate?: number;
-  /** How far the voice has got, as a character index into `text`. */
   onPosition?: (charIndex: number) => void;
 }
 
@@ -49,9 +45,7 @@ export function speak(
       onPosition?.(offset - 1);
       from(k + 1);
     };
-    // Some browsers have a voice that never starts, or never says it has finished, and
-    // `speaking` then stays true for good. Without this the line would never end and the
-    // coach would stall on it. Give up on the voice and read the rest of the line silently.
+    // Some voices never start or never report finishing, which would stall the coach: fall back to silent.
     const giveUp = () => {
       if (settled || cancelled) return;
       settled = true;
@@ -75,7 +69,6 @@ export function speak(
   };
 }
 
-/** How long a line stays up when it is read silently (muted). */
 export function holdFor(text: string): number {
   return Math.max(2200, text.split(/\s+/).length * 330);
 }

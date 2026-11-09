@@ -11,13 +11,9 @@ import { EASE } from '@coding-coach/ui';
 import { TONE, ValueToken, PickToken, Compare } from '../parts/ReduceTokens';
 import { JOIN, MATHS, FLIP_START, FLIP_EACH, FLIP_SETTLE } from '../constants';
 
-// A watched animation of the result carrying forward didn't explain anything. The belief to break is that JavaScript pairs the values that "belong together". The learner picks the first pair, then only two values are visible at a time, and a wrong call is caught at that step.
-// Testing forced the rest: "tap two" is the coach line and only tappable things pulse; each choice shows what it does to this pair; a number beside text gains quotes before the pieces slide together; the ending is the expected picture beside what JavaScript did. The line opens as written in the file, and each name flips to its value. Amber is a number, sky is text.
-
 interface Props {
   beat: ReduceBeatData;
   onContinue: () => void;
-  /** "step-1"…"step-N" as each pair collapses, then "done" — drives a mirrored app. */
   onMilestone?: (name: string) => void;
 }
 
@@ -27,30 +23,22 @@ type Merge = null | 'quote' | 'slide' | 'fuse' | 'stack' | 'sum';
 const asText = (v: ReduceValue): ReduceValue =>
   v.kind === 'text' ? v : { text: `"${v.text}"`, kind: 'text', name: v.name };
 
-// A real variable name flips from name to value; any other label just sits above.
 const isVariable = (name?: string) => !!name && /^[A-Za-z_$][\w$]*$/.test(name);
 
 export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
-  // Commit to an answer first, then find the first pair, then work it through.
   const afterSource: Stage = beat.predict ? 'predict' : beat.pickFirst ? 'pick' : 'step';
   const afterPredict: Stage = beat.pickFirst ? 'pick' : 'step';
-  // No question means the rule has already been taught: each pair collapses on
-  // one press, and nobody is quizzed on it again.
   const asking = !!beat.question && !!beat.choices?.length;
   const flipOrder = beat.values.map((v, i) => (isVariable(v.name) ? i : -1)).filter((i) => i >= 0);
   const [stage, setStage] = useState<Stage>(flipOrder.length ? 'source' : afterSource);
-  // How many of the line's variables have turned into their values so far.
   const [flipped, setFlipped] = useState(0);
 
-  // pick
   const [picked, setPicked] = useState<number[]>([]);
   const pickDone = picked.length === 2;
   const pickRight = pickDone && picked.includes(0) && picked.includes(1);
 
-  // predict
   const [predicted, setPredicted] = useState<number | null>(null);
 
-  // step
   const [stepIndex, setStepIndex] = useState(0);
   const [merge, setMerge] = useState<Merge>(null);
   const [wrong, setWrong] = useState<string | null>(null);
@@ -62,8 +50,6 @@ export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
   const stepping = stage === 'step';
   const step = beat.steps[Math.min(stepIndex, beat.steps.length - 1)];
 
-  // The coach line is the instruction for the current stage — "tap two" IS the
-  // coach line while picking, not a caption under the code.
   const coachLine =
     stage === 'pick' && beat.pickFirst
       ? beat.pickFirst.prompt
@@ -205,7 +191,6 @@ export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
         </motion.span>
         <ValueToken v={right} changed={rightChanged} name={right.name} />
 
-        {/* "640 becomes text" — the step beginners never see happen */}
         <AnimatePresence>
           {merge === 'quote' && (leftChanged || rightChanged) && (
             <motion.span
@@ -252,7 +237,6 @@ export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
           transition={{ duration: 0.4, ease: EASE }}
           className="mt-8 w-full flex flex-col items-center"
         >
-          {/* ── The line ──────────────────────────────────────────────────── */}
           <div className="w-full rounded-2xl bg-code-bg border border-white/[0.08] px-4 pt-5 pb-10 flex flex-col items-center overflow-x-auto">
             {beat.source && (
               <p className="mb-5 self-start text-[11px] font-mono uppercase tracking-widest text-white/35">
@@ -328,7 +312,6 @@ export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
               </motion.div>
             </LayoutGroup>
 
-            {/* A maths step, shown as the column sum it is */}
             <AnimatePresence>
               {(merge === 'stack' || merge === 'sum') && (
                 <motion.div
@@ -362,7 +345,6 @@ export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
             </p>
           )}
 
-          {/* ── Which two first? ──────────────────────────────────────────── */}
           {stage === 'pick' && beat.pickFirst && (
             <div className="mt-5 w-full flex flex-col items-center">
               <p className="text-[13px] font-semibold text-white/60 tabular-nums">
@@ -392,7 +374,6 @@ export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
             </div>
           )}
 
-          {/* ── Commit to an answer first ─────────────────────────────────── */}
           {stage === 'predict' && beat.predict && (
             <div className="mt-6 w-full">
               <div className="flex flex-wrap gap-3 justify-center">
@@ -431,7 +412,6 @@ export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
             </div>
           )}
 
-          {/* ── One question per pair, with what each answer would do ─────── */}
           {stepping && !asking && (
             <div className="mt-6 w-full">
               <motion.button
@@ -497,7 +477,6 @@ export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
             </div>
           )}
 
-          {/* ── Worked all the way through ────────────────────────────────── */}
           {done && (
             <motion.div
               initial={{ opacity: 0, y: 10 }}

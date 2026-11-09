@@ -1,7 +1,7 @@
 import type { ModuleTopic, TourStep } from '../types';
 import { filesAt } from './tourFiles';
 
-export const HTML_INTRO_TOPIC_ID = 'html-intro';
+const HTML_INTRO_TOPIC_ID = 'html-intro';
 
 const HEADING = `<h1>
   Order confirmed

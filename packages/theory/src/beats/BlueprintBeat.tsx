@@ -184,7 +184,6 @@ export function BlueprintBeat({ beat, onContinue }: Props) {
         style={{ pointerEvents: introTyping.revealed ? 'auto' : 'none' }}
         className="rounded-2xl bg-code-bg border border-white/[0.08] shadow-2xl overflow-hidden"
       >
-        {/* Header */}
         <div className="px-5 py-3 border-b border-white/[0.06] flex items-center justify-between">
           <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest">
             Blueprint
@@ -205,7 +204,6 @@ export function BlueprintBeat({ beat, onContinue }: Props) {
           </div>
         </div>
 
-        {/* Code area — split with side box when boxAid is present */}
         {beat.boxAid ? (
           <div className="grid" style={{ gridTemplateColumns: '1fr auto' }}>
             <StepBlueprint steps={beat.steps} activeStep={step} />
@@ -215,7 +213,6 @@ export function BlueprintBeat({ beat, onContinue }: Props) {
           <StepBlueprint steps={beat.steps} activeStep={step} />
         )}
 
-        {/* Explanation panel */}
         <div className="px-6 pb-4">
           <div className="min-h-[130px] flex items-center justify-center p-6 rounded-xl bg-white/[0.03] border border-white/[0.08]">
             <AnimatePresence mode="wait">
@@ -238,7 +235,6 @@ export function BlueprintBeat({ beat, onContinue }: Props) {
           </div>
         </div>
 
-        {/* Navigation */}
         <div className="px-6 pb-5 flex items-center justify-between">
           <button
             onClick={() => setStep((s) => s - 1)}

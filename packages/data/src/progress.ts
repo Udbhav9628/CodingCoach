@@ -22,7 +22,7 @@ export async function markExerciseCompleted(exerciseId: string): Promise<void> {
       exercise_id: exerciseId,
     });
 
-    // We ignore uniqueness constraint errors (23505) because that just means it's already completed.
+    // 23505: already saved.
     if (error && error.code !== '23505') {
       console.error('Supabase insert error:', error);
       return;

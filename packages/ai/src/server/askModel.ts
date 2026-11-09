@@ -13,7 +13,6 @@ interface ModelMessage {
 }
 
 interface ModelCall {
-  /** Which feature is asking, for analytics. */
   feature: string;
   system: string;
   messages: ModelMessage[];

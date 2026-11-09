@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { lessonsBefore, type Lesson, type TourStep, type TourTarget } from '@coding-coach/content';
+import { allLessons, type Lesson, type TourStep, type TourTarget } from '@coding-coach/content';
 import { askModel, parseJson } from './askModel';
 import {
   buildCoachHelpMessage,
@@ -21,7 +21,8 @@ import {
 } from '../types';
 import { MAX_STEPS, MAX_SAY, MAX_VOICE, MAX_EXAMPLE_LINES, MAX_ATTEMPTS } from './constants';
 
-// A hand that points at nothing is worse than no hand, so every target is checked against the learner's real page and files. One that fails is dropped and the step carries on. The model chooses how much help to give. The server only guards what must never go wrong: a chip means what it says, the reply is complete, and a worked example is short enough to read. A reply that fails is sent back once, then repaired and played — an error screen is worse than a repaired answer.
+// Every target is checked against the learner's real page and files; one that fails is dropped and
+// the step carries on. The model chooses how much help to give.
 
 const RegionName = z.enum(['console', 'editor', 'browser', 'task']);
 
@@ -62,7 +63,6 @@ const ScriptSchema = z.object({
     .min(1),
 });
 
-/** Spoken text has no use for markdown. */
 const plain = (s: string) => s.replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim();
 
 type Raw = NonNullable<z.infer<typeof AtSchema>>;
@@ -183,9 +183,7 @@ function clip(text: string, max: number): string {
   return out;
 }
 
-/** How they answer the question, if the reply asks one and it checks out:
- *  lines that exist in a file of theirs, or 2 to 4 short options. Anything
- *  else falls back to typing. */
+// Lines that exist in their file, or 2 to 4 short options. Anything else falls back to typing.
 function toAsk(reply: Reply, req: CoachHelpRequest): HelpAsk | undefined {
   const a = reply.answer;
   if (!a) return undefined;
@@ -203,8 +201,6 @@ function toAsk(reply: Reply, req: CoachHelpRequest): HelpAsk | undefined {
   return options.length >= 2 && options.length <= 4 ? { kind: 'choice', options } : undefined;
 }
 
-/** What the reply asks them, in the words the thread records it with, or
- *  undefined if it asks nothing. The browser stores this on the coach's turn. */
 function askedOf(
   reply: Pick<Reply, 'answer' | 'steps'>,
   req: CoachHelpRequest,
@@ -263,10 +259,9 @@ export async function coachHelp(
   const standing = standingOf(req);
   logCoachHelpStructure('standingOf', standing);
 
-  // The lessons it may send them to: before this exercise, never ahead of it.
-  const lessons = lessonsBefore(req.exerciseId);
+  const lessons = allLessons();
   logCoachHelpStructure(
-    'lessonsBefore',
+    'allLessons',
     lessons.map((l) => ({ id: l.id, title: l.title })),
   );
 

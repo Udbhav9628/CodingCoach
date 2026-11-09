@@ -15,12 +15,9 @@ import {
   EDIT_SETTLE_MS,
 } from '../constants';
 
-// A step with `await` stops until the learner does the thing. The voice sets the pace; muted, the same timings run silently.
-
 type Phase = 'main' | 'nudge' | 'wrong' | 'success';
 interface Clip {
   file: string;
-  duration: number;
   cues: number[];
 }
 interface Manifest {
@@ -35,7 +32,6 @@ export type TourEvent =
 interface Callbacks {
   onCreate: (file: string, language: 'html' | 'css' | 'javascript') => void;
   onAppend: (file: string, text: string, before?: string) => void;
-  /** Replace the project with exactly what the steps before a jump had written. */
   onReset: (files: PreviewFile[]) => void;
   /** `complete`: they watched to the end, so keep what's on screen (their edit included). */
   onDone: (complete: boolean) => void;
@@ -56,7 +52,6 @@ const regionOf = (at: TourTarget | undefined, typing: boolean): TourRegion => {
 const textOf = (html: string, selector: string) =>
   new DOMParser().parseFromString(html, 'text/html').querySelector(selector)?.textContent?.trim();
 
-/** What `name` is declared with in `code`: `const price = 1999;` gives "1999". */
 const declaredValue = (code: string, name: string) =>
   code.match(new RegExp(`(?:const|let|var)\\s+${name}\\s*=\\s*([^;\\n]+)`))?.[1]?.trim();
 

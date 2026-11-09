@@ -4,18 +4,9 @@ import { useState } from 'react';
 import type { HelpAsk } from '@coding-coach/ai';
 import { ReplyChips, type ReplyIntent } from './ReplyChips';
 
-// The end of a help answer, inside the coach's bubble: they answer right where
-// the coach asked. A question about a line is answered by tapping the line in
-// the editor (the editor does that; this only says so), a choice by tapping an
-// option. Typing always works too. With no question, the chips are the ways
-// back, and "Got it" closes it. When the coach offers a lesson, that is the
-// main thing to press, and "Not now" stays in the project.
-
 interface Props {
-  /** The coach's last line asks them something. */
   asked: boolean;
   ask?: HelpAsk;
-  /** A lesson the coach offers, by title. */
   lesson?: string;
   onLesson: () => void;
   onSend: (text: string, intent?: ReplyIntent) => void;

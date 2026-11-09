@@ -14,7 +14,6 @@ export function ArrowLeftIcon({ className }: { className?: string }) {
   );
 }
 
-/** The forward arrow on a call-to-action button. */
 export function NavArrow() {
   return (
     <svg

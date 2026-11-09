@@ -8,8 +8,6 @@ import { Button } from '@coding-coach/ui';
 import { NavArrow } from '@coding-coach/ui';
 import { EASE } from '@coding-coach/ui';
 
-// They change the keyword. They do not fill in a blank.
-
 interface Props {
   beat: EditLockBeatData;
   onEnterEditor: () => void;
@@ -23,7 +21,7 @@ export function EditLockBeat({ beat, onEnterEditor }: Props) {
 
   return (
     <div className="w-full max-w-md">
-      {/* Coach speech */}
+      {}
       <AnimatePresence mode="wait">
         <motion.div
           key={locked ? 'done' : 'prompt'}
@@ -44,7 +42,7 @@ export function EditLockBeat({ beat, onEnterEditor }: Props) {
         </motion.div>
       </AnimatePresence>
 
-      {/* The editable line — only the keyword is editable */}
+      {}
       {introTyped && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -88,7 +86,6 @@ export function EditLockBeat({ beat, onEnterEditor }: Props) {
         </motion.div>
       )}
 
-      {/* Hint, before they solve it */}
       {introTyped && !locked && (
         <p className="mt-3 text-center text-[13px] text-white/40">
           Change <code className="px-1 rounded bg-white/10 text-emerald-300">{beat.before}</code> to{' '}
@@ -96,7 +93,6 @@ export function EditLockBeat({ beat, onEnterEditor }: Props) {
         </p>
       )}
 
-      {/* Locked badge + CTA */}
       {locked && (
         <>
           <motion.div
@@ -108,7 +104,6 @@ export function EditLockBeat({ beat, onEnterEditor }: Props) {
             🔒 {beat.lockedLabel}
           </motion.div>
 
-          {/* The 5-second recap — two boxes that prime the brain before code */}
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}

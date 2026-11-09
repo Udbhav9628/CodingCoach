@@ -3,7 +3,6 @@
 import { useState, useEffect, useRef, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import type { ReviewStatus } from '@coding-coach/workspace';
 import {
   orderSummary,
   type Celebration,
@@ -13,14 +12,17 @@ import {
   findTopic,
 } from '@coding-coach/content';
 import { TheoryFlow } from '@coding-coach/theory';
-import { CelebrationMoment } from '@coding-coach/workspace';
-import { AppWorkspace } from '@coding-coach/workspace';
-import { sourceHint, type CheckResult } from '@coding-coach/sandbox';
+import {
+  AppWorkspace,
+  CelebrationMoment,
+  clearDraft,
+  draftKey,
+  useProjectFiles,
+  type ReviewStatus,
+} from '@coding-coach/workspace';
+import { sourceHint, type CheckResult, type CoachingIssue } from '@coding-coach/sandbox';
 import { DesktopOnlyNotice } from '@coding-coach/ui';
 import { useIsMobile } from '@/app/learn/useIsMobile';
-import { useProjectFiles } from '@coding-coach/workspace';
-import type { CoachingIssue } from '@coding-coach/sandbox';
-import { clearDraft, draftKey } from '@coding-coach/workspace';
 import { markExerciseCompleted } from '@coding-coach/data';
 import { track } from '@coding-coach/analytics';
 
@@ -37,7 +39,7 @@ function LearnPageContent() {
   }, [topicIdParam, router]);
 
   const currentTopic = findTopic(topicIdParam) ?? orderSummary;
-  const tasks = currentTopic?.exercises ?? [];
+  const tasks = currentTopic.exercises ?? [];
   const currentTask: TopicTask | undefined = tasks[0];
   const startsInTheory = (currentTask?.theory?.length ?? 0) > 0;
 
@@ -63,7 +65,6 @@ function LearnPageContent() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTask]);
 
-  const hasTheory = startsInTheory;
   const activeTheory: TheorySection | null = currentTask?.theory?.[0] ?? null;
 
   const stage: { kind: 'theory'; theory: TheorySection } | { kind: 'editor' } =
@@ -157,7 +158,7 @@ function LearnPageContent() {
     track('exercise_passed', { ...facts, is_last_exercise: true });
   };
 
-  const backToDemo = hasTheory ? () => setViewMode('theory') : undefined;
+  const backToDemo = startsInTheory ? () => setViewMode('theory') : undefined;
 
   const overlays = (
     <>
@@ -210,7 +211,6 @@ function LearnPageContent() {
             persistKey={currentTask && !project.coachOn ? draftKey(currentTask.id) : undefined}
             tour={project.coachView}
             tourLeaveAt={appProject.tour?.leaveAt}
-            exerciseId={currentTask?.id ?? currentTopic.id}
             onReplayTour={appProject.tour && !project.coachOn ? project.replayTour : undefined}
             onTourFileTap={(file) => project.tourNotify({ type: 'file', file })}
             followTyping={!!project.coachView?.typing}
@@ -237,8 +237,8 @@ function LearnPageContent() {
         theory={stage.theory}
         topicTitle={currentTopic.title}
         topicId={currentTopic.id}
-        appProject={currentTask?.appProject}
-        demoApp={currentTask?.demoApp}
+        appProject={appProject}
+        demoApp={demoApp}
         onComplete={() => setViewMode('exercises')}
       />
     );

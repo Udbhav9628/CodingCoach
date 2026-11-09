@@ -6,7 +6,6 @@ import * as walk from 'acorn-walk';
 type Node = any; // eslint-disable-line @typescript-eslint/no-explicit-any
 
 export interface FileMap {
-  /** line → selectors that line paints (transitively, for data lines) */
   selectorsForLine: (line: number) => string[];
 }
 
@@ -38,7 +37,6 @@ function literalSelector(node: Node): string | null {
   return null;
 }
 
-/** Every identifier READ inside a node (not property names, not declared names). */
 function readsIn(node: Node): Set<string> {
   const names = new Set<string>();
   if (!node) return names;
@@ -59,11 +57,8 @@ function buildJsMap(code: string): FileMap | null {
 
   // name → identifiers its value is computed from (every def and re-assignment)
   const deps = new Map<string, Set<string>>();
-  // paint statements: which selector, and which names they read
   const paints: { selector: string; reads: Set<string> }[] = [];
-  // handler function name → selectors whose events call it
   const triggers = new Map<string, Set<string>>();
-  // function name → [header line, last line]
   const functions = new Map<string, { start: number; end: number }>();
 
   // What sits on each line, innermost first: the smallest span wins.
