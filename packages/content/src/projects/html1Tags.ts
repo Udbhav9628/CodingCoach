@@ -1,8 +1,7 @@
 import type { ModuleTopic, TourStep } from '../types';
 import { filesAt } from './tourFiles';
 import { orderSummary } from './order-summary';
-
-export const HTML_1_TOPIC_ID = 'html-1-tags';
+import { HTML_1_TOPIC_ID } from './orderPage';
 
 const FILE = 'index.html';
 const STORE = `<p>NILAYA</p>

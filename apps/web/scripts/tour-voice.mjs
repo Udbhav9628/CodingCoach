@@ -1,4 +1,4 @@
-// Generates the coach's voice for every capstone tour.
+// Generates the coach's voice for every capstone tour, and for the landing page demo's captions.
 //
 //   node scripts/tour-voice.mjs          only clips whose text changed
 //   node scripts/tour-voice.mjs --all    everything
@@ -47,6 +47,12 @@ for (const task of playableTopics.flatMap((topic) => topic.exercises ?? [])) {
       if (a.wrong) clips.push({ id: `${step.id}.wrong`, voice: a.wrong.voice, cues: [] });
     }
   }
+}
+
+// The landing page demo's captions, played when a visitor turns sound on.
+const { CAPTIONS } = await jiti.import(path.join(root, 'app/_landing/heroScript.ts'));
+for (const [id, voice] of Object.entries(CAPTIONS)) {
+  clips.push({ id: `hero-${id}`, voice, cues: [] });
 }
 
 mkdirSync(outDir, { recursive: true });

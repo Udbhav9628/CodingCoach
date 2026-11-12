@@ -12,6 +12,49 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > - An unknown `topicId` still lands on the order page.
 > - There is no onboarding or verify flow. The roadmap is the learner's map of where they are and what comes next.
 > - The sections below on **Course Structure**, **Running Application / Story**, **Applied Practice** and the **Learn Page Flow** describe the earlier sequential model. Do not implement product flow from them. Their authoring rules for beats, the real-app exercise, the check script, coach walkthroughs and styling still apply to every project and its theory lessons.
+> - The product rests on **three pillars**, described in [Product Pillars](#product-pillars-planned). Most of their extra behavior is **planned, not built**. The scope there (a real backend) overrides the frontend-only endpoint in [Product Scope & Endpoint](#product-scope--endpoint).
+
+---
+
+# Product Pillars (planned)
+
+The platform offers three things a free YouTube tutorial or a chat with ChatGPT does not combine. Status: **only the first exists, in part** (the tour, `useTour`, runs scripted steps today). Pause/resume, exercises that rebuild the same project, and coach memory are **not built yet**. Build them in this order, one at a time, and do not author content past the 1st capstone while doing so.
+
+## 1. Coach-led lessons (the YouTube part, done by the coach)
+
+A YouTube instructor shows how to do it step by step. Here the **coach does the same, inside the real workspace**: it creates the file, types the code, and the real preview updates, one step at a time. It replaces the instructor and the screen recording.
+
+- The learner can **stop it at any moment and change anything**, the way Scrimba works: pause, click into the editor, edit, run. Nothing is locked while paused.
+- Pressing **Continue resumes the coach's script**. Decision: **resume overwrites with the script.** The next step restores the scripted code for the file it touches, so the learner's experiment is replaced when the coach types. Say this plainly in the UI before it happens (for example a short "the coach will now type its version" caption), so a learner never loses work by surprise, and keep their paused edits in undo history so ⌘Z/Ctrl+Z still brings them back.
+- The existing tour mechanics (`type`, `create`, `at`, `cues`, `await`, `preview`, `recap`) are the foundation. Pause/resume and learner edits mid-script are the new part.
+- The same rules as [Coach Walkthroughs](#coach-walkthroughs) apply: the coach narrates, the learner acts at least once, the product stays where it is, the card is docked.
+
+## 2. Exercises that build the project (not in YouTube, not in ChatGPT)
+
+After the coach-led lesson, the learner **builds it themselves**. The exercise is either the same thing again from a blank file, or a slightly harder variation.
+
+- Example: after the HTML lessons, the learner is asked to build the page's whole structure using everything they have learned, with nothing typed for them.
+- Over the course the learner builds **one full project on their own, piece by piece**, one lesson's worth at a time. The project is the thread through the roadmap, not a separate capstone at the end.
+- Grading is the existing check script against a fresh hidden copy of the app. A typed-in answer must fail it.
+- All the exercise rules above still hold: no leaking the implementation in `task` or `checklist`, starter code must not hand over the concept, and difficulty belongs in the search, not the fix.
+
+## 3. A coach that knows the learner
+
+The coach has the **full context of this learner**, so its help is targeted, not generic, and a stuck beginner gets unstuck inside the situation they are in.
+
+It should know:
+
+- which topics and lessons they have **completed**;
+- **where they got stuck before**, and what finally unstuck them (repeated errors, long pauses, "Stuck? Ask me" threads);
+- **what they are doing right now**: the lesson or project, the files, the current code, and what changed since the last check;
+- what they have already been told, so the coach never repeats an explanation that did not land. It tries a different one.
+
+Decisions:
+
+- **Store it in Supabase, per learner**, with their progress, so it follows them across devices and sessions. It depends on sign-in working, so `REQUIRE_SIGN_IN` and a sign-in page must land first.
+- The server builds the coach's context. Memory is read in `packages/ai/src/server` and passed into the prompt there. Prompts and learner memory never live in browser code.
+- The coach still teaches, and does not just answer: hints first, then more specific help. Memory is for aiming the help, not for handing over solutions.
+- This is personal data. Never send it to an outside service beyond the model call, never put it in analytics event properties, and keep it deletable by the learner.
 
 ---
 
@@ -290,6 +333,8 @@ This is where the full interaction budget belongs: deliberate visual explanation
 The course has a defined endpoint. It does not end at "learned React" (too vague — React is effectively endless), and it is not a traditional comprehensive JavaScript course. It ends at:
 
 > The learner can independently build and deploy a reasonably complete frontend application using JavaScript and React.
+
+> **Scope update (planned):** the learner builds one **full-stack** project, so the endpoint widens to include a real backend (a server, a database, and an API the frontend calls) that the learner writes. Frontend still comes first: HTML, CSS, JS, then React, with the backend arriving after the frontend capstones. Where the paragraph below says frontend only, or lists backend work as out of scope, this update wins. Nothing backend is designed or authored yet. Do not start it without being asked.
 
 This is a **junior frontend capability** bar — not "employable professional," not "knows everything." Concretely: _I can build small-to-medium frontend applications independently, understand most beginner/intermediate React docs and tutorials, and keep learning without needing a structured course for every next step._
 

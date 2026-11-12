@@ -10,7 +10,7 @@ export async function proxy(request: NextRequest) {
   const { response, user } = await updateSession(request);
 
   // Old /login links land on the order page. There is no separate sign-in screen.
-  if (pathname === '/' || pathname === '/login') {
+  if (pathname === '/login') {
     return NextResponse.redirect(new URL(ORDER_PAGE_PATH, request.url));
   }
 
