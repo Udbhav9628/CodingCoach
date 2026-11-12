@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { filesAt, type TourStep, type TourRegion, type TourTarget } from '@coding-coach/content';
-import type { PreviewFile } from '@coding-coach/sandbox';
+import { firstText, hasElements, sourceHolds, type PreviewFile } from '@coding-coach/sandbox';
 import type { TourView } from './types';
 import { speak } from './speak';
 import {
@@ -15,7 +15,7 @@ import {
   EDIT_SETTLE_MS,
 } from '../constants';
 
-type Phase = 'main' | 'nudge' | 'wrong' | 'success';
+type Phase = 'main' | 'nudge' | 'nudge2' | 'wrong' | 'success';
 interface Clip {
   file: string;
   cues: number[];
@@ -48,9 +48,6 @@ const regionOf = (at: TourTarget | undefined, typing: boolean): TourRegion => {
   if ('line' in at || 'lineNo' in at) return 'editor';
   return 'explorer';
 };
-
-const textOf = (html: string, selector: string) =>
-  new DOMParser().parseFromString(html, 'text/html').querySelector(selector)?.textContent?.trim();
 
 const declaredValue = (code: string, name: string) =>
   code.match(new RegExp(`(?:const|let|var)\\s+${name}\\s*=\\s*([^;\\n]+)`))?.[1]?.trim();
@@ -151,7 +148,9 @@ export function useTour(
         ? step.await!.success
         : phase === 'wrong'
           ? step.await!.wrong!
-          : step.await!.nudge;
+          : phase === 'nudge2'
+            ? step.await!.nudge2!
+            : step.await!.nudge;
   const clipId = step ? (phase === 'main' ? step.id : `${step.id}.${phase}`) : '';
   const clip = manifest?.clips[clipId];
   const typeDone = !step?.type || typedDoneFor === index;
@@ -275,6 +274,8 @@ export function useTour(
       else if (!isLast) t = setTimeout(() => goTo(index + 1, false), NEXT_GAP_MS);
       else if (kind === 'bridge') t = setTimeout(() => handlers.current.onDone(true), NEXT_GAP_MS);
     }
+    if (phase === 'nudge' && ended && step.await?.nudge2)
+      t = setTimeout(() => setPhase((p) => (p === 'nudge' ? 'nudge2' : p)), NUDGE_AFTER_MS);
     if (phase === 'success' && ended && !isLast)
       t = setTimeout(() => goTo(index + 1, false), NEXT_GAP_MS + 300);
     return () => clearTimeout(t);
@@ -331,8 +332,19 @@ export function useTour(
       const { file, selector, original } = a.editText;
       clearTimeout(editTimer.current);
       editTimer.current = setTimeout(() => {
-        const text = textOf(e.files.find((f) => f.name === file)?.content ?? '', selector);
+        const text = firstText(e.files.find((f) => f.name === file)?.content ?? '', selector);
         if (text && text !== original) succeed();
+      }, EDIT_SETTLE_MS);
+    }
+    if ((a.addElement || a.source) && e.type === 'edit') {
+      clearTimeout(editTimer.current);
+      editTimer.current = setTimeout(() => {
+        const content = (name: string) => e.files.find((f) => f.name === name)?.content ?? '';
+        const added = a.addElement;
+        const source = a.source;
+        if (added && !hasElements(content(added.file), added.selector, added.count)) return;
+        if (source && !sourceHolds(content(source.file), source)) return;
+        succeed();
       }, EDIT_SETTLE_MS);
     }
   }
@@ -340,7 +352,12 @@ export function useTour(
   if (!active || !steps || !step || !line) return { view: undefined, notify };
 
   const cue = phase === 'main' && cueIdx > 0 ? step.cues?.[cueIdx - 1] : undefined;
-  const at = phase === 'success' ? (step.await!.success.at ?? step.at) : (cue?.at ?? step.at);
+  const at =
+    phase === 'success'
+      ? (step.await!.success.at ?? step.at)
+      : phase === 'nudge2'
+        ? (step.await!.nudge2!.at ?? step.at)
+        : (cue?.at ?? step.at);
   const followCursor = typing && !cue && phase === 'main';
   const chapters = steps.flatMap((s, i) => (s.chapter ? [{ label: s.chapter, index: i }] : []));
 
@@ -369,9 +386,18 @@ export function useTour(
       chapters,
       yourTurn: awaitingInput && (phase !== 'main' || (ended && typeDone)),
       openFile: step.open,
+      previewFiles: step.preview,
+      caption: step.caption,
+      recap: step.recap,
       editable:
         kind === 'help' ||
-        (!!(step.await?.editText || step.await?.editValue) && phase !== 'success'),
+        (!!(
+          step.await?.editText ||
+          step.await?.editValue ||
+          step.await?.addElement ||
+          step.await?.source
+        ) &&
+          phase !== 'success'),
       muted,
       rate,
       onPause: () => setPaused((p) => !p),

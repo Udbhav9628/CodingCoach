@@ -116,3 +116,8 @@ body {
   background: rgba(129, 140, 248, 0.2);
   box-shadow: inset 3px 0 0 rgb(129, 140, 248);
 }
+/* One piece of a line: a tag, or the words inside it. */
+.tour-part {
+  background: rgba(129, 140, 248, 0.35);
+  border-radius: 3px;
+}

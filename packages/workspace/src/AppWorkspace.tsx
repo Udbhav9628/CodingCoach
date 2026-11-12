@@ -205,7 +205,9 @@ export function AppWorkspace({
   const [checking, setChecking] = useState(false);
   const { struggling, loadStarted, errorSeen, loadReady } = useErrorStreak();
 
-  const [srcDoc, setSrcDoc] = useState(() => buildSrcDoc(applied));
+  // A step can show a different page (the finished one) while the editor stays the learner's.
+  const tourPreview = tour?.previewFiles;
+  const [srcDoc, setSrcDoc] = useState(() => buildSrcDoc(tourPreview ?? applied));
   const srcDocRef = useRef(srcDoc);
   useEffect(() => {
     srcDocRef.current = srcDoc;
@@ -330,13 +332,13 @@ export function AppWorkspace({
         setAppError(null);
         setBlank(false);
         loadStarted();
-        setSrcDoc(buildSrcDoc(applied));
+        setSrcDoc(buildSrcDoc(tourPreview ?? applied));
         setReloads((n) => n + 1);
       },
       followTyping ? TOUR_RELOAD_MS : 0,
     );
     return () => clearTimeout(t);
-  }, [applied, reloadNonce, followTyping, loadStarted]);
+  }, [applied, tourPreview, reloadNonce, followTyping, loadStarted]);
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {

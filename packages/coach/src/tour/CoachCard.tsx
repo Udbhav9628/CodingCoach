@@ -36,6 +36,12 @@ export function CoachCard({ tour }: { tour: TourView }) {
             </motion.p>
           </AnimatePresence>
 
+          {tour.caption && (
+            <p className="mt-2 rounded-md bg-code-bg px-2.5 py-1.5 font-mono text-[12.5px] leading-snug text-text-high [overflow-wrap:anywhere]">
+              {tour.caption}
+            </p>
+          )}
+
           {tour.isLast && tour.kind === 'help' && tour.footer}
           {tour.isLast && tour.kind === 'help' && !tour.footer && (
             <button
@@ -46,7 +52,23 @@ export function CoachCard({ tour }: { tour: TourView }) {
             </button>
           )}
 
-          {tour.isLast && tour.kind === 'intro' && (
+          {tour.isLast && tour.kind === 'intro' && tour.recap && (
+            <>
+              <ul className="mt-3 space-y-1.5 text-[13px] text-text-high">
+                {tour.recap.map((line) => (
+                  <li key={line}>{formatContent(line)}</li>
+                ))}
+              </ul>
+              <button
+                onClick={tour.onFinish}
+                className="mt-3 w-full rounded-lg bg-primary px-3 py-2 text-[13px] font-semibold text-white hover:bg-primary/90"
+              >
+                Got it
+              </button>
+            </>
+          )}
+
+          {tour.isLast && tour.kind === 'intro' && !tour.recap && (
             <>
               <ul className="mt-3 space-y-1.5 text-[13px]">
                 <li>

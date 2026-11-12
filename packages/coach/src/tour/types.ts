@@ -21,6 +21,10 @@ export interface TourView {
   chapters: { label: string; index: number }[];
   yourTurn: boolean;
   openFile?: string;
+  /** Shown in the browser pane in place of the learner's page. */
+  previewFiles?: { name: string; language: 'html' | 'css' | 'javascript'; content: string }[];
+  caption?: string;
+  recap?: string[];
   editable: boolean;
   muted: boolean;
   rate: number;

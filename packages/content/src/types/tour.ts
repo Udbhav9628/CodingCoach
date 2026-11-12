@@ -3,7 +3,8 @@ export type TourRegion = 'explorer' | 'editor' | 'browser' | 'console' | 'task' 
 export type TourTarget =
   | { region: TourRegion }
   | { file: string }
-  | { line: string; file: string }
+  /** `part`: just that text within the line, for pointing at one piece of a tag. */
+  | { line: string; file: string; part?: string }
   /** A line (or `lineNo`..`toLine`) by number. For the learner's own code,
    *  where a line's text can repeat and only its position is certain. */
   | { file: string; lineNo: number; toLine?: number }
@@ -22,6 +23,12 @@ export type TourStep = TourLine & {
    *  text (e.g. a `<script>` tag typed in before `</body>`). */
   type?: { file: string; code: string; fast?: boolean; before?: string };
   open?: string;
+  /** Shown in the browser pane in place of the learner's page until a step without it. */
+  preview?: { name: string; language: 'html' | 'css' | 'javascript'; content: string }[];
+  /** A line under the coach's words that stays readable: a rule or a snippet worth keeping in view. */
+  caption?: string;
+  /** On the last step: what to remember, as short lines on the coach's card. */
+  recap?: string[];
   /** Mid-sentence pointer moves, timed to when `word` is spoken. */
   cues?: { word: string; at: TourTarget; say?: string }[];
   await?: {
@@ -31,7 +38,13 @@ export type TourStep = TourLine & {
     editText?: { file: string; selector: string; original: string };
     /** Change the value `name` is declared with in `file` to exactly `to`. */
     editValue?: { file: string; name: string; to: string };
+    /** At least `count` elements in `file` match `selector`, each with text in it. */
+    addElement?: { file: string; selector: string; count: number };
+    /** The file's text has `has` in it and/or no longer has `lacks`. For what the page can't show. */
+    source?: { file: string; has?: string; lacks?: string };
     nudge: TourLine;
+    /** A second, plainer hint if the first doesn't get them moving; may point at the answer. */
+    nudge2?: TourLine & { at?: TourTarget };
     wrong?: TourLine;
     success: TourLine & { at?: TourTarget };
   };

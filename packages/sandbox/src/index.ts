@@ -8,3 +8,4 @@ export { VOID_TAGS } from './constants';
 export * from './sourceHints';
 export * from './starterHints';
 export * from './starterRepair';
+export * from './tourAwaits';

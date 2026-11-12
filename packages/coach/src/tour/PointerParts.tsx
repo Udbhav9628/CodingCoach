@@ -93,6 +93,19 @@ export function lineRangeOf(editor: any, at: TourTarget): [number, number] | nul
   return a ? [a, b] : null;
 }
 
+/** The columns of `part` within its line, when a target names one. */
+export function partRangeOf(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  editor: any,
+  at: TourTarget,
+): { line: number; from: number; to: number } | null {
+  if (!('line' in at) || !at.part) return null;
+  const line = lineNumberOf(editor, at.line);
+  const text: string = line ? (editor?.getModel?.()?.getLineContent(line) ?? '') : '';
+  const i = text.indexOf(at.part);
+  return i < 0 ? null : { line, from: i + 1, to: i + 1 + at.part.length };
+}
+
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function lineNumberOf(editor: any, text: string): number {
   // The editor can be briefly absent (a file switch, a layout change): no line then.
@@ -107,12 +120,12 @@ function domRect(el: Element | null): Rect | null {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function editorSpot(editor: any, line: number, fromCol?: number): Rect | null {
+function editorSpot(editor: any, line: number, fromCol?: number, toCol?: number): Rect | null {
   const model = editor?.getModel();
   const dom = editor?.getDomNode();
   if (!model || !dom || line < 1) return null;
   const start = fromCol ?? Math.max(1, model.getLineFirstNonWhitespaceColumn(line));
-  const end = model.getLineMaxColumn(line);
+  const end = toCol ?? model.getLineMaxColumn(line);
   const a = editor.getScrolledVisiblePosition({ lineNumber: line, column: start });
   const b = editor.getScrolledVisiblePosition({ lineNumber: line, column: end });
   if (!a) return null;
@@ -151,6 +164,8 @@ export function resolve(
     return region('browser');
   }
   if ('line' in at || 'lineNo' in at) {
+    const part = partRangeOf(editor, at);
+    if (part) return editorSpot(editor, part.line, part.from, part.to) ?? region('editor');
     const r = lineRangeOf(editor, at);
     if (!r) return region('editor');
     // A range: the box around every visible line in it.

@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import type { TourTarget } from '@coding-coach/content';
 import { CoachAvatar } from '@coding-coach/coach-core';
 import type { Rect, TourView } from './types';
-import { PlayGate, arc, same, lineRangeOf, resolve } from './PointerParts';
+import { PlayGate, arc, same, lineRangeOf, partRangeOf, resolve } from './PointerParts';
 import { MEASURE_MS } from '../constants';
 
 interface Props {
@@ -58,7 +58,10 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
     const target = JSON.parse(lineTarget) as TourTarget;
     const find = () => {
       const r = lineRangeOf(editor, target);
-      const k = r ? `${editor.getModel()?.uri?.toString()}#${r[0]}-${r[1]}` : '';
+      const part = partRangeOf(editor, target);
+      const k = r
+        ? `${editor.getModel()?.uri?.toString()}#${r[0]}-${r[1]}${part ? `@${part.from}-${part.to}` : ''}`
+        : '';
       setLineKey((prev) => (prev === k ? prev : k));
     };
     find();
@@ -68,14 +71,21 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
 
   useEffect(() => {
     const editor = editorRef.current;
-    const [a, b] = (lineKey.split('#')[1] ?? '').split('-').map(Number);
+    const [lines, cols] = (lineKey.split('#')[1] ?? '').split('@');
+    const [a, b] = lines.split('-').map(Number);
     if (!lineTarget || !editor || !a) return;
     editor.revealLinesInCenterIfOutsideViewport(a, b || a);
+    const [from, to] = cols ? cols.split('-').map(Number) : [];
     const deco = editor.createDecorationsCollection([
-      {
-        range: { startLineNumber: a, startColumn: 1, endLineNumber: b || a, endColumn: 1 },
-        options: { isWholeLine: true, className: 'tour-line' },
-      },
+      from
+        ? {
+            range: { startLineNumber: a, startColumn: from, endLineNumber: a, endColumn: to },
+            options: { className: 'tour-part' },
+          }
+        : {
+            range: { startLineNumber: a, startColumn: 1, endLineNumber: b || a, endColumn: 1 },
+            options: { isWholeLine: true, className: 'tour-line' },
+          },
     ]);
     return () => deco.clear();
   }, [lineKey, lineTarget, editorRef]);
