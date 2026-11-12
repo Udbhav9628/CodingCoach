@@ -5,16 +5,16 @@ import { LESSON_1_PATH } from '@coding-coach/content/order-page';
 export const FOCUS_RING =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-site-accent';
 
-export const PRIMARY_LINK = `inline-flex items-center justify-center rounded-lg bg-site-accent font-medium text-white transition-colors hover:bg-site-accent-hover ${FOCUS_RING}`;
+export const PRIMARY_LINK = `inline-flex items-center justify-center rounded-lg bg-site-ink font-medium text-white transition-colors hover:bg-site-ink-hover ${FOCUS_RING}`;
 
 const NAV_LINK = `hidden rounded-md text-site-body hover:text-site-ink sm:block ${FOCUS_RING}`;
 
 export function Nav() {
   return (
-    <header className="border-b border-site-line">
+    <header className="sticky top-0 z-40 border-b border-site-line bg-site-bg">
       <nav
         aria-label="Main"
-        className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6"
+        className="mx-auto flex h-16 max-w-[1400px] items-center justify-between px-4 sm:px-6 lg:px-8"
       >
         <Link
           href="/"

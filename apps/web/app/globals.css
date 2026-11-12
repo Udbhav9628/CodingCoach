@@ -42,25 +42,34 @@
   --color-surface-sunken: #0f1017; /* Browser chrome and app frames */
 }
 
-/* The marketing site: a white page, near-black text and soft grays. Its colours come from the
-   product: blue for the main action and progress (the light-page shade of --primary, which is
-   too pale for white text on white), green only for success, and the coach's indigo. The demo
+/* The marketing site: a warm cream page, near-black text and buttons, a purple accent for
+   progress and focus, a yellow marker under the headline, and green only for success. The demo
    on it is drawn with the app's own dark tokens above, so the site and the app look like one
    thing. */
 @theme static {
-  --color-site-bg: #ffffff;
-  --color-site-ink: #111111;
+  --color-site-bg: #faf8f5;
+  --color-site-ink: #1c1b1a; /* Text and the main button */
+  --color-site-ink-hover: #33312f;
   --color-site-body: #3f3f46; /* Paragraph text */
   --color-site-muted: #71717a; /* Labels and secondary text */
-  --color-site-line: #e4e4e7; /* 1px borders */
-  --color-site-subtle: #f4f4f5; /* Quiet fills */
-  --color-site-accent: #0969da;
-  --color-site-accent-hover: #0858b8;
+  --color-site-line: #e7e2da; /* 1px borders */
+  --color-site-subtle: #f2eee8; /* Quiet fills */
+  --color-site-accent: #6d5bd0;
+  --color-site-highlight: #fde08a; /* The marker stroke under the headline */
   --color-site-success: #0e7c3a;
   --color-site-success-soft: #e8f3ec;
   --color-site-error: #b42318; /* A wrong value in the demo */
   --color-site-error-soft: #fdeceb;
   --color-site-coach: #818cf8; /* The coach's cursor and voice, as in the app */
+}
+
+/* The laptop the hero's demo sits in. */
+@theme static {
+  --color-mac-body: #dcdce1; /* Aluminium */
+  --color-mac-bezel: #010101; /* Lid and screen surround */
+  --color-mac-well: #050505; /* The keyboard's recess */
+  --color-mac-key: #0a090d;
+  --color-mac-hinge: #272729;
 }
 
 /* The coach's caption replacing the last one in the landing page demo. */

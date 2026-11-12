@@ -42,16 +42,24 @@ interface ScrubberProps {
   playing: boolean;
   onTogglePlaying: () => void;
   onSeek: (t: number) => void;
+  /** Keep the controls visible without a hover, where the demo is the thing being watched. */
+  always?: boolean;
 }
 
 /**
  * Play/pause, a timeline, and the moment it's on ("JavaScript · Build"). Shown while the pointer is over the
  * demo or focus is inside it, and always on touch screens, which have no hover.
  */
-export function Scrubber({ t, end, playing, onTogglePlaying, onSeek }: ScrubberProps) {
+export function Scrubber({ t, end, playing, onTogglePlaying, onSeek, always }: ScrubberProps) {
   const chapter = chapterAt(t);
   return (
-    <div className="flex h-8 items-center gap-3 opacity-0 transition-opacity duration-200 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
+    <div
+      className={`flex h-8 flex-1 items-center gap-3 transition-opacity duration-200 ${
+        always
+          ? ''
+          : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100'
+      }`}
+    >
       <button
         type="button"
         onClick={onTogglePlaying}
