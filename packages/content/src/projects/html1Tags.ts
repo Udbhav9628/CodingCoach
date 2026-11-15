@@ -1,46 +1,28 @@
 import type { ModuleTopic, TourStep } from '../types';
 import { filesAt } from './tourFiles';
-import { orderSummary } from './order-summary';
-import { HTML_1_TOPIC_ID } from './orderPage';
+import { invoiceSummary } from './invoice-summary';
+import { HTML_1_TOPIC_ID } from './invoicePage';
 
 const FILE = 'index.html';
-const STORE = `<p>NILAYA</p>
+const STUDIO = `<p>MERCER STUDIO</p>
 `;
-const HEADING = `<h1>Order confirmed</h1>
+const HEADING = `<h1>Invoice INV-1042</h1>
 `;
 
-// The finished Nilaya page, shown once at the start so the learner sees where this is going.
-const FINISHED_PAGE = orderSummary.exercises![0].demoApp!.files;
+// The finished invoice page, shown at the recap. It is the page the first project builds.
+const FINISHED_PAGE = invoiceSummary.exercises![0].demoApp!.files;
 
 const STEPS: TourStep[] = [
-  {
-    id: 'html1-look',
-    chapter: 'Look',
-    at: { region: 'browser' },
-    preview: FINISHED_PAGE,
-    say: "This is the page you'll make work by the end of this course.",
-    voice:
-      "Take a look at this page. It's an order confirmation from a shop. By the end of this course, you will have built it, and made it work.",
-  },
-  {
-    id: 'html1-what',
-    at: { region: 'browser' },
-    preview: FINISHED_PAGE,
-    caption: 'HTML = what is on the page.',
-    say: 'Every page starts with HTML. It says what is on the page.',
-    voice:
-      'Every page like this starts with H T M L. H T M L tells the browser what is on the page, like a heading or a paragraph. C S S makes it look good, and JavaScript makes it think. We start with H T M L.',
-  },
   {
     id: 'html1-p',
     chapter: 'Watch',
     create: { file: FILE, language: 'html' },
-    type: { file: FILE, code: STORE },
-    at: { file: FILE, line: 'NILAYA' },
+    type: { file: FILE, code: STUDIO },
+    at: { file: FILE, line: 'MERCER STUDIO' },
     cues: [
-      { word: 'opening tag', at: { file: FILE, line: 'NILAYA', part: '<p>' } },
-      { word: 'content', at: { file: FILE, line: 'NILAYA', part: 'NILAYA' } },
-      { word: 'closing tag', at: { file: FILE, line: 'NILAYA', part: '</p>' } },
+      { word: 'opening tag', at: { file: FILE, line: 'MERCER STUDIO', part: '<p>' } },
+      { word: 'content', at: { file: FILE, line: 'MERCER STUDIO', part: 'MERCER STUDIO' } },
+      { word: 'closing tag', at: { file: FILE, line: 'MERCER STUDIO', part: '</p>' } },
     ],
     say: 'Opening tag, content, closing tag.',
     voice:
@@ -48,7 +30,7 @@ const STEPS: TourStep[] = [
   },
   {
     id: 'html1-element',
-    at: { file: FILE, line: 'NILAYA' },
+    at: { file: FILE, line: 'MERCER STUDIO' },
     caption: 'Opening tag + content + closing tag = one element.',
     say: 'Together, the three make one element.',
     voice:
@@ -57,7 +39,7 @@ const STEPS: TourStep[] = [
   {
     id: 'html1-h1',
     type: { file: FILE, code: HEADING },
-    at: { file: FILE, line: 'Order confirmed' },
+    at: { file: FILE, line: 'Invoice INV-1042' },
     cues: [{ word: 'preview', at: { app: 'h1' } }],
     caption: 'h1 = the main heading. p = a paragraph.',
     say: 'The tag name decides what the browser shows.',
@@ -67,24 +49,24 @@ const STEPS: TourStep[] = [
   {
     id: 'html1-edit',
     chapter: 'Your turn',
-    at: { file: FILE, line: 'NILAYA', part: 'NILAYA' },
-    say: 'Your turn. Change NILAYA to any store name you like.',
+    at: { file: FILE, line: 'MERCER STUDIO', part: 'MERCER STUDIO' },
+    say: 'Your turn. Change MERCER STUDIO to your own name or business.',
     voice:
-      'Your turn. Change NILAYA to any store name you like. Only change the words between the tags.',
+      'Your turn. Change MERCER STUDIO to your own name or business. Only change the words between the tags.',
     await: {
-      editText: { file: FILE, selector: 'p', original: 'NILAYA' },
+      editText: { file: FILE, selector: 'p', original: 'MERCER STUDIO' },
       nudge: {
         say: 'Only change the words between the tags.',
-        voice: 'No rush. Click on the word NILAYA and type your own. Leave the tags alone.',
+        voice: 'No rush. Click on the words MERCER STUDIO and type your own. Leave the tags alone.',
       },
       nudge2: {
         say: 'Change the highlighted words.',
         voice: 'These are the words to change. The pointy brackets stay exactly as they are.',
-        at: { file: FILE, line: 'NILAYA', part: 'NILAYA' },
+        at: { file: FILE, line: 'MERCER STUDIO', part: 'MERCER STUDIO' },
       },
       success: {
-        say: 'Your store name is on the page.',
-        voice: 'There it is. Your store name, on the page. You changed what the page says.',
+        say: 'Your name is on the page.',
+        voice: 'There it is. Your name, on the page. You changed what the page says.',
         at: { app: 'p' },
       },
     },
@@ -92,8 +74,9 @@ const STEPS: TourStep[] = [
   {
     id: 'html1-add',
     at: { file: FILE, line: '</h1>' },
-    say: 'Add one more paragraph under the heading: Thank you for shopping!',
-    voice: 'Now add one more paragraph, under the heading. It should say: Thank you for shopping.',
+    say: 'Add one more paragraph under the heading: Thank you for your business.',
+    voice:
+      'Now add one more paragraph, under the heading. It should say: Thank you for your business.',
     await: {
       addElement: { file: FILE, selector: 'p', count: 2 },
       nudge: {
@@ -164,10 +147,10 @@ const STEPS: TourStep[] = [
     chapter: 'Recap',
     preview: FINISHED_PAGE,
     at: { region: 'browser' },
-    caption: '<p class="order__store">NILAYA</p>',
-    say: 'This line is from the real page. Same p, same word.',
+    caption: '<p class="invoice__studio">MERCER STUDIO</p>',
+    say: 'This line is from the real invoice. Same p, same words.',
     voice:
-      'Here is a real line from the page you saw at the start. Same P, same word. The class part is new. You will meet it in lesson 5.',
+      'Here is a real line from the invoice you will build in your first project. Same P, same words. The class part is new. You will meet it in lesson 5.',
     recap: [
       'A **tag** is a word in < >.',
       'An **element** is an opening tag, content, and a closing tag.',
@@ -180,16 +163,16 @@ const CHECK = `const text = (el) => ((el && el.textContent) || "").trim();
 const headings = [...document.querySelectorAll("h1")];
 const h1 = headings[0];
 const paragraphs = [...document.querySelectorAll("p")];
-const store = paragraphs[0];
+const studio = paragraphs[0];
 const after = paragraphs.filter((p) => h1 && !h1.contains(p) &&
   (h1.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING));
 return [
   { label: "The page has a main heading, closed properly",
     pass: headings.length === 1 && !!text(h1) && !h1.querySelector("p, h1"),
     detail: headings.length ? "Something after the heading ended up inside it." : "There's no heading on the page." },
-  { label: "The store name has been changed",
-    pass: !!store && !!text(store) && text(store) !== "NILAYA",
-    detail: "The store name is still the one the coach typed, or is empty." },
+  { label: "The studio name has been changed",
+    pass: !!studio && !!text(studio) && text(studio) !== "MERCER STUDIO",
+    detail: "The studio name is still the one the coach typed, or is empty." },
   { label: "There is a line of text under the heading",
     pass: after.some((p) => !!text(p)),
     detail: paragraphs.length < 2 ? "The page only has one paragraph." : "No paragraph under the heading has any words in it." },
@@ -202,12 +185,7 @@ export const html1Tags: ModuleTopic = {
   exercises: [
     {
       id: 'html-1-tags-1',
-      task: 'Your page shows your own store name, then a main heading, then a thank-you line under it.',
-      checklist: [
-        'The page has a main heading, closed properly',
-        'The store name has been changed',
-        'There is a line of text under the heading',
-      ],
+      task: 'Your page shows your own name or business name, then a main heading, then a thank-you line under it.',
       appProject: {
         files: filesAt(STEPS, STEPS.length),
         check: CHECK,

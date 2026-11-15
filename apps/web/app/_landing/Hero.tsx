@@ -1,21 +1,34 @@
+import { PreviewWindow } from './EditorWindow';
+import { FeatureRow } from './FeatureRow';
 import { HeroCopy } from './HeroCopy';
 import { HeroStage } from './HeroStage';
-import { PhoneDemo } from './PhoneDemo';
+import { LearningJourney } from './LearningJourney';
+import { LedgerlinePreview } from './LedgerlinePreview';
 import { SendLink } from './SendLink';
 
-/** A laptop gets the scroll-driven stage. A phone has no room for it: copy, then the phone demo. */
+// On a phone the app is drawn this wide, inside its own phone layout, so it stays readable.
+const PHONE_PREVIEW_W = 400;
+
+/**
+ * A laptop gets the scroll-driven stage. A phone has no room for it: the copy, then the real app
+ * to tap through. Both say what the course offers, then go on to the path through it.
+ */
 export function Hero() {
   return (
-    <section>
-      <div className="hidden lg:block">
-        <HeroStage />
-      </div>
-      <div className="mx-auto max-w-6xl px-4 pb-20 pt-10 sm:px-6 lg:hidden">
-        <HeroCopy actions={<SendLink />} />
-        <div className="mt-8">
-          <PhoneDemo />
+    <>
+      <section>
+        <div className="hidden lg:block">
+          <HeroStage />
         </div>
-      </div>
-    </section>
+        <div className="mx-auto max-w-6xl px-4 pb-14 pt-10 sm:px-6 lg:hidden">
+          <HeroCopy actions={<SendLink />} />
+          <div className="mt-10">
+            <PreviewWindow preview={<LedgerlinePreview virtualWidth={PHONE_PREVIEW_W} />} />
+          </div>
+          <FeatureRow className="mt-12" />
+        </div>
+      </section>
+      <LearningJourney />
+    </>
   );
 }

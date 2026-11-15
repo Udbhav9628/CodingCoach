@@ -176,7 +176,7 @@ function SVGCoach({ state, size }: { state: CoachState; size: number }) {
 
 // Reads CoachState from context. Wrapped in a glowing ring that colours per state.
 
-export function CoachAvatar({ size = 56 }: { size?: number }) {
+export function CoachAvatar({ size = 56, label = true }: { size?: number; label?: boolean }) {
   const state = useCoachState();
 
   return (
@@ -189,7 +189,9 @@ export function CoachAvatar({ size = 56 }: { size?: number }) {
       >
         <SVGCoach state={state} size={size} />
       </motion.div>
-      <span className="text-[9px] font-bold text-gray-600 tracking-widest uppercase">Coach</span>
+      {label && (
+        <span className="text-[9px] font-bold text-gray-600 tracking-widest uppercase">Coach</span>
+      )}
     </div>
   );
 }

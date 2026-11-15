@@ -1,10 +1,13 @@
-// Just enough highlighting for the hero's own snippets (HTML, CSS, JSX, JS), in the editor's
-// colours. Not a general tokenizer.
+// Just enough highlighting for the hero's code pane (Ledgerline's HTML, CSS and JS), in the
+// editor's colours. Not a general tokenizer.
 
-export type TokenKind = 'plain' | 'keyword' | 'string' | 'number' | 'punct' | 'property' | 'call';
+type TokenKind =
+  'plain' | 'comment' | 'keyword' | 'string' | 'number' | 'punct' | 'property' | 'call';
 
 const RULES: [TokenKind, RegExp][] = [
+  ['comment', /^\/\/.*/],
   ['string', /^"[^"]*"?/],
+  ['string', /^'[^']*'?/],
   ['call', /^<\/?[A-Za-z][\w]*/],
   ['keyword', /^(?:const|let|function|return|export|default|async|await|new|typeof|import|from)\b/],
   ['number', /^\d+(?:px|fr)?\b/],
@@ -36,6 +39,7 @@ export function tokenize(line: string): { kind: TokenKind; text: string }[] {
 
 export const TOKEN_CLASS: Record<TokenKind, string> = {
   plain: 'text-code-fg',
+  comment: 'text-code-comment',
   keyword: 'text-code-keyword',
   string: 'text-code-string',
   number: 'text-code-number',

@@ -69,3 +69,32 @@ export function CheckIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+export function CodeBracketsIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} {...LINE_ICON}>
+      <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
+    </svg>
+  );
+}
+
+/** A mentor beside a learner: the coach is a person teaching you, not a chat box. */
+export function CoachIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} {...LINE_ICON}>
+      <circle cx="8" cy="6.500" r="3" />
+      <path d="M2.500 20v-1.500a5.500 5.500 0 0 1 11 0V20" />
+      <circle cx="17.500" cy="10.500" r="2.200" />
+      <path d="M14.500 20v-.8a3 3 0 0 1 6 0v.8" />
+      <path d="M11 10.500l3.500 2" />
+    </svg>
+  );
+}
+
+export function PathBarsIcon({ className }: { className?: string }) {
+  return (
+    <svg className={className} {...LINE_ICON}>
+      <path d="M4 20v-5h4v5zM10 20v-9h4v9zM16 20V5h4v15z" />
+    </svg>
+  );
+}

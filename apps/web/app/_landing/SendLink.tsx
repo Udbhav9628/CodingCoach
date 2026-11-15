@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { LESSON_1_PATH } from '@coding-coach/content/order-page';
+import { LESSON_1_PATH } from '@coding-coach/content/invoice-page';
 import { PRIMARY_LINK } from './Nav';
 
 /**

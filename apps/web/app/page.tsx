@@ -1,22 +1,23 @@
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
+import { Caveat, Geist, Geist_Mono } from 'next/font/google';
 import { Hero } from './_landing/Hero';
 import { FOCUS_RING, Nav } from './_landing/Nav';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist-sans' });
 const geistMono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono' });
+const caveat = Caveat({ subsets: ['latin'], variable: '--font-caveat' });
 
 export const metadata: Metadata = {
-  title: 'Coding Coach: learn to code by building one real web app',
+  title: 'Coding Coach: from your first HTML tag to a real app',
   description:
-    'A coach that knows what you have learned and where you get stuck helps you inside your own code, until you have built and deployed a full app.',
+    'Go from your first HTML tag to building a real app, step by step, with a coach who is there when you get stuck.',
 };
 
 export default function HomePage() {
   return (
     <div
       data-site
-      className={`${geist.variable} ${geistMono.variable} min-h-screen bg-site-bg font-site text-site-ink antialiased`}
+      className={`${geist.variable} ${geistMono.variable} ${caveat.variable} min-h-screen overflow-x-clip bg-site-bg font-site text-site-ink antialiased`}
     >
       <a
         href="#main"

@@ -1,22 +1,25 @@
 'use client';
 
-import { useState, useEffect, useRef, Suspense, type ReactNode } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  orderSummary,
+  invoiceSummary,
   type Celebration,
   type TheorySection,
   type TopicTask,
-  ORDER_PAGE_PATH,
+  INVOICE_PAGE_PATH,
   findTopic,
+  HTML_1_TOPIC_ID,
 } from '@coding-coach/content';
+import { CourseIntroStage } from '@coding-coach/coach';
 import { TheoryFlow } from '@coding-coach/theory';
 import {
   AppWorkspace,
   CelebrationMoment,
   clearDraft,
   draftKey,
+  introKey,
   useProjectFiles,
   type ReviewStatus,
 } from '@coding-coach/workspace';
@@ -26,6 +29,23 @@ import { useIsMobile } from '@/app/learn/useIsMobile';
 import { markExerciseCompleted } from '@coding-coach/data';
 import { track } from '@coding-coach/analytics';
 
+const noSubscription = () => () => {};
+
+/** Whether this learner has already been through a lesson's course intro. The server render counts as seen, so the intro never flashes in for learners who have. */
+function useIntroSeen(topicId: string) {
+  return useSyncExternalStore(
+    noSubscription,
+    () => {
+      try {
+        return localStorage.getItem(introKey(topicId)) !== null;
+      } catch {
+        return true;
+      }
+    },
+    () => true,
+  );
+}
+
 function LearnPageContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -34,11 +54,11 @@ function LearnPageContent() {
 
   useEffect(() => {
     if (!findTopic(topicIdParam)) {
-      router.replace(ORDER_PAGE_PATH);
+      router.replace(INVOICE_PAGE_PATH);
     }
   }, [topicIdParam, router]);
 
-  const currentTopic = findTopic(topicIdParam) ?? orderSummary;
+  const currentTopic = findTopic(topicIdParam) ?? invoiceSummary;
   const tasks = currentTopic.exercises ?? [];
   const currentTask: TopicTask | undefined = tasks[0];
   const startsInTheory = (currentTask?.theory?.length ?? 0) > 0;
@@ -57,6 +77,15 @@ function LearnPageContent() {
   const project = useProjectFiles(currentTask);
   const [goalResults, setGoalResults] = useState<CheckResult[] | null>(null);
 
+  // `?intro=1` plays it again.
+  const introSeen = useIntroSeen(currentTopic.id);
+  const [introLeft, setIntroLeft] = useState(false);
+  const showIntro =
+    currentTopic.id === HTML_1_TOPIC_ID &&
+    !isMobile &&
+    !introLeft &&
+    (!introSeen || searchParams.get('intro') === '1');
+
   useEffect(() => {
     project.openTask(currentTask, false);
     topicStartTimeRef.current = Date.now();
@@ -67,10 +96,12 @@ function LearnPageContent() {
 
   const activeTheory: TheorySection | null = currentTask?.theory?.[0] ?? null;
 
-  const stage: { kind: 'theory'; theory: TheorySection } | { kind: 'editor' } =
-    viewMode === 'theory' && activeTheory
-      ? { kind: 'theory', theory: activeTheory }
-      : { kind: 'editor' };
+  const stage: { kind: 'intro' } | { kind: 'theory'; theory: TheorySection } | { kind: 'editor' } =
+    showIntro
+      ? { kind: 'intro' }
+      : viewMode === 'theory' && activeTheory
+        ? { kind: 'theory', theory: activeTheory }
+        : { kind: 'editor' };
 
   const resolvedCelebration: Celebration | null = currentTask?.celebration ?? null;
 
@@ -170,7 +201,18 @@ function LearnPageContent() {
 
   let stageContent: ReactNode = null;
 
-  if (appProject && stage.kind === 'editor' && !isMobile) {
+  const leaveIntro = () => {
+    try {
+      localStorage.setItem(introKey(currentTopic.id), String(Date.now()));
+    } catch {
+      // Private mode: the intro may play again next time, which is better than a crash.
+    }
+    setIntroLeft(true);
+  };
+
+  if (stage.kind === 'intro') {
+    stageContent = <CourseIntroStage onDone={leaveIntro} />;
+  } else if (appProject && stage.kind === 'editor' && !isMobile) {
     const visibleGoals = (appProject.goals ?? []).slice(0, project.reachedGoals);
     const goalStatus = visibleGoals.map(
       (goal) => !!goalResults?.find((result) => result.label === goal.label)?.pass,

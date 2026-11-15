@@ -43,13 +43,13 @@
 }
 
 /* The marketing site: a warm cream page, near-black text and buttons, a purple accent for
-   progress and focus, a yellow marker under the headline, and green only for success. The demo
-   on it is drawn with the app's own dark tokens above, so the site and the app look like one
+   progress and focus, a yellow marker under the headline, and green for the Run button. The editor
+   window on it is drawn with the app's own dark tokens above, so the site and the app look like one
    thing. */
 @theme static {
   --color-site-bg: #faf8f5;
   --color-site-ink: #1c1b1a; /* Text and the main button */
-  --color-site-ink-hover: #33312f;
+  --color-site-ink-hover: #45423e;
   --color-site-body: #3f3f46; /* Paragraph text */
   --color-site-muted: #71717a; /* Labels and secondary text */
   --color-site-line: #e7e2da; /* 1px borders */
@@ -57,22 +57,10 @@
   --color-site-accent: #6d5bd0;
   --color-site-highlight: #fde08a; /* The marker stroke under the headline */
   --color-site-success: #0e7c3a;
-  --color-site-success-soft: #e8f3ec;
-  --color-site-error: #b42318; /* A wrong value in the demo */
-  --color-site-error-soft: #fdeceb;
   --color-site-coach: #818cf8; /* The coach's cursor and voice, as in the app */
 }
 
-/* The laptop the hero's demo sits in. */
-@theme static {
-  --color-mac-body: #dcdce1; /* Aluminium */
-  --color-mac-bezel: #010101; /* Lid and screen surround */
-  --color-mac-well: #050505; /* The keyboard's recess */
-  --color-mac-key: #0a090d;
-  --color-mac-hinge: #272729;
-}
-
-/* The coach's caption replacing the last one in the landing page demo. */
+/* The coach's caption replacing the last one in the landing page walkthrough. */
 @keyframes caption-in {
   from {
     opacity: 0;
@@ -84,30 +72,10 @@
   }
 }
 
-/* The resting coach's status dot in the landing page demo: its only motion until it's called. */
-@keyframes coach-breathe {
-  0%,
-  100% {
-    opacity: 0.35;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-/* The fixed total in the landing page demo: one green flash, then calm. */
-@keyframes success-flash {
-  0% {
-    background-color: rgba(14, 124, 58, 0.35);
-  }
-  100% {
-    background-color: transparent;
-  }
-}
-
 @theme inline {
   --font-site: var(--font-geist-sans), system-ui, sans-serif;
   --font-site-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-site-hand: var(--font-caveat), 'Comic Sans MS', cursive; /* The hero's handwritten note */
 }
 
 body {
@@ -124,6 +92,13 @@ html:has([data-site]),
 body:has([data-site]) {
   background: var(--color-site-bg);
   color-scheme: light;
+  /* No rubber-band past the top or bottom: it drags the sticky nav down and shows a gap above it. */
+  overscroll-behavior-y: none;
+  scrollbar-width: none;
+}
+
+html:has([data-site])::-webkit-scrollbar {
+  display: none;
 }
 
 @keyframes beat-shake {

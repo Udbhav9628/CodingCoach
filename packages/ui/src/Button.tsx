@@ -4,7 +4,8 @@ type Variant = 'primary' | 'primary-glass';
 type Size = 'md' | 'cta';
 
 const VARIANTS: Record<Variant, string> = {
-  primary: 'bg-primary text-white hover:bg-blue-600',
+  // White on the light brand blue was about 2.5:1; this is the call-to-action, so it needs to be readable.
+  primary: 'bg-blue-600 text-white hover:bg-blue-500',
   'primary-glass':
     'bg-primary/10 border border-primary/30 text-primary hover:bg-primary/20 hover:border-primary/50',
 };

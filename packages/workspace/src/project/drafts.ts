@@ -39,3 +39,6 @@ export const goalsKey = (exerciseId: string) => `learn:goals:${exerciseId}`;
 
 /** Set once the learner has seen a task's tour, so it never replays. */
 export const tourKey = (exerciseId: string) => `learn:tour:${exerciseId}`;
+
+/** Set once the learner has seen a lesson's course intro, so it plays only the first time. */
+export const introKey = (topicId: string) => `learn:intro:${topicId}`;

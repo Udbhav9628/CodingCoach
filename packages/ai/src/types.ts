@@ -138,3 +138,22 @@ export interface CoachHelpResponse {
   example?: string;
   lesson?: { id: string; title: string };
 }
+
+/** Ask-me during the course intro. No learner code exists yet, so the request is just the conversation and the screen on show. */
+export const CourseIntroAskRequestSchema = z.object({
+  question: text(500),
+  /** The questions and answers so far in the intro, oldest first. */
+  history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: text(1_000) })).max(8),
+  /** What the tour was saying when they asked, so "this part" needs no explaining. */
+  moment: text(300).optional(),
+  /** The screen of the app the learner is looking at. */
+  view: z.enum(['dashboard', 'invoices', 'editor', 'invoice', 'clients']),
+});
+export type CourseIntroAskRequest = z.infer<typeof CourseIntroAskRequestSchema>;
+
+export interface CourseIntroAskResponse {
+  /** A short spoken-style answer, plain text. */
+  answer: string;
+  /** A screen of the app to show while answering, when it helps. */
+  view?: CourseIntroAskRequest['view'];
+}

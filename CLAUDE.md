@@ -4,12 +4,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 > **Product flow: a project-first roadmap, HTML → CSS → JS, with content built only up to the 1st capstone.** Where the sections further down describe a multi-topic course or a different roadmap, this note wins.
 >
-> - The course is a **roadmap of projects**, and more projects will be added over time. Two are playable today: **HTML Lesson 1, Tags and elements** (`/learn?topicId=html-1-tags`; the HTML track is six lessons, each building a piece of the Nilaya page, and only lesson 1 is authored) and **Project 1, the Nilaya order summary** (`/learn?topicId=order-summary`). Each one is the opening demo, the tour, the build, coach chat, and grading.
+> - The course is a **roadmap of projects**, and more projects will be added over time. Two are playable today: **HTML Lesson 1, Tags and elements** (`/learn?topicId=html-1-tags`; the HTML track is six lessons, each building a piece of the Ledgerline invoice page, and only lesson 1 is authored) and **Project 1, the Ledgerline invoice summary** (`/learn?topicId=invoice-summary`). Each one is the opening demo, the tour, the build, coach chat, and grading.
 > - The roadmap flows **HTML, then CSS, then JS**. The **complete roadmap is built and shown** to the learner: every stage and project slot, including the ones with no content yet.
 > - **Content is built only up to the 1st capstone.** Projects and lessons after it appear on the roadmap as upcoming and are not authored or walkable until they are designed. Do not author content past the 1st capstone without being asked.
 > - Earlier topics survive as **theory lessons** the coach can open. When a lesson ends, the learner is back on the project they came from. Those topics have no exercises of their own.
 > - HTML Lesson 1 is a guided tour with the learner's turns inside it (`await.editText`, `addElement`, `source`), then Submit grades the page they ended with. Tour steps can point at part of a line (`part`), show the finished page in the preview (`preview`), keep a `caption` on screen, and end on a `recap`.
-> - An unknown `topicId` still lands on the order page.
+> - An unknown `topicId` still lands on the invoice page.
+> - **The product is Ledgerline, an invoicing app for a freelancer** (clients, invoices with line items, sales tax, totals, paid and overdue status), chosen because the learners are adults and want something tangible and serious. It is not a toy shop: no emoji art, no pastel tiles, restrained slate and teal, realistic sample data in USD. Before Lesson 1 the learner sees a one-time **course intro** (`CourseIntroStage`, `?intro=1` replays it): the finished Ledgerline app (`ledgerlineApp.ts`, hash views) with the coach narrating and an ask-me box. Some theory lessons (`operators`, `primitive-types`, `on-the-page`) and the landing page demo still use the earlier shop context (₹, carts) and are not yet moved to invoicing.
 > - There is no onboarding or verify flow. The roadmap is the learner's map of where they are and what comes next.
 > - The sections below on **Course Structure**, **Running Application / Story**, **Applied Practice** and the **Learn Page Flow** describe the earlier sequential model. Do not implement product flow from them. Their authoring rules for beats, the real-app exercise, the check script, coach walkthroughs and styling still apply to every project and its theory lessons.
 > - The product rests on **three pillars**, described in [Product Pillars](#product-pillars-planned). Most of their extra behavior is **planned, not built**. The scope there (a real backend) overrides the frontend-only endpoint in [Product Scope & Endpoint](#product-scope--endpoint).
@@ -934,7 +935,7 @@ A **Yarn-workspaces + Turborepo monorepo**. `apps/web` is a Next.js 16 App Route
 ```text
 apps/web/                  routes and wiring only
   app/layout.tsx  providers.tsx  auth.ts  globals.css
-  app/learn/page.tsx       /learn?topicId=order-summary
+  app/learn/page.tsx       /learn?topicId=invoice-summary
   app/api/ai/[feature]/    POST /api/ai/coach-help
   app/ingest/              PostHog proxy
   proxy.ts  instrumentation-client.ts  public/  scripts/tour-voice.mjs
@@ -944,7 +945,7 @@ packages/                  import as @coding-coach/<name>, entry is src/index.ts
   ui/          Button, Icons, CodeBlock, MarkdownRenderer, motion
   sandbox/     pure preview logic: previewRuntime, ast, checks, projectFiles
   analytics/   PostHog: events.ts (every event and its properties), browser track(), /server
-  content/     src/projects/ the Nilaya order page, tour files, route constants
+  content/     src/projects/ the Ledgerline invoice page, course intro and mock app, tour files, route constants
                src/lessons/ theory lessons; src/types/ exercise, beats, tour types
   ai/          index: wire types + browser client. /server: model, prompt, coach-help
   coach-core/  the coach's voice and face: CoachSpeech, CoachAvatar, CoachContext, CoachIntro
@@ -961,7 +962,7 @@ Dependencies run one way, and a package never imports one to its right:
 
 | You're adding                              | Put it here                                                                                                                                                  |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The order page, or a theory lesson         | `packages/content/src/projects` or `/lessons`                                                                                                                |
+| The invoice page, or a theory lesson       | `packages/content/src/projects` or `/lessons`                                                                                                                |
 | A field on an exercise, beat, or tour step | `packages/content/src/types/exercise.ts`                                                                                                                     |
 | A theory beat                              | its type in `content/src/types/beats.ts`, a component in `packages/theory/src/beats`, a case in `TheoryFlow.tsx`                                             |
 | A piece of the editor                      | `packages/workspace/src`                                                                                                                                     |
@@ -1004,7 +1005,7 @@ A package exposes only what its `src/index.ts` exports; import other packages by
 
 ## Curriculum data
 
-`packages/content` is the single source of truth for the order page and the theory lessons. Content decisions live there, not scattered through UI components.
+`packages/content` is the single source of truth for the invoice page and the theory lessons. Content decisions live there, not scattered through UI components.
 
 Key types:
 
@@ -1013,7 +1014,7 @@ Key types:
 - `TheorySection`: holds `beats?: Beat[]`; every authored topic uses it.
 - `ModuleTopic`: a topic's `theory?: TheorySection[]` and `exercises?: TopicTask[]`.
 
-The order page is graded by driving the running app (see [Real-App Exercises](#real-app-exercises)): click the real button, read the real text. `checklist` names those outcomes. The check script is the grade.
+The invoice page is graded by driving the running app (see [Real-App Exercises](#real-app-exercises)): click the real button, read the real text. `checklist` names those outcomes. The check script is the grade.
 
 ---
 
@@ -1059,7 +1060,7 @@ So when an exercise has a real app:
 - **Connect what's about the code; leave illustrations alone.** This is additive. Anchor the beats that work on the file's own lines, and add a beat drawn from the file where it helps (exercise 2's Total line, where the same two amounts are added _before_ any text arrives, which is why that row is right and the message is wrong). But a beat or visual that is an illustration rather than a line of the file stays exactly as it was. Exercise 2's bare `"₹" + 640 + 45` beat is an illustration like this, and it isn't anchored to the file. (An earlier pass removed that exercise's illustration beats _for not being in the file_, and that was wrong: they were never claiming to be.) A beat that names no code shows just the app, with no code panel.
 - **Once the rule has landed, stop re-asking it.** Exercise 2 used to ask "is either side text?" at every step of three separate `reduce` beats, so the learner kept re-proving a rule they already had. It now runs one discovery (`machine`: add vs join), one manipulation (`reduce` on `"₹" + 640 + 45`: predict, tap the first pair, then each `+` collapses on a button press with no question, ending on the step trail), and one transfer (`predict` on Ram's real line: where does it first become text?). The model to leave the learner with is _the result of each step becomes the next value_, not "if either side is text, it joins."
 
-`TheoryFlow` moves between beats with a plain cross-fade: no slide, and no celebration overlay between beats, because the win belongs in the beat's own content. When the current beat authors a `mirror` and the exercise has an `appProject`, it adds the project column beside the beat. The last beat's completion returns the learner to the order page. Every authored `TheorySection` has `beats`; there is no legacy fallback.
+`TheoryFlow` moves between beats with a plain cross-fade: no slide, and no celebration overlay between beats, because the win belongs in the beat's own content. When the current beat authors a `mirror` and the exercise has an `appProject`, it adds the project column beside the beat. The last beat's completion returns the learner to the invoice page. Every authored `TheorySection` has `beats`; there is no legacy fallback.
 
 `predict` and `operate` also accept an optional `panel`: a small receipt-style artifact (`RowPanel`) shown beside the question, so a question about something on screen is asked next to that thing. It's the drawn stand-in for a lesson without a real app. Where there is one, `mirror` shows the real app instead.
 
@@ -1083,11 +1084,11 @@ So when the coach said _"this cart is already shipping, there's a bug in it,"_ t
 
 ## When to use which mode
 
-|         | theory beat                                                                      | `appProject` real app                |
-| ------- | -------------------------------------------------------------------------------- | ------------------------------------ |
-| teaches | something **invisible** — what's in the box, is it locked, how a value travelled | working in a **real codebase**       |
-| where   | a lesson the coach can open                                                      | the Nilaya order page                |
-| example | a memory box, an operator collapsing                                             | the order summary the learner builds |
+|         | theory beat                                                                      | `appProject` real app          |
+| ------- | -------------------------------------------------------------------------------- | ------------------------------ |
+| teaches | something **invisible** — what's in the box, is it locked, how a value travelled | working in a **real codebase** |
+| where   | a lesson the coach can open                                                      | the Ledgerline invoice page    |
+| example | a memory box, an operator collapsing                                             | the invoice the learner builds |
 
 Do not replace a theory beat with the real app when the picture is the teaching. A running DOM cannot show a memory box or a padlock, and those are precisely the things beginners get wrong. Use the real app where the point is the experience of real software.
 
@@ -1139,7 +1140,7 @@ Related: a real DOM shows `21`, plain. It does not tell you the value is a strin
 
 # Coach Walkthroughs
 
-The order page opens with `appProject.tour`: the workspace loads with the app already running, the rest of the screen fades back, and the coach walks the learner through it. `useTour` plays the steps; `TourPointer` draws the pointer. A `demo` beat uses `CoachIntro` the same way, under the finished page, before the learner builds.
+The invoice page opens with `appProject.tour`: the workspace loads with the app already running, the rest of the screen fades back, and the coach walks the learner through it. `useTour` plays the steps; `TourPointer` draws the pointer. A `demo` beat uses `CoachIntro` the same way, under the finished page, before the learner builds.
 
 ## Two jobs, one mechanic
 
@@ -1165,13 +1166,13 @@ Each of these was arrived at by getting it wrong first:
 
 # Learn Page Flow
 
-## The order page is desktop-only
+## The invoice page is desktop-only
 
 The build needs the product on screen beside its code. On a narrow viewport the learner gets `DesktopOnlyNotice`. Do not try to make the editor work on mobile — the whole point is code and product side by side, and there is no room for both.
 
 ---
 
-`/learn?topicId=order-summary` is the only walkable page. Any other `topicId` is replaced with that one. The flow is:
+`/learn?topicId=invoice-summary` is the main walkable project page (Lesson 1 at `/learn?topicId=html-1-tags` is the other). Any unknown `topicId` is replaced with it. The flow is:
 
 ```text
 Opening demo, when the exercise has theory
@@ -1187,8 +1188,8 @@ Submit
 
 Implementation, in `app/learn/page.tsx`:
 
-1. Reads `topicId` and, if it is not `order-summary`, redirects.
-2. The exercise is the first task on `orderSummary`.
+1. Reads `topicId` and, if it is unknown, redirects to `invoice-summary`.
+2. The exercise is the first task on `invoiceSummary`.
 3. Theory, when the exercise has it, renders via `TheoryFlow`. Finishing it returns to the editor.
 4. The editor is `AppWorkspace`: the learner's HTML, CSS, and JS, saved to reload the preview.
 5. **Submit** runs `appProject.check` against a fresh hidden copy of that app. A failure shows the failed checks beside the preview. A pass shows `CelebrationMoment`.
@@ -1253,7 +1254,7 @@ yarn lint       # ESLint for the whole repo
 
 `yarn test` runs vitest in `packages/content` (the HTML exercise's check and hints, in jsdom). Everything else is **verified, not eyeballed**, using throwaway scripts run from the repo root (where `jiti` resolves) and deleted afterwards:
 
-- Load the order page and the theory lessons through `jiti` and check every authored claim against real JavaScript: `predict` answers, `reduce` steps and choice previews, and `machine` lane results.
+- Load the invoice page and the theory lessons through `jiti` and check every authored claim against real JavaScript: `predict` answers, `reduce` steps and choice previews, and `machine` lane results.
 - **Real-app exercises:** run `script.js` against a minimal DOM shim and replay `check`. The untouched starter must fail, every reasonable fix must pass, and a hardcoded answer must fail.
 - **Theory that mirrors an app:** replay each beat's milestones against the real `script.js` and `index.html`. Every selector must exist, every `code` anchor must match exactly one line, and every named value must equal that variable's real value.
 

@@ -53,7 +53,7 @@ export function useHiddenChecks({ checkScript, orders, files, onGoals, coachLabe
       const [facts] = orders.list;
       const cannotTry = [
         {
-          label: 'Nilaya can try your page with other orders',
+          label: 'Ledgerline can try your page with other invoices',
           pass: false,
           detail: orders.missing,
           hint: 'Start by putting each number in its own variable, then use the variables to fill in the page.',

@@ -12,6 +12,7 @@
   "dependencies": {
     "@coding-coach/ai": "*",
     "@coding-coach/analytics": "*",
+    "@coding-coach/coach": "*",
     "@coding-coach/content": "*",
     "@coding-coach/data": "*",
     "@coding-coach/sandbox": "*",

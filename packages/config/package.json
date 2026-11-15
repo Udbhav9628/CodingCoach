@@ -8,6 +8,10 @@
     "./eslint": "./eslint.mjs",
     "./prettier": "./prettier.mjs"
   },
+  "devDependencies": {
+    "eslint-config-next": "16.1.6",
+    "eslint-config-prettier": "^10.1.8"
+  },
   "peerDependencies": {
     "eslint": "^9",
     "eslint-config-next": "*",

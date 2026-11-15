@@ -19,13 +19,17 @@ const failed = (source: string) =>
     .filter(([, pass]) => !pass)
     .map(([label]) => label);
 
-const GOOD = `<p>Chai Corner</p>
-<h1>Order confirmed</h1>
-<p>Thank you for shopping!</p>`;
+const GOOD = `<p>Okafor Design</p>
+<h1>Invoice INV-1042</h1>
+<p>Thank you for your business.</p>`;
 
 describe('Lesson 1 check', () => {
   it('reports exactly the checklist labels', () => {
-    expect(Object.keys(grade(GOOD))).toEqual(task.checklist);
+    expect(Object.keys(grade(GOOD))).toEqual([
+      'The page has a main heading, closed properly',
+      'The studio name has been changed',
+      'There is a line of text under the heading',
+    ]);
   });
 
   it('passes a finished page', () => {
@@ -34,19 +38,19 @@ describe('Lesson 1 check', () => {
 
   it('fails the page the coach typed, untouched', () => {
     expect(failed(project.files[0].content)).toEqual([
-      'The store name has been changed',
+      'The studio name has been changed',
       'There is a line of text under the heading',
     ]);
   });
 
-  it('fails when the store name is still NILAYA', () => {
-    expect(failed(GOOD.replace('Chai Corner', 'NILAYA'))).toEqual([
-      'The store name has been changed',
+  it('fails when the studio name is still MERCER STUDIO', () => {
+    expect(failed(GOOD.replace('Okafor Design', 'MERCER STUDIO'))).toEqual([
+      'The studio name has been changed',
     ]);
   });
 
   it('fails an empty thank-you line', () => {
-    expect(failed(GOOD.replace('Thank you for shopping!', ''))).toEqual([
+    expect(failed(GOOD.replace('Thank you for your business.', ''))).toEqual([
       'There is a line of text under the heading',
     ]);
   });
@@ -57,7 +61,7 @@ describe('Lesson 1 check', () => {
   });
 
   it('fails a page with no heading', () => {
-    expect(failed('<p>Chai Corner</p><p>Thanks</p>')).toContain(
+    expect(failed('<p>Okafor Design</p><p>Thanks</p>')).toContain(
       'The page has a main heading, closed properly',
     );
   });
@@ -96,14 +100,16 @@ describe('Lesson 1 tour', () => {
   it('makes the text after an unclosed heading part of a heading', () => {
     const broken = GOOD.replace('</h1>', '<h1>');
     const doc = new DOMParser().parseFromString(broken, 'text/html');
-    expect(doc.querySelector('h1:last-of-type p')?.textContent).toBe('Thank you for shopping!');
+    expect(doc.querySelector('h1:last-of-type p')?.textContent).toBe(
+      'Thank you for your business.',
+    );
   });
 });
 
 describe('Lesson 1 awaits', () => {
-  it('sees an edited store name', () => {
-    expect(firstText('<p>NILAYA</p>', 'p')).toBe('NILAYA');
-    expect(firstText(GOOD, 'p')).toBe('Chai Corner');
+  it('sees an edited studio name', () => {
+    expect(firstText('<p>MERCER STUDIO</p>', 'p')).toBe('MERCER STUDIO');
+    expect(firstText(GOOD, 'p')).toBe('Okafor Design');
   });
 
   it('counts only paragraphs that have words', () => {

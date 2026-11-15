@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { LESSON_1_PATH } from '@coding-coach/content/order-page';
+import { LESSON_1_PATH } from '@coding-coach/content/invoice-page';
 
 /** A visible ring for keyboard focus only, on every link and button of the site. */
 export const FOCUS_RING =

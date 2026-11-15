@@ -1,4 +1,4 @@
-// Generates the coach's voice for every capstone tour, and for the landing page demo's captions.
+// Generates the coach's voice for every capstone tour, the course intro, and the landing page walkthrough's captions.
 //
 //   node scripts/tour-voice.mjs          only clips whose text changed
 //   node scripts/tour-voice.mjs --all    everything
@@ -30,7 +30,7 @@ const key = env.match(/^LLM_KEY="?([^"\n]+)"?/m)?.[1];
 if (!key) throw new Error('LLM_KEY missing from .env.local');
 
 const jiti = createJiti(import.meta.url);
-const { playableTopics } = await jiti.import('@coding-coach/content');
+const { playableTopics, COURSE_INTRO_STEPS } = await jiti.import('@coding-coach/content');
 
 const clips = [];
 for (const task of playableTopics.flatMap((topic) => topic.exercises ?? [])) {
@@ -49,9 +49,14 @@ for (const task of playableTopics.flatMap((topic) => topic.exercises ?? [])) {
   }
 }
 
-// The landing page demo's captions, played when a visitor turns sound on.
-const { CAPTIONS } = await jiti.import(path.join(root, 'app/_landing/heroScript.ts'));
-for (const [id, voice] of Object.entries(CAPTIONS)) {
+// The course intro that plays before lesson 1.
+for (const step of COURSE_INTRO_STEPS) {
+  clips.push({ id: step.id, voice: step.voice, cues: [] });
+}
+
+// The landing page walkthrough's captions, played when a visitor turns sound on.
+const { HERO_CAPTIONS } = await jiti.import(path.join(root, 'app/_landing/heroTour.ts'));
+for (const [id, voice] of Object.entries(HERO_CAPTIONS)) {
   clips.push({ id: `hero-${id}`, voice, cues: [] });
 }
 

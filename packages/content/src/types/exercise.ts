@@ -33,7 +33,6 @@ export interface Goal {
 export interface TopicTask {
   id: string;
   task: string;
-  checklist: string[];
   appProject?: {
     // May be empty with `editable: 'open'`.
     files: {
