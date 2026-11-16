@@ -15,11 +15,10 @@ const Glyph = ({ children }: { children: ReactNode }) => (
   </svg>
 );
 
-const STAGES: { name: string; body: string; tile: string; glyph: ReactNode }[] = [
+const STAGES: { name: string; body: string; glyph: ReactNode }[] = [
   {
     name: 'HTML',
     body: 'Build your first webpage',
-    tile: 'bg-orange-50 text-orange-600 ring-orange-200',
     glyph: (
       <Glyph>
         <path d="m8 7-5 5 5 5M16 7l5 5-5 5M13.5 5l-3 14" {...STROKE} />
@@ -29,7 +28,6 @@ const STAGES: { name: string; body: string; tile: string; glyph: ReactNode }[] =
   {
     name: 'CSS',
     body: 'Make it look good',
-    tile: 'bg-sky-50 text-sky-600 ring-sky-200',
     glyph: (
       <Glyph>
         <path
@@ -45,9 +43,8 @@ const STAGES: { name: string; body: string; tile: string; glyph: ReactNode }[] =
   {
     name: 'JavaScript',
     body: 'Add logic and interactivity',
-    tile: 'bg-yellow-50 text-yellow-700 ring-yellow-200',
     glyph: (
-      <span className="font-site-mono text-[15px] font-bold" aria-hidden>
+      <span className="font-mono text-body font-bold" aria-hidden>
         JS
       </span>
     ),
@@ -55,7 +52,6 @@ const STAGES: { name: string; body: string; tile: string; glyph: ReactNode }[] =
   {
     name: 'React',
     body: 'Build dynamic web apps',
-    tile: 'bg-cyan-50 text-cyan-600 ring-cyan-200',
     glyph: (
       <Glyph>
         <path d="M4 8h7v8H4zM13 4h7v6h-7zM13 14h7v6h-7z" {...STROKE} />
@@ -65,7 +61,6 @@ const STAGES: { name: string; body: string; tile: string; glyph: ReactNode }[] =
   {
     name: 'Node + MongoDB',
     body: 'Your server and database',
-    tile: 'bg-green-50 text-green-700 ring-green-200',
     glyph: (
       <Glyph>
         <ellipse cx="12" cy="6" rx="7" ry="2.5" {...STROKE} />
@@ -79,7 +74,6 @@ const STAGES: { name: string; body: string; tile: string; glyph: ReactNode }[] =
   {
     name: 'Deploy',
     body: 'Put your app online',
-    tile: 'bg-violet-50 text-violet-600 ring-violet-200',
     glyph: (
       <Glyph>
         <path d="M7 18a4.5 4.5 0 0 1-.6-9A6 6 0 0 1 18 9.5a4 4 0 0 1-.5 8.5z" {...STROKE} />
@@ -91,7 +85,7 @@ const STAGES: { name: string; body: string; tile: string; glyph: ReactNode }[] =
 /** Fills the space between two steps, at the height of the tiles' centre. */
 function Arrow() {
   return (
-    <li aria-hidden className="mt-7 hidden min-w-6 flex-1 items-center text-site-muted/50 lg:flex">
+    <li aria-hidden className="mt-7 hidden min-w-6 flex-1 items-center text-secondary/50 lg:flex">
       <span className="h-px flex-1 bg-current" />
       <svg viewBox="0 0 6 10" className="-ml-px h-2.5 w-1.5" fill="none">
         <path d="M1 1l4 4-4 4" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
@@ -105,14 +99,14 @@ export function LearningJourney() {
   return (
     <section
       aria-labelledby="journey"
-      className="border-t border-site-line bg-site-subtle/60 bg-[linear-gradient(var(--color-site-line)_1px,transparent_1px),linear-gradient(90deg,var(--color-site-line)_1px,transparent_1px)] bg-[size:28px_28px]"
+      className="border-t border-line bg-subtle/60 bg-[linear-gradient(var(--color-line)_1px,transparent_1px),linear-gradient(90deg,var(--color-line)_1px,transparent_1px)] bg-[size:28px_28px]"
     >
       {/* The same edges as the hero, so the page reads as one column of content. */}
-      <div className="mx-auto max-w-[1400px] px-4 py-16 sm:px-6 lg:px-8">
-        <h2 id="journey" className="text-[30px] font-semibold tracking-[-0.02em] text-site-ink">
+      <div className="mx-auto max-w-page px-4 py-16 sm:px-6 lg:px-8">
+        <h2 id="journey" className="text-section font-bold tracking-heading text-ink">
           Your learning journey
         </h2>
-        <p className="mt-1.5 text-[16px] text-site-body">
+        <p className="mt-1.5 text-body text-secondary">
           A focused path from the basics to building and deploying a real app.
         </p>
         {/* On a laptop the steps take their own width and the arrows share what is left, so the
@@ -122,15 +116,13 @@ export function LearningJourney() {
           {STAGES.map((stage, i) => (
             <Fragment key={stage.name}>
               <li className="min-w-0 lg:shrink-0">
-                <span
-                  className={`grid size-14 place-items-center rounded-xl bg-white ring-1 ${stage.tile} shadow-[0_2px_0_rgba(28,27,26,0.06)]`}
-                >
+                <span className="grid size-14 place-items-center rounded-card bg-butter-pale text-ink">
                   {stage.glyph}
                 </span>
-                <p className="mt-3 whitespace-nowrap text-[16px] font-semibold text-site-ink">
+                <p className="mt-3 whitespace-nowrap text-body font-semibold text-ink">
                   {stage.name}
                 </p>
-                <p className="mt-0.5 text-balance text-[14px] leading-snug text-site-muted lg:whitespace-nowrap">
+                <p className="mt-0.5 text-balance text-small leading-snug text-secondary lg:whitespace-nowrap">
                   {stage.body}
                 </p>
               </li>

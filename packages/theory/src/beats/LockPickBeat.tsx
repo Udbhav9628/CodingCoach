@@ -151,7 +151,7 @@ export function LockPickBeat({ beat, onContinue }: Props) {
           transition={{ delay: 0.2, duration: 0.3 }}
           className="mt-8"
         >
-          <Button variant="primary-glass" size="cta" onClick={onContinue}>
+          <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
             Continue
             <NavArrow />
           </Button>

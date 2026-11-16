@@ -61,6 +61,7 @@ export function useRevealAfterTyping(text: string | null | undefined, speed = 40
   return { displayed, done, revealed };
 }
 
+/** Coach text with `code`, **bold** and *italic*. It takes its colour from where it sits, so it reads on the light coach panel and the dark editor alike. */
 export function formatContent(text: string) {
   const parts = text.split(/`([^`]+)`/g);
   return parts.map((part, index) => {
@@ -68,7 +69,7 @@ export function formatContent(text: string) {
       return (
         <code
           key={index}
-          className="px-1.5 py-0.5 rounded-md bg-white/10 text-emerald-300 font-mono text-[0.9em] [overflow-wrap:anywhere] [box-decoration-break:clone]"
+          className="rounded-input bg-current/10 px-1.5 py-0.5 font-mono text-[0.9em] [overflow-wrap:anywhere] [box-decoration-break:clone]"
         >
           {part}
         </code>
@@ -82,7 +83,7 @@ export function formatContent(text: string) {
         <span key={baseKey}>
           {italicParts.map((iPart, iIndex) =>
             iIndex % 2 === 1 ? (
-              <em key={iIndex} className="italic text-white/90">
+              <em key={iIndex} className="italic">
                 {iPart}
               </em>
             ) : (
@@ -97,7 +98,7 @@ export function formatContent(text: string) {
       <span key={index}>
         {boldParts.map((bPart, bIndex) =>
           bIndex % 2 === 1 ? (
-            <strong key={bIndex} className="font-bold text-white">
+            <strong key={bIndex} className="font-bold">
               {bPart}
             </strong>
           ) : (

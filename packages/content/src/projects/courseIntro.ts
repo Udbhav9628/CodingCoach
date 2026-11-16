@@ -31,17 +31,27 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
     ],
   },
   {
-    id: 'intro-invoices',
+    // A new id, not 'intro-invoices': its recorded clip says the coach clicks the filters.
+    id: 'intro-invoices-try',
     chapter: 'See it',
     view: 'dashboard',
-    say: 'All invoices are on the Invoices page. Use the filters to see only late, paid, or all.',
+    point: '[data-filter="overdue"]',
+    say: 'Your turn. Tap Overdue to see only the late invoices.',
     voice:
-      'All your invoices live on the Invoices page. Let me open it. See these buttons on top? I click Overdue... then Paid... and now All again. Look, the table changes every time I click.',
+      'All your invoices live on the Invoices page. Let me open it. See these buttons on top? You try this one. Tap Overdue.',
+    actions: [{ do: 'click', on: '[data-nav="invoices"]' }],
+    await: { tap: '[data-filter="overdue"]' },
+  },
+  {
+    id: 'intro-filters',
+    chapter: 'See it',
+    view: 'invoices',
+    keep: true,
+    say: 'Only the late ones now. The table changes every time you pick a filter.',
+    voice:
+      'There you go, only the late ones. Now Paid... and All again. See? The table changes every time.',
     actions: [
-      { do: 'click', on: '[data-nav="invoices"]' },
-      { do: 'wait', ms: 1400 },
-      { do: 'click', on: '[data-filter="overdue"]' },
-      { do: 'wait', ms: 1500 },
+      { do: 'wait', ms: 600 },
       { do: 'click', on: '[data-filter="paid"]' },
       { do: 'wait', ms: 1500 },
       { do: 'click', on: '[data-filter="all"]' },
@@ -167,6 +177,13 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
     voice:
       "And you can stop me anytime. Pause, go ahead, or take the mouse and try things yourself. If something is not clear, just ask me. No question is silly here. Okay... ready? Let's write your first line of HTML.",
   },
+];
+
+/** What the intro leaves on screen at the end, before lesson 1 starts. */
+export const COURSE_INTRO_RECAP = [
+  '**I show you**, in the real editor.',
+  '**You try it**, with me beside you.',
+  '**You build it yourself.**',
 ];
 
 /** The questions offered as one tap, before the learner has thought of their own. */

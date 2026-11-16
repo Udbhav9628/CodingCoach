@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { TourTarget } from '@coding-coach/content';
-import { CoachAvatar } from '@coding-coach/coach-core';
 import type { Rect, TourView } from './types';
-import { PlayGate, arc, same, lineRangeOf, partRangeOf, resolve } from './PointerParts';
+import { arc, same, lineRangeOf, partRangeOf, resolve } from './PointerParts';
 import { MEASURE_MS } from '../constants';
+import { CoachMark } from '../shell/CoachMark';
 
 interface Props {
   tour: TourView;
@@ -20,6 +20,8 @@ const SPRING = { type: 'spring', stiffness: 170, damping: 24 } as const;
 
 export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
   const [rect, setRect] = useState<Rect | null>(null);
+  // The workspace's height, so a label near the bottom goes above its ring instead.
+  const [rootH, setRootH] = useState(0);
   const { at, typing } = tour;
   const free = tour.kind === 'help' && !at && !typing;
 
@@ -101,6 +103,7 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
       const root = rootRef.current;
       if (!root) return;
       const base = root.getBoundingClientRect();
+      setRootH(root.clientHeight);
       const r = free
         ? null
         : resolve(root, at, typing, editorRef.current, frameRef.current, appRect);
@@ -146,20 +149,23 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
     return () => root.removeEventListener('pointerdown', onDown);
   }, [rootRef, yourTurn, onHardPause, started]);
 
-  if (!tour.started) return <PlayGate tour={tour} />;
+  // Before it starts, the coach's column holds the Play button; nothing covers the workspace.
+  if (!tour.started) return null;
   if (!rect && !free) return null;
 
   // Point at small things' middle; into big regions from their top-left.
   const at0 = rect ?? { x: 0, y: 0, w: 0, h: 0 };
   const big = at0.w > 320 || at0.h > 200;
+  // A ring is for one thing: a line, a tag, an element. A whole region gets just the hand.
+  const ringed = !free && !big && !(at && 'region' in at);
   const px = big ? at0.x + 48 : at0.x + Math.min(at0.w / 2, 60);
   const py = big ? at0.y + 48 : at0.y + at0.h / 2;
 
   return (
     <div className="absolute inset-0 z-50 pointer-events-none overflow-hidden">
-      {!free && (
+      {ringed && (
         <motion.div
-          className="absolute left-0 top-0 rounded-lg border-2 border-primary/80 shadow-[0_0_0_4px_rgba(99,102,241,0.15)]"
+          className="absolute left-0 top-0 rounded-input border-2 border-coach"
           animate={{ x: at0.x - 4, y: at0.y - 4, width: at0.w + 8, height: at0.h + 8 }}
           transition={SPRING}
         />
@@ -175,10 +181,21 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.4 }}
           >
+            {/* An ink line under the gold one, so the arc reads on the dark editor and the white page. */}
             <motion.path
               d={arc(trail.from, trail.to)}
               fill="none"
-              stroke="rgb(129,140,248)"
+              stroke="#202020"
+              strokeWidth={5}
+              strokeLinecap="round"
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 0.6, ease: 'easeOut' }}
+            />
+            <motion.path
+              d={arc(trail.from, trail.to)}
+              fill="none"
+              stroke="#d6ad45"
               strokeWidth={2.5}
               strokeDasharray="6 5"
               strokeLinecap="round"
@@ -186,7 +203,42 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
               animate={{ pathLength: 1 }}
               transition={{ duration: 0.6, ease: 'easeOut' }}
             />
+            {/* Where the line leaves the code. */}
+            <circle
+              cx={trail.from.x + trail.from.w}
+              cy={trail.from.y + trail.from.h / 2}
+              r={4.5}
+              fill="#d6ad45"
+              stroke="#202020"
+              strokeWidth={1.5}
+            />
           </motion.svg>
+        )}
+      </AnimatePresence>
+
+      {/* What the coach is pointing at, named on the thing itself: inside the bottom of a big area's ring, and
+          below a small one (above it when the ring sits low in the workspace). */}
+      <AnimatePresence>
+        {!free && tour.caption && (
+          <motion.span
+            key={tour.caption}
+            className={`absolute left-0 top-0 max-w-[300px] rounded-card border border-ink/10 bg-coach-pale px-3 py-1.5 text-small font-medium text-ink shadow-dropdown ${tour.caption.startsWith('<') ? 'font-mono' : ''}`}
+            initial={{ opacity: 0 }}
+            animate={{
+              opacity: 1,
+              x: big ? at0.x + 16 : at0.x,
+              // Bottom of a big area, clear of the coach's hand at its top-left.
+              y: big
+                ? at0.y + at0.h - 56
+                : at0.y + at0.h + 14 > rootH - 48
+                  ? at0.y - 40
+                  : at0.y + at0.h + 14,
+            }}
+            exit={{ opacity: 0 }}
+            transition={SPRING}
+          >
+            {tour.caption}
+          </motion.span>
         )}
       </AnimatePresence>
 
@@ -198,7 +250,7 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
           transition={SPRING}
         >
           <motion.span
-            className="absolute -left-4 -top-4 w-8 h-8 rounded-full bg-primary/30"
+            className="absolute -left-4 -top-4 size-8 rounded-full bg-coach/40"
             animate={{ scale: [1, 1.6, 1], opacity: [0.8, 0.15, 0.8] }}
             transition={{ duration: 1.6, repeat: Infinity }}
           />
@@ -211,15 +263,15 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
           >
             <path
               d="M3 2l7 19 2.6-7.4L20 11z"
-              fill="rgb(129,140,248)"
-              stroke="white"
+              fill="#202020"
+              stroke="#d6ad45"
               strokeWidth="1.6"
               strokeLinejoin="round"
             />
           </svg>
-          <div className="absolute left-5 top-4 scale-[0.55] origin-top-left">
-            <CoachAvatar size={40} />
-          </div>
+          <span className="absolute left-5 top-5">
+            <CoachMark size="sm" />
+          </span>
         </motion.div>
       )}
     </div>

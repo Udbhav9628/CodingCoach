@@ -1,0 +1,16 @@
+import { FOCUS_RING } from '@coding-coach/ui';
+
+/** What the viewer can choose, as multiples of normal speed. */
+export const SPEEDS = [1, 1.25, 1.5, 2];
+
+// The strip is dark, so what lives in it (inputs, options, menus) is styled for the editor's surfaces.
+
+/** A text field in the strip. */
+export const STRIP_INPUT =
+  'h-9 min-w-0 flex-1 rounded-input border border-code-line bg-code-bg px-3 text-small text-code-text outline-none placeholder:text-code-text-muted focus:border-code-text-muted disabled:opacity-50';
+
+/** A quiet text action in the strip ("Back to the tour", "I don't get the question"). */
+export const STRIP_LINK = `rounded-input px-2 py-1 text-small text-code-text-muted transition-colors hover:bg-code-bg hover:text-code-text ${FOCUS_RING}`;
+
+/** A ready-made reply or question, one tap away. Outlined, not a bubble. */
+export const STRIP_OPTION = `rounded-full border border-code-line px-3 py-1 text-small text-code-text transition-colors hover:bg-code-bg ${FOCUS_RING}`;

@@ -232,7 +232,7 @@ export function OperateBeat({ beat, onContinue, onMilestone }: Props) {
           transition={{ delay: 0.3, duration: 0.3 }}
           className="mt-7 w-full"
         >
-          <Button variant="primary-glass" size="cta" onClick={onContinue}>
+          <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
             Continue <NavArrow />
           </Button>
         </motion.div>

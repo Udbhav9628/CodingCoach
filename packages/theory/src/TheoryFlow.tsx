@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import { CoachStateContext, type CoachState } from '@coding-coach/coach-core';
 import type { TheorySection, TopicTask } from '@coding-coach/content';
-import { ArrowLeftIcon } from '@coding-coach/ui';
+import { ChevronLeftIcon } from '@coding-coach/ui';
 import { BeatProgress } from './parts/BeatProgress';
 import { QueueBeat } from './beats/QueueBeat';
 import { EvalBeat } from './beats/EvalBeat';
@@ -166,7 +166,7 @@ export function TheoryFlow({
                 onClick={back}
                 className="p-1.5 rounded-md hover:bg-white/10 text-text-low hover:text-text-high transition-colors shrink-0"
               >
-                <ArrowLeftIcon className="w-4 h-4" />
+                <ChevronLeftIcon className="w-4 h-4" />
               </button>
             )}
             <span className="text-[13px] font-semibold text-white truncate flex-1">

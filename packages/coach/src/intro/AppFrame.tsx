@@ -22,6 +22,8 @@ interface IntroRun {
   startView: IntroView;
   actions: IntroAction[];
   speed: number;
+  /** Carry on from the screen as it is, rather than resetting to the sample data first. */
+  keep?: boolean;
 }
 
 interface Props {
@@ -33,15 +35,16 @@ interface Props {
   onActionsDone: (key: string) => void;
   /** The viewer pressed the mouse inside the app. */
   onTouch: () => void;
-  /** The viewer moved the mouse over the app. */
-  onActivity: () => void;
+  /** On the viewer's turn, the element the coach is waiting for them to press. */
+  awaiting?: string;
+  onTapped?: () => void;
 }
 
 /** The finished app in a frame. The coach drives it like an instructor sharing their screen; the viewer can take the mouse at any time. */
-export function AppFrame({ view, point, run, onActionsDone, onTouch, onActivity }: Props) {
+export function AppFrame({ view, point, run, onActionsDone, onTouch, awaiting, onTapped }: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
-  const latest = useRef({ view, point, run, onActionsDone, onTouch, onActivity });
+  const latest = useRef({ view, point, run, onActionsDone, onTouch, awaiting, onTapped });
   const hydrated = useHydrated();
   const [doc, setDoc] = useState<string | null>(null);
   if (hydrated && doc === null) setDoc(buildSrcDoc(LEDGERLINE_APP_FILES));
@@ -55,7 +58,7 @@ export function AppFrame({ view, point, run, onActionsDone, onTouch, onActivity 
     const { run: current } = latest.current;
     if (!ready.current) return;
     if (!current) return post({ __intro: 'stop' });
-    post({ __intro: 'reset', view: current.startView });
+    if (!current.keep) post({ __intro: 'reset', view: current.startView });
     post({
       __intro: 'run',
       key: current.key,
@@ -76,7 +79,7 @@ export function AppFrame({ view, point, run, onActionsDone, onTouch, onActivity 
   );
 
   useEffect(() => {
-    latest.current = { view, point, run, onActionsDone, onTouch, onActivity };
+    latest.current = { view, point, run, onActionsDone, onTouch, awaiting, onTapped };
   });
 
   // The frame only listens once its document has loaded; until then `ready` holds the messages back.
@@ -88,6 +91,15 @@ export function AppFrame({ view, point, run, onActionsDone, onTouch, onActivity 
   useEffect(() => {
     if (ready.current) post({ __intro: 'view', view });
   }, [view, post]);
+
+  const sendAwait = useCallback(
+    () => post({ __intro: 'await', selector: latest.current.awaiting ?? null }),
+    [post],
+  );
+
+  useEffect(() => {
+    if (ready.current) sendAwait();
+  }, [awaiting, sendAwait]);
 
   useEffect(() => {
     sendPoint();
@@ -104,14 +116,15 @@ export function AppFrame({ view, point, run, onActionsDone, onTouch, onActivity 
         ready.current = true;
         sendRun();
         sendPoint();
+        sendAwait();
       }
       if (data?.__intro === 'done') latest.current.onActionsDone(data.key);
       if (data?.__intro === 'touch') latest.current.onTouch();
-      if (data?.__intro === 'move') latest.current.onActivity();
+      if (data?.__intro === 'tapped') latest.current.onTapped?.();
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [sendRun, sendPoint]);
+  }, [sendRun, sendPoint, sendAwait]);
 
   return (
     <iframe
@@ -119,7 +132,7 @@ export function AppFrame({ view, point, run, onActionsDone, onTouch, onActivity 
       title="Ledgerline, the finished app"
       srcDoc={doc ?? undefined}
       sandbox="allow-scripts"
-      className="h-full w-full border-0 bg-white"
+      className="h-full w-full border-0 bg-paper"
     />
   );
 }

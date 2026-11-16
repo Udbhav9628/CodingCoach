@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { ArrowLeftIcon } from '@coding-coach/ui';
+import { FOCUS_RING, LockIcon } from '@coding-coach/ui';
 import { FileIcon } from './FileIcon';
 import type { PreviewFile } from '@coding-coach/sandbox';
 
@@ -30,18 +30,20 @@ export function NewFileInput({
         onBlur={() => {
           if (!value.trim()) onCancel();
         }}
-        className={`w-full px-2 py-1.5 rounded-md bg-white/[0.07] text-[13px] font-mono text-text-high outline-none border ${
-          error ? 'border-rose-400/60' : 'border-border'
+        className={`w-full rounded-input border bg-code-hover px-2 py-1.5 font-mono text-small text-code-text outline-none placeholder:text-code-text-muted ${
+          error ? 'border-danger' : 'border-code-line'
         }`}
       />
       {error && (
-        <span className="absolute top-full left-0 mt-1 z-10 whitespace-nowrap rounded-md border border-rose-400/30 bg-surface-raised px-2 py-1 text-[11.5px] text-rose-200/90">
+        <span className="absolute left-0 top-full z-10 mt-1 whitespace-nowrap rounded-input border border-danger/40 bg-code-bg px-2 py-1 text-caption text-code-text">
           {error}
         </span>
       )}
     </span>
   );
 }
+
+export const PANE_LABEL = 'text-micro font-semibold uppercase tracking-widest text-code-text-muted';
 
 export function FileExplorer({
   files,
@@ -69,36 +71,25 @@ export function FileExplorer({
   return (
     <aside
       data-tour="explorer"
-      className={`w-52 shrink-0 border-r border-border bg-surface/40 flex flex-col ${className}`}
+      className={`flex w-44 shrink-0 flex-col border-r border-code-line ${className}`}
     >
-      <div className="h-11 px-3 flex items-center justify-between border-b border-border shrink-0">
-        <span className="text-[11px] font-bold uppercase tracking-widest text-text-low">
-          Explorer
-        </span>
+      <div className="flex h-10 shrink-0 items-center justify-between border-b border-code-line px-3">
+        <span className={PANE_LABEL}>Files</span>
         {canAdd && (
           <button
+            type="button"
             onClick={onNewFile}
             title="New file"
             aria-label="New file"
-            className="p-1 rounded text-text-low hover:text-text-high hover:bg-white/[0.06] transition-colors"
+            className={`grid size-6 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`}
           >
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
-              <path d="M14 3v5h5M12 11v6M9 14h6" />
-            </svg>
+            <span aria-hidden className="text-body leading-none">
+              +
+            </span>
           </button>
         )}
       </div>
-      <div className="flex-1 overflow-y-auto py-1.5">
+      <div className="scroll-quiet flex-1 overflow-y-auto py-2">
         {files.map((f) => {
           const active = f.name === activeName;
           return (
@@ -106,35 +97,38 @@ export function FileExplorer({
               key={f.name}
               data-tour-file={f.name}
               onClick={() => onSelect(f.name)}
-              className={`group mx-1.5 px-2 py-1 rounded flex items-center gap-2 cursor-pointer text-[13px] font-mono ${
+              className={`group mx-2 flex cursor-pointer items-center gap-2 rounded-input px-2 py-1.5 font-mono text-caption ${
                 active
-                  ? 'bg-white/[0.08] text-text-high'
-                  : 'text-text-low hover:text-text-high hover:bg-white/[0.04]'
+                  ? 'bg-code-hover text-code-text'
+                  : 'text-code-text-muted hover:bg-code-hover hover:text-code-text'
               }`}
             >
               <FileIcon language={f.language} />
-              <span className="truncate flex-1">{f.name}</span>
+              <span className="flex-1 truncate">{f.name}</span>
               {unsaved.has(f.name) && (
                 <span
-                  className="w-2 h-2 rounded-full bg-amber-400 shrink-0"
-                  title="Not saved yet"
-                  aria-label="Not saved yet"
+                  className="size-2 shrink-0 rounded-full bg-code-text"
+                  title="Not run yet"
+                  aria-label="Not run yet"
                 />
               )}
               {f.readOnly && (
-                <span className="text-[10px] opacity-50" title="Read-only">
-                  🔒
-                </span>
+                <LockIcon
+                  className="size-3 shrink-0 text-code-text-muted"
+                  aria-label="Read-only"
+                  role="img"
+                />
               )}
               {canDelete && !f.readOnly && (
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onDelete(f.name);
                   }}
                   aria-label={`Delete ${f.name}`}
                   title={`Delete ${f.name}`}
-                  className="px-1 rounded text-[13px] leading-none text-text-low hover:text-rose-300 opacity-0 group-hover:opacity-70"
+                  className="rounded-input px-1 text-small leading-none text-code-text-muted opacity-0 hover:text-danger group-hover:opacity-100"
                 >
                   ×
                 </button>
@@ -142,93 +136,58 @@ export function FileExplorer({
             </div>
           );
         })}
-        {newFile && <div className="mx-1.5 mt-1">{newFile}</div>}
+        {newFile && <div className="mx-2 mt-1">{newFile}</div>}
         {files.length === 0 && !newFile && (
-          <p className="px-3 py-2 text-[12px] text-text-low/60">No files yet.</p>
+          <p className="px-3 py-2 text-caption text-code-text-muted">No files yet.</p>
         )}
       </div>
     </aside>
   );
 }
 
+/** The bar over the code: the open file's tab. Saving is what updates the page, so while the file
+ *  has changes the tab says how, and the hint itself saves too. */
 export function IdeToolbar({
   current,
   unsaved,
+  saveShortcut,
   onSave,
   className,
-  onBack,
-  onReplayTour,
-  onOpenTask,
-  goalProgress,
 }: {
   current?: PreviewFile;
   unsaved: boolean;
-  /** Present only while something is unsaved. */
-  onSave?: () => void;
+  saveShortcut: string;
+  onSave: () => void;
   className: string;
-  onBack?: () => void;
-  onReplayTour?: () => void;
-  onOpenTask?: () => void;
-  goalProgress?: { done: number; total: number };
 }) {
   return (
     <div
-      className={`flex items-center gap-1 px-3 h-11 border-b border-border bg-surface/40 shrink-0 ${className}`}
+      className={`flex h-10 shrink-0 items-stretch gap-1 border-b border-code-line pl-2 pr-2 ${className}`}
     >
-      {onBack && (
-        <button
-          onClick={onBack}
-          className="mr-1 p-1.5 rounded-md text-text-low hover:text-text-high hover:bg-white/5 transition-colors"
-          aria-label="Back"
-        >
-          <ArrowLeftIcon />
-        </button>
-      )}
       {current && (
-        <span className="px-3 py-1.5 rounded-md bg-white/[0.07] text-[13px] font-mono text-text-high flex items-center gap-1.5">
+        <span className="flex items-center gap-1.5 border-b-2 border-progress px-3 font-mono text-caption text-code-text">
           <FileIcon language={current.language} />
           {current.name}
           {unsaved && (
             <span
-              className="w-2 h-2 rounded-full bg-amber-400 shrink-0"
+              className="size-2 shrink-0 rounded-full bg-code-text"
               title="Not saved yet"
               aria-label="Not saved yet"
             />
           )}
         </span>
       )}
-      {onSave && (
-        <button
-          onClick={onSave}
-          className="ml-2 px-3 py-1.5 rounded-md bg-amber-400/15 border border-amber-400/40 text-amber-200 text-[12.5px] font-semibold hover:bg-amber-400/25 transition-colors"
-        >
-          Save
-        </button>
-      )}
-      {onReplayTour && (
-        <button
-          onClick={onReplayTour}
-          title="Watch the intro again"
-          className="ml-auto px-3 py-1.5 rounded-md border border-border text-[12.5px] text-text-low hover:text-text-high hover:bg-white/[0.05] transition-colors"
-        >
-          ▶ Watch intro
-        </button>
-      )}
-      {onOpenTask && (
-        <button
-          data-tour="task"
-          onClick={onOpenTask}
-          className={`${onReplayTour ? 'ml-2' : 'ml-auto'} px-3 py-1.5 rounded-md border border-border text-[12.5px] text-text-low hover:text-text-high hover:bg-white/[0.05] transition-colors`}
-        >
-          Task
-          {goalProgress && (
-            <span
-              className={`ml-1.5 font-mono text-[11px] ${goalProgress.done === goalProgress.total ? 'text-emerald-400' : 'text-text-low/70'}`}
-            >
-              {goalProgress.done}/{goalProgress.total}
-            </span>
-          )}
-        </button>
+      <span className="flex-1" />
+      {unsaved && (
+        <span className="flex items-center">
+          <button
+            type="button"
+            onClick={onSave}
+            className={`rounded-input px-2 py-1 text-caption text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`}
+          >
+            <kbd className="font-sans text-code-text">{saveShortcut}</kbd> to save and see it
+          </button>
+        </span>
       )}
     </div>
   );

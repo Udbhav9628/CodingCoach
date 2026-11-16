@@ -1,8 +1,8 @@
 import { HERO_TOUR } from './heroTour';
-import { FOCUS_RING } from './Nav';
+import { FOCUS_RING } from '@coding-coach/ui';
 import type { HeroTour } from './useHeroTour';
 
-const ICON_BUTTON = `grid size-7 place-items-center rounded-md transition-colors ${FOCUS_RING}`;
+const ICON_BUTTON = `grid size-7 place-items-center rounded-input transition-colors ${FOCUS_RING}`;
 
 /** The coach's voice, off by default: browsers block autoplay sound, and a visitor in a quiet room won't want it. */
 function SoundButton({ on, onClick }: { on: boolean; onClick: () => void }) {
@@ -12,7 +12,7 @@ function SoundButton({ on, onClick }: { on: boolean; onClick: () => void }) {
       onClick={onClick}
       aria-label={on ? "Turn off the coach's voice" : "Turn on the coach's voice"}
       title={on ? 'Sound on' : 'Sound off'}
-      className={`${ICON_BUTTON} text-site-muted hover:bg-site-line/60 hover:text-site-ink`}
+      className={`${ICON_BUTTON} text-secondary hover:bg-line/60 hover:text-ink`}
     >
       <svg viewBox="0 0 16 16" className="size-4" aria-hidden>
         <path d="M2.5 6h2.5L8.5 3v10L5 10H2.5z" fill="currentColor" />
@@ -45,7 +45,7 @@ export function TourControls({ tour }: { tour: HeroTour }) {
         type="button"
         onClick={tour.togglePlaying}
         aria-label={tour.playing ? 'Pause the walkthrough' : 'Play the walkthrough'}
-        className={`${ICON_BUTTON} text-site-ink hover:bg-site-subtle`}
+        className={`${ICON_BUTTON} text-ink hover:bg-subtle`}
       >
         <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
           {tour.playing ? (
@@ -62,16 +62,16 @@ export function TourControls({ tour }: { tour: HeroTour }) {
               type="button"
               onClick={() => tour.jump(i)}
               aria-current={i === tour.index ? 'step' : undefined}
-              className={`group w-full rounded-md py-1 text-left ${FOCUS_RING}`}
+              className={`group w-full rounded-input py-1 text-left ${FOCUS_RING}`}
             >
               <span
                 className={`block h-1 rounded-full transition-colors duration-300 ${
-                  i <= tour.index ? 'bg-site-accent' : 'bg-site-line group-hover:bg-site-muted/40'
+                  i <= tour.index ? 'bg-progress' : 'bg-line group-hover:bg-secondary/40'
                 }`}
               />
               <span
-                className={`mt-1.5 block text-[12px] transition-colors ${
-                  i === tour.index ? 'text-site-ink' : 'text-site-muted group-hover:text-site-ink'
+                className={`mt-1.5 block text-caption transition-colors ${
+                  i === tour.index ? 'text-ink' : 'text-secondary group-hover:text-ink'
                 }`}
               >
                 {step.label}

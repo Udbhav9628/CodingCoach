@@ -4,7 +4,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import Editor, { Monaco } from '@monaco-editor/react';
 import { defineEditorTheme } from './editor/editorTheme';
 import { motion } from 'framer-motion';
-import { Button } from '@coding-coach/ui';
+import {
+  Button,
+  ExpandIcon,
+  ExternalLinkIcon,
+  FOCUS_RING,
+  ReloadIcon,
+  ShrinkIcon,
+} from '@coding-coach/ui';
 import { ReviewStatus } from './types';
 import {
   repairFile,
@@ -15,8 +22,17 @@ import {
 } from '@coding-coach/sandbox';
 import { ReviewFeedbackPanel } from './ReviewFeedbackPanel';
 import { buildSrcDoc, type PreviewFile } from '@coding-coach/sandbox';
-import { BrowserChrome } from './preview/BrowserChrome';
-import { CoachCard, TourPointer, type TourView } from '@coding-coach/coach';
+import {
+  CoachDock,
+  CoachHeaderButton,
+  LessonHeader,
+  STRIP_LINK,
+  TourEnd,
+  TourPointer,
+  type DockMoment,
+  type Showcase,
+  type TourView,
+} from '@coding-coach/coach';
 import { type FileMap } from './editor/codeMap';
 import { explainNullError, idProblems, pageIds } from './editor/idAssist';
 import { autoCloseTags } from './editor/autoCloseTags';
@@ -25,7 +41,7 @@ import { makeFile } from '@coding-coach/sandbox';
 import { useHiddenChecks } from './project/useHiddenChecks';
 import { ConsolePanel, type ConsoleLine } from './preview/ConsolePanel';
 import { useErrorStreak } from './preview/useErrorStreak';
-import { FileExplorer, IdeToolbar, NewFileInput } from './editor/FileNav';
+import { FileExplorer, IdeToolbar, NewFileInput, PANE_LABEL } from './editor/FileNav';
 import type { CheckResult, OrderSpec } from '@coding-coach/sandbox';
 import { saveDraft } from './project/drafts';
 import { useCoachHelp } from '@coding-coach/coach';
@@ -43,6 +59,8 @@ import {
 } from './constants';
 
 interface Props {
+  /** Where the learner is, broadest first, for the header. */
+  crumbs: string[];
   files: PreviewFile[];
   onFilesChange: (files: PreviewFile[]) => void;
   /** What a hint's fix goes back to. Empty for a project the learner authored. */
@@ -79,9 +97,14 @@ interface Props {
   goalRequest?: { goal: number; run: number } | null;
   onGoalRequestDone?: () => void;
   orders?: OrderSpec;
+  /** The coach showing the finished app before the lesson: it takes the preview across the workspace. */
+  showcase?: Showcase;
+  /** Bring the finished app back, offered from the coach's menus. */
+  onShowApp?: () => void;
 }
 
 export function AppWorkspace({
+  crumbs,
   files,
   onFilesChange,
   originalFiles,
@@ -113,8 +136,10 @@ export function AppWorkspace({
   coachLabels,
   goalRequest = null,
   onGoalRequestDone,
+  showcase,
+  onShowApp,
 }: Props) {
-  const rootRef = useRef<HTMLElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const [goalRun, setGoalRun] = useState<{
     goal: number;
     run: number;
@@ -141,7 +166,7 @@ export function AppWorkspace({
     },
     autoClose: !!goalRequest && goalRun?.run === goalRequest.run,
   });
-  const goalOn = !!goal.view && !tour;
+  const goalOn = !!goal.view && !tour && !showcase;
   const tourLock = (tour && !tour.editable) || goalOn ? 'pointer-events-none' : '';
   // Task on a page that lost its starter would point at parts that are gone, so it says that first.
   const [taskAsked, setTaskAsked] = useState(false);
@@ -237,20 +262,18 @@ export function AppWorkspace({
     error: appError,
     console: logs.map((l) => l.text),
     goals: goalsRef,
-    disabled: !!tour || goalOn,
-    nudge: struggling,
+    disabled: !!tour || goalOn || !!showcase,
   });
-  const pointer = tour ?? (goalOn ? goal.view : undefined) ?? help.view;
+  // The walkthrough in charge of the header and the strip: the finished app first, then the lesson's own.
+  const lead = showcase?.tour ?? tour;
+  const pointer = lead ?? (goalOn ? goal.view : undefined) ?? help.view;
   const touring = !!pointer?.started;
-  // Everything but what the coach is on fades slightly. The browser less so:
-  // it is where the reaction to the code shows up, and not at all on the learner's turn.
+  // Everything but what the coach is on fades a little. Never the page: it is where the reaction to the
+  // code shows up, and greying it out made the white preview look broken.
   const dim = (r: 'explorer' | 'editor' | 'browser' | 'console' | 'task' | 'submit') =>
-    !touring ||
-    pointer!.focus === 'none' ||
-    pointer!.focus === r ||
-    (r === 'browser' && pointer!.yourTurn)
-      ? 'transition-[opacity,filter] duration-300'
-      : `transition-[opacity,filter] duration-300 ${r === 'browser' ? 'opacity-75' : 'opacity-50 saturate-[.6]'}`;
+    !touring || pointer!.focus === 'none' || pointer!.focus === r || r === 'browser'
+      ? 'transition-opacity duration-300'
+      : 'transition-opacity duration-300 opacity-60';
 
   const tourFile = pointer?.openFile ?? help.lineAnswer?.file;
   const [openedFor, setOpenedFor] = useState<string | undefined>(undefined);
@@ -646,7 +669,7 @@ export function AppWorkspace({
   // While the coach builds the page, a half-typed page isn't a fault.
   const stopped = !tour && !empty && (!!appError || blank);
   const status = empty ? 'empty' : stopped ? 'stopped' : 'live';
-  const statusDot = empty ? 'bg-text-low/40' : stopped ? 'bg-rose-400' : 'bg-emerald-400';
+  const statusDot = empty ? 'bg-code-text-muted' : stopped ? 'bg-danger' : 'bg-success';
   // A stop is told in the Console, where a developer looks, with the shortcut that takes the
   // last change back. No banner and no button: undo is what they will use in any editor.
   const stoppedLines: ConsoleLine[] = [];
@@ -733,8 +756,173 @@ export function AppWorkspace({
     />
   );
 
+  // The coach lives in one strip inside the workspace, only while it is doing something: about to
+  // start, walking through, answering, or being asked. Put away, it is gone, and the header's coach
+  // button brings it back. What needs more room than the strip opens in a card on top of it.
+  const [dismissed, setDismissed] = useState(false);
+  if (dismissed && !pointer) setDismissed(false);
+  const [captions, setCaptions] = useState(true);
+  const [consoleOpen, setConsoleOpen] = useState(false);
+  // The page on its own, across the whole workspace. Never while the coach walks through: it may
+  // point at the code at any step.
+  const [previewWide, setPreviewWide] = useState(false);
+  const wide = !!showcase || (previewWide && !touring);
+  useEffect(() => {
+    if (!wide) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPreviewWide(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [wide]);
+
+  const toggleHelp = help.toggle;
+  const resume = () => {
+    setDismissed(false);
+    if (pointer?.started && pointer.paused) pointer.onPause();
+  };
+  // While the finished app is on, the coach's button and ⌘K ask about the app and the course instead.
+  const ask = showcase ? showcase.onAsk : toggleHelp;
+  const keyAction = useRef({ ask, resume, dismissed, touring, showcase: !!showcase });
+  useEffect(() => {
+    keyAction.current = { ask, resume, dismissed, touring, showcase: !!showcase };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'k') return;
+      e.preventDefault();
+      const now = keyAction.current;
+      if (now.dismissed) now.resume();
+      else if (now.showcase || !now.touring) now.ask();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
+  const shortcut = mac ? '⌘K' : 'Ctrl K';
+  const saveShortcut = mac ? '⌘S' : 'Ctrl S';
+
+  const moment: DockMoment | null = dismissed
+    ? null
+    : showcase?.asking
+      ? { kind: 'ask', thinking: showcase.thinking }
+      : pointer && !pointer.started
+        ? { kind: 'start', tour: pointer }
+        : touring
+          ? { kind: 'tour', tour: pointer! }
+          : help.open
+            ? { kind: 'ask', thinking: help.thinking }
+            : null;
+  const dismiss = () => {
+    if (!moment) return;
+    if (moment.kind === 'ask') ask();
+    else if (moment.tour.kind === 'help') moment.tour.onSkip();
+    else {
+      if (moment.tour.started) moment.tour.onHardPause();
+      setDismissed(true);
+    }
+  };
+  // What the moment needs under the coach's line, inside the strip: asking, an answer's replies, the recap.
+  const panel = showcase?.asking ? (
+    showcase.panel
+  ) : help.open ? (
+    <>
+      {help.thread}
+      {(onReplayTour || onShowApp) && (
+        <div className="flex flex-wrap gap-2 border-t border-code-line pt-2">
+          {onReplayTour && (
+            <button type="button" onClick={onReplayTour} className={STRIP_LINK}>
+              Watch the walkthrough again
+            </button>
+          )}
+          {onShowApp && (
+            <button type="button" onClick={onShowApp} className={STRIP_LINK}>
+              Show me the finished app
+            </button>
+          )}
+        </div>
+      )}
+    </>
+  ) : touring && pointer!.isLast ? (
+    <TourEnd tour={pointer!} />
+  ) : undefined;
+
+  // The walkthrough counts steps; the build counts goals.
+  const progressValue = showcase
+    ? {
+        value: (showcase.tour.index + 1) / showcase.tour.total,
+        label: `Intro · ${showcase.tour.index + 1} of ${showcase.tour.total}`,
+      }
+    : tour
+      ? { value: (tour.index + 1) / tour.total, label: `${tour.index + 1} of ${tour.total} steps` }
+      : goalProgress && goalProgress.total
+        ? {
+            value: goalProgress.done / goalProgress.total,
+            label: `${goalProgress.done}/${goalProgress.total}`,
+          }
+        : undefined;
+  const hasGoals = !!goals?.length;
+  const progress = progressValue && {
+    ...progressValue,
+    tour: hasGoals ? 'task' : undefined,
+    onClick: hasGoals && !tour ? openGoal : undefined,
+    popover:
+      goalOn && goalRun && goals ? (
+        <GoalList
+          className="absolute right-0 top-full z-[60] mt-2 max-h-[60vh]"
+          items={goals.map((g, i) => ({
+            label: g.label,
+            done: !!goalRun.done[i],
+            now: i === goalRun.goal,
+            selected: goal.picked === i,
+          }))}
+          onPick={goal.pick}
+        />
+      ) : undefined,
+  };
+
+  const header = (
+    <LessonHeader
+      crumbs={crumbs}
+      onBack={onBack && { label: 'Back to the demo', onClick: onBack }}
+      progress={progress}
+      chapters={
+        !showcase && tour && tour.started && tour.chapters.length > 1
+          ? {
+              list: tour.chapters.map((c) => ({ label: c.label, first: c.index })),
+              active:
+                [...tour.chapters].reverse().find((c) => c.index <= tour.index)?.label ??
+                tour.chapters[0].label,
+              onSeek: tour.onChapter,
+            }
+          : undefined
+      }
+      actions={
+        <>
+          <CoachHeaderButton
+            state={dismissed ? 'resume' : struggling ? 'nudge' : 'idle'}
+            shortcut={shortcut}
+            onClick={dismissed ? resume : ask}
+          />
+          <span data-tour="submit" className={dim('submit')}>
+            <Button
+              size="sm"
+              className="h-8"
+              onClick={handleSubmit}
+              disabled={checking || !!tour || goalOn || !!showcase}
+            >
+              {checking ? 'Checking…' : 'Submit for review'}
+            </Button>
+          </span>
+        </>
+      }
+    />
+  );
+
+  const PREVIEW_ICON = `grid size-7 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`;
+
   return (
-    <section
+    <div
       ref={rootRef}
       onKeyDown={(e) => {
         // ⌘S / Ctrl+S saves from anywhere in the workspace, not only the editor,
@@ -744,210 +932,264 @@ export function AppWorkspace({
           save();
         }
       }}
-      className="flex-1 flex flex-col bg-background relative h-full overflow-hidden min-h-0 min-w-0"
+      className="relative flex h-full w-full flex-col bg-ivory text-ink"
     >
-      {pointer && (
+      {/* The finished app draws the coach's hand itself, inside its own frame. */}
+      {pointer && pointer.kind !== 'showcase' && (
         <TourPointer tour={pointer} rootRef={rootRef} frameRef={frameRef} editorRef={editorRef} />
       )}
-      {goalOn && goalRun && goals && (
-        <GoalList
-          items={goals.map((g, i) => ({
-            label: g.label,
-            done: !!goalRun.done[i],
-            now: i === goalRun.goal,
-            selected: goal.picked === i,
-          }))}
-          onPick={goal.pick}
-        />
-      )}
-      <div
-        className={`flex-1 relative flex flex-row overflow-hidden ${goalOn ? 'pointer-events-none' : ''}`}
-      >
-        <FileExplorer
-          files={files}
-          unsaved={unsaved}
-          activeName={activeFile}
-          canAdd={open && canManageFiles && files.length < maxFiles}
-          canDelete={open && canManageFiles}
-          newFile={newFileInput}
-          className={dim('explorer')}
-          onSelect={(name) => {
-            setActiveFile(name);
-            onTourFileTap?.(name);
-          }}
-          onNewFile={startNewFile}
-          onDelete={deleteFile}
-        />
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <IdeToolbar
-            current={current}
-            unsaved={dirty && !!current && unsaved.has(current.name)}
-            onSave={dirty ? save : undefined}
-            className={dim('task')}
-            onBack={onBack}
-            onReplayTour={onReplayTour}
-            onOpenTask={goals?.length ? openGoal : undefined}
-            goalProgress={goalProgress}
-          />
-
+      {header}
+      <div className="min-h-0 flex-1">
+        <div className="flex h-full flex-col overflow-hidden bg-code-bg">
           <div
-            data-tour="editor"
-            className={`flex-1 min-h-0 relative ${tourLock} ${dim('editor')}`}
+            className={`relative flex min-h-0 flex-1 flex-row overflow-hidden ${goalOn ? 'pointer-events-none' : ''}`}
           >
-            {/* A project with no files has no editor to show. It must NOT name
-                the files to create — that is the answer to the exercise, and
-                this panel is always visible. Which file a browser opens first
-                belongs in the coach's tour. */}
-            {files.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center gap-3 text-center px-8">
-                <p className="text-[13.5px] text-text-low">This project has no files yet.</p>
-                {canManageFiles && (
-                  <button
-                    onClick={startNewFile}
-                    className="px-3 py-1.5 rounded-md border border-border bg-white/[0.03] text-[12.5px] text-text-high hover:bg-white/[0.06] transition-colors"
-                  >
-                    New file
-                  </button>
+            <FileExplorer
+              files={files}
+              unsaved={unsaved}
+              activeName={activeFile}
+              canAdd={open && canManageFiles && files.length < maxFiles}
+              canDelete={open && canManageFiles}
+              newFile={newFileInput}
+              // Hidden rather than removed, so the editor keeps its state and undo history.
+              className={`${dim('explorer')} ${wide ? 'hidden' : ''}`}
+              onSelect={(name) => {
+                setActiveFile(name);
+                onTourFileTap?.(name);
+              }}
+              onNewFile={startNewFile}
+              onDelete={deleteFile}
+            />
+            <div className={`flex min-w-0 flex-1 flex-col overflow-hidden ${wide ? 'hidden' : ''}`}>
+              <IdeToolbar
+                current={current}
+                unsaved={dirty && !!current && unsaved.has(current.name)}
+                onSave={save}
+                saveShortcut={saveShortcut}
+                className={dim('editor')}
+              />
+              <div
+                data-tour="editor"
+                className={`relative min-h-0 flex-1 ${tourLock} ${dim('editor')}`}
+              >
+                {files.length === 0 ? (
+                  <div className="flex h-full flex-col items-center justify-center gap-3 px-8 text-center">
+                    <p className="text-small text-code-text-muted">
+                      This project has no files yet.
+                    </p>
+                    {canManageFiles && (
+                      <button
+                        type="button"
+                        onClick={startNewFile}
+                        className={`rounded-input border border-code-line px-3 py-1.5 text-caption text-code-text transition-colors hover:bg-code-hover ${FOCUS_RING}`}
+                      >
+                        New file
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <Editor
+                    // No `key`: @monaco-editor/react keeps a model per `path`, so
+                    // switching tabs keeps each file's undo history. Remounting threw
+                    // it away, and on a project with no authored original, undo is the
+                    // only way back.
+                    path={current?.name}
+                    language={monacoLanguage}
+                    value={current?.content ?? ''}
+                    theme={EDITOR_THEME}
+                    beforeMount={handleEditorWillMount}
+                    onMount={(editor, monaco) => {
+                      editorRef.current = editor;
+                      monacoRef.current = monaco;
+                      wireHover(editor, monaco);
+                      autoCloseTags(editor);
+                      // Monaco measures character widths once. If JetBrains Mono arrives after that, lines come
+                      // out wider than measured and the editor scrolls sideways, so measure again once it is in.
+                      void document.fonts.ready.then(() => monaco.editor.remeasureFonts());
+                      editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, save);
+                      setEditorReady((n) => n + 1);
+                    }}
+                    onChange={(value) => {
+                      if (blockEcho.current) return;
+                      // Save into the file whose text actually changed, never the one
+                      // this render thinks is open: switching to a read-only file fires
+                      // a change through the previous file's handler.
+                      const changed = editorRef.current?.getModel()?.uri?.path?.replace(/^\//, '');
+                      const latest = filesRef.current;
+                      const target = latest.find((f) => f.name === changed);
+                      if (!target || target.readOnly || editorLocked || goalOn) return;
+                      onFilesChange(
+                        latest.map((f) =>
+                          f.name === target.name ? { ...f, content: value ?? '' } : f,
+                        ),
+                      );
+                    }}
+                    options={{
+                      readOnly: current?.readOnly || editorLocked || goalOn,
+                      minimap: { enabled: false },
+                      fontSize: 14,
+                      fontFamily: 'var(--font-jetbrains-mono), ui-monospace, monospace',
+                      lineNumbers: 'on',
+                      scrollBeyondLastLine: false,
+                      // A beginner never needs to scroll sideways: long lines wrap, and the ruler on the right edge
+                      // (where Monaco marks the cursor and changes) is noise here.
+                      wordWrap: 'on',
+                      overviewRulerLanes: 0,
+                      hideCursorInOverviewRuler: true,
+                      overviewRulerBorder: false,
+                      // A thin, quiet thumb that only shows its track on hover (styled in globals.css).
+                      scrollbar: {
+                        horizontal: 'hidden',
+                        verticalScrollbarSize: 10,
+                        verticalSliderSize: 6,
+                        useShadows: false,
+                      },
+                      padding: { top: 16 },
+                      automaticLayout: true,
+                      tabSize: 2,
+                    }}
+                  />
                 )}
               </div>
-            ) : (
-              <Editor
-                // No `key`: @monaco-editor/react keeps a model per `path`, so
-                // switching tabs keeps each file's undo history. Remounting threw
-                // it away, and on a project with no authored original, undo is the
-                // only way back.
-                path={current?.name}
-                language={monacoLanguage}
-                value={current?.content ?? ''}
-                theme={EDITOR_THEME}
-                beforeMount={handleEditorWillMount}
-                onMount={(editor, monaco) => {
-                  editorRef.current = editor;
-                  monacoRef.current = monaco;
-                  wireHover(editor, monaco);
-                  autoCloseTags(editor);
-                  editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, save);
-                  setEditorReady((n) => n + 1);
-                }}
-                onChange={(value) => {
-                  if (blockEcho.current) return;
-                  // Save into the file whose text actually changed, never the one
-                  // this render thinks is open: switching to a read-only file fires
-                  // a change through the previous file's handler.
-                  const changed = editorRef.current?.getModel()?.uri?.path?.replace(/^\//, '');
-                  const latest = filesRef.current;
-                  const target = latest.find((f) => f.name === changed);
-                  if (!target || target.readOnly || editorLocked || goalOn) return;
-                  onFilesChange(
-                    latest.map((f) =>
-                      f.name === target.name ? { ...f, content: value ?? '' } : f,
-                    ),
-                  );
-                }}
-                options={{
-                  readOnly: current?.readOnly || editorLocked || goalOn,
-                  minimap: { enabled: false },
-                  fontSize: 14,
-                  fontFamily: '"SF Mono", "Menlo", "Monaco", monospace',
-                  lineNumbers: 'on',
-                  scrollBeyondLastLine: false,
-                  padding: { top: 16 },
-                  automaticLayout: true,
-                  tabSize: 2,
-                }}
-              />
-            )}
-          </div>
+            </div>
 
-          <ConsolePanel logs={[...logs, ...stoppedLines]} className={dim('console')} />
-        </div>
+            <div
+              className={`scroll-quiet flex min-w-0 flex-1 flex-col overflow-y-auto ${wide ? '' : 'border-l border-code-line'}`}
+            >
+              <div className="flex h-10 shrink-0 items-center gap-2 border-b border-code-line px-3">
+                <span className={PANE_LABEL}>Preview</span>
+                {showcase ? (
+                  <span className="text-micro text-code-text-muted">The finished app</span>
+                ) : (
+                  <span className="flex items-center gap-1.5 text-micro text-code-text-muted">
+                    <span className={`size-1.5 rounded-full ${statusDot}`} />
+                    {status}
+                  </span>
+                )}
+                <span className="flex-1" />
+                {!showcase && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setReloadNonce((n) => n + 1)}
+                      aria-label="Reload the page"
+                      title="Reload"
+                      className={PREVIEW_ICON}
+                    >
+                      <ReloadIcon className="size-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openInTab}
+                      aria-label="Open the page in a new tab"
+                      title={site ? `Open ${site.url} in a new tab` : 'Open in a new tab'}
+                      className={PREVIEW_ICON}
+                    >
+                      <ExternalLinkIcon className="size-3.5" />
+                    </button>
+                    {!touring && (
+                      <button
+                        type="button"
+                        onClick={() => setPreviewWide((w) => !w)}
+                        aria-pressed={wide}
+                        aria-label={
+                          wide ? 'Back to the code' : 'Show the page across the workspace'
+                        }
+                        title={wide ? 'Back to the code (Esc)' : 'Expand the preview'}
+                        className={PREVIEW_ICON}
+                      >
+                        {wide ? (
+                          <ShrinkIcon className="size-3.5" />
+                        ) : (
+                          <ExpandIcon className="size-3.5" />
+                        )}
+                      </button>
+                    )}
+                  </>
+                )}
+              </div>
 
-        <div className="w-[42%] min-w-[380px] shrink-0 border-l border-border bg-background flex flex-col overflow-y-auto">
-          <div data-tour="browser" className={`flex-1 flex flex-col relative ${dim('browser')}`}>
-            {touring &&
-              pointer!.focus !== 'browser' &&
-              pointer!.focus !== 'none' &&
-              reloads > 0 && (
-                <motion.div
-                  key={reloads}
-                  className="absolute inset-0 z-10 pointer-events-none rounded-sm ring-2 ring-inset ring-primary/60"
-                  initial={{ opacity: 1 }}
-                  animate={{ opacity: 0 }}
-                  transition={{ duration: 0.9, ease: 'easeOut' }}
-                />
+              <div
+                data-tour="browser"
+                className={`relative flex min-h-[320px] flex-1 flex-col p-2 ${dim('browser')}`}
+              >
+                {touring &&
+                  pointer!.focus !== 'browser' &&
+                  pointer!.focus !== 'none' &&
+                  reloads > 0 && (
+                    <motion.div
+                      key={reloads}
+                      className="pointer-events-none absolute inset-2 z-10 rounded-card ring-1 ring-coach/70"
+                      initial={{ opacity: 1 }}
+                      animate={{ opacity: 0 }}
+                      transition={{ duration: 0.9, ease: 'easeOut' }}
+                    />
+                  )}
+                <div className="relative min-h-0 flex-1 overflow-hidden rounded-card bg-paper">
+                  {/* Keyed so a reload of unchanged files still starts a fresh page, wiping what the goal walkthrough painted on it. */}
+                  <iframe
+                    key={reloads}
+                    ref={frameRef}
+                    title={site?.title ?? 'App preview'}
+                    srcDoc={srcDoc}
+                    sandbox="allow-scripts"
+                    className="absolute inset-0 h-full w-full border-0 bg-paper"
+                  />
+                  {/* Over the learner's page, which stays loaded underneath for the moment the lesson starts. */}
+                  {showcase && <div className="absolute inset-0 bg-paper">{showcase.stage}</div>}
+                </div>
+              </div>
+
+              {showcase ? null : taskIssue ? (
+                <div className="p-3">
+                  <ReviewFeedbackPanel
+                    heading="Before your task"
+                    tone="before"
+                    issues={[
+                      {
+                        what: taskIssue.title,
+                        why: taskIssue.text,
+                        nudge: taskIssue.next,
+                        fix: taskIssue.fix,
+                      },
+                    ]}
+                    onFix={applyFix}
+                  />
+                </div>
+              ) : (
+                reviewStatus === 'failed' &&
+                coachingIssues.length > 0 && (
+                  <div className="p-3">
+                    <ReviewFeedbackPanel issues={coachingIssues} onFix={applyFix} />
+                  </div>
+                )
               )}
-            {site ? (
-              <BrowserChrome
-                tabs={[{ title: site.title, dot: statusDot }]}
-                activeIndex={0}
-                url={site.url}
-                light
-                onOpen={openInTab}
-                onReload={() => setReloadNonce((n) => n + 1)}
-              />
-            ) : (
-              <div className="px-4 h-11 flex items-center justify-between border-b border-border shrink-0">
-                <span className="text-[11px] font-bold uppercase tracking-widest text-text-low">
-                  Preview
-                </span>
-                <span className="flex items-center gap-1.5 text-[11px] text-text-low">
-                  <span className={`w-1.5 h-1.5 rounded-full ${statusDot}`} />
-                  {status}
-                </span>
-              </div>
-            )}
-
-            <div className="relative flex-1 min-h-[320px] bg-white">
-              {/* Keyed so a reload of unchanged files still starts a fresh page, wiping what the goal walkthrough painted on it. */}
-              <iframe
-                key={reloads}
-                ref={frameRef}
-                title="App preview"
-                srcDoc={srcDoc}
-                sandbox="allow-scripts"
-                className="w-full h-full border-0 bg-white"
-              />
             </div>
           </div>
 
-          {touring && <CoachCard tour={pointer!} />}
-
-          {taskIssue ? (
-            <div className="p-4">
-              <ReviewFeedbackPanel
-                heading="Before your task"
-                issues={[
-                  {
-                    what: taskIssue.title,
-                    why: taskIssue.text,
-                    nudge: taskIssue.next,
-                    fix: taskIssue.fix,
-                  },
-                ]}
-                onFix={applyFix}
-              />
-            </div>
-          ) : (
-            reviewStatus === 'failed' &&
-            coachingIssues.length > 0 && (
-              <div className="p-4">
-                <ReviewFeedbackPanel issues={coachingIssues} onFix={applyFix} />
-              </div>
-            )
+          {moment && (
+            <CoachDock
+              moment={moment}
+              captions={captions}
+              onCaptions={() => setCaptions((c) => !c)}
+              typingFile={pointer?.openFile ?? current?.name}
+              onSave={save}
+              saveShortcut={saveShortcut}
+              onDismiss={dismiss}
+              panel={panel}
+              onShowApp={onShowApp}
+            />
           )}
+
+          <ConsolePanel
+            logs={[...logs, ...stoppedLines]}
+            open={consoleOpen}
+            onToggle={() => setConsoleOpen((o) => !o)}
+            className={dim('console')}
+          />
         </div>
       </div>
-
-      <div
-        data-tour="submit"
-        className={`h-16 shrink-0 border-t border-border flex items-center justify-between px-6 ${tour || goalOn ? 'pointer-events-none' : ''} ${dim('submit')}`}
-      >
-        {help.entry}
-        {help.detour}
-        <Button onClick={handleSubmit} disabled={checking}>
-          {checking ? 'Checking…' : 'Submit for Review'}
-        </Button>
-      </div>
+      {help.detour}
 
       <iframe
         ref={checkFrameRef}
@@ -963,6 +1205,6 @@ export function AppWorkspace({
         aria-hidden
         className="absolute w-px h-px opacity-0 pointer-events-none -z-10"
       />
-    </section>
+    </div>
   );
 }

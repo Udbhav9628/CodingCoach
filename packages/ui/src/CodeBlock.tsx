@@ -7,7 +7,7 @@ const theme: Record<string, CSSProperties> = {
   'code[class*="language-"]': {
     color: 'var(--color-code-plain)',
     background: 'none',
-    fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+    fontFamily: 'var(--font-jetbrains-mono), ui-monospace, monospace',
     fontSize: '13.5px',
     lineHeight: '1.65',
     whiteSpace: 'pre-wrap',

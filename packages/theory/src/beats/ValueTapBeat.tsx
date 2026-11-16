@@ -269,7 +269,7 @@ export function ValueTapBeat({ beat, onContinue }: Props) {
           transition={{ delay: 0.25, duration: 0.3 }}
           className="mt-8 w-full"
         >
-          <Button variant="primary-glass" size="cta" onClick={() => setPhase('cards')}>
+          <Button variant="legacy-glass" size="legacy-cta" onClick={() => setPhase('cards')}>
             Bring them together <NavArrow />
           </Button>
         </motion.div>
@@ -282,7 +282,7 @@ export function ValueTapBeat({ beat, onContinue }: Props) {
           transition={{ delay: 0.7, duration: 0.3 }}
           className="mt-8 w-full"
         >
-          <Button variant="primary-glass" size="cta" onClick={onContinue}>
+          <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
             {beat.cta ?? 'Continue'} <NavArrow />
           </Button>
         </motion.div>

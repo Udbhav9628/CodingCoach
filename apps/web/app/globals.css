@@ -3,6 +3,104 @@
 /* Class names live in the workspace packages, outside this app's folder. */
 @source '../../../packages';
 
+/* Coding Coach design system: the single source of truth for every screen. A colour, size,
+   radius or shadow a screen needs that is not here gets added here (and to /design) first.
+   Reserved colours: progress is learning progress and active lesson states only, success is Run
+   and successful actions only, danger is errors only, butter is the brand accent, and coach gold is
+   the coach's activity only (where it points, the line it is on, the learner's turn).
+   The Ledgerline app inside the preview is the learner's own project and is not part of this. */
+@theme static {
+  /* Brand */
+  --color-ink: #202020; /* Text, headings and the primary button */
+  --color-ink-hover: #3a3a3a;
+  --color-ivory: #f8f6f2; /* Page background */
+  --color-paper: #ffffff; /* Content surfaces, cards, the live preview */
+  --color-butter: #ffe18a; /* Brand accent: highlights */
+  --color-butter-pale: #fff0c2; /* Tags, brand fills */
+  --color-marker: #f2dc9c; /* The Highlight marker: butter with the saturation taken down, so it sits behind a bold headline instead of competing with it */
+  --color-coach: #d6ad45; /* The coach at work: its pointer, the line it is on, "Your turn". Nothing else */
+  --color-coach-pale: #fff3cc; /* The coach's hints and labels on a light surface */
+
+  /* Neutral */
+  --color-secondary: #686873; /* Body text, descriptions */
+  --color-muted: #989895; /* Placeholders, hints */
+  --color-line: #e6e1d9; /* Dividers, card borders */
+  --color-subtle: #f1eee8; /* Quiet fills */
+
+  /* Functional */
+  --color-progress: #7862d8;
+  --color-success: #16834a;
+  --color-success-hover: #12703f;
+  --color-danger: #dc4545;
+  --color-warning: #b7791f; /* Hints and things that need attention, not errors */
+
+  /* Type scale */
+  --text-hero: 60px;
+  --text-hero--line-height: 1.08;
+  --text-page: 40px;
+  --text-page--line-height: 1.2;
+  --text-section: 32px;
+  --text-section--line-height: 1.25;
+  --text-card: 20px;
+  --text-card--line-height: 1.4;
+  --text-body-lg: 18px;
+  --text-body-lg--line-height: 1.6;
+  --text-body: 16px;
+  --text-body--line-height: 1.6;
+  --text-small: 14px;
+  --text-small--line-height: 1.5;
+  --text-caption: 12px;
+  --text-caption--line-height: 1.4;
+  --text-micro: 11px; /* File tabs and tiny labels only */
+  --text-micro--line-height: 1.4;
+
+  --tracking-heading: -0.02em;
+  --tracking-display: -0.03em; /* Hero and page headings */
+
+  /* Radius */
+  --radius-button: 10px;
+  --radius-input: 6px;
+  --radius-card: 10px;
+  --radius-panel: 14px;
+  --radius-modal: 16px;
+
+  /* Shadows, used sparingly */
+  --shadow-panel: 0 8px 28px rgba(32, 32, 32, 0.08);
+  --shadow-dropdown: 0 4px 16px rgba(32, 32, 32, 0.1);
+
+  /* Layout */
+  --container-page: 1400px;
+}
+
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-hand: var(--font-caveat), 'Comic Sans MS', cursive; /* Small handwritten accents only */
+}
+
+/* Window dots on an editor or browser frame use danger, butter and success, in that order.
+   The code editor: dark charcoal with syntax colours. These colours belong inside the editor and
+   code blocks only. */
+@theme static {
+  --color-code-bg: #191b24;
+  --color-code-line: #30333e; /* Editor borders and splits */
+  --color-code-text: #e6e6eb; /* Interface text on the editor: tabs, labels, console */
+  --color-code-text-muted: #9a9ca8;
+  --color-code-hover: #232634; /* Hover and active fills on the editor */
+  --color-code-fg: #c0caf5; /* Identifiers and plain code */
+  --color-code-plain: #a9b1d6; /* Body text inside a code block */
+  --color-code-comment: #565f89; /* Comments and dimmed code */
+  --color-code-punct: #89ddff; /* Operators and punctuation */
+  --color-code-keyword: #bb9af7; /* const, return, function */
+  --color-code-function: #7aa2f7; /* Function and method names */
+  --color-code-string: #9ece6a; /* Strings */
+  --color-code-number: #ff9e64; /* Numbers and booleans */
+  --color-code-property: #73daca; /* Object keys and attributes */
+  --color-code-class: #e0af68; /* Class names and parameters */
+}
+
+/* Legacy dark theme. Removed screen by screen as each moves onto the design system above; do not
+   use in new code. */
 :root {
   --background: #0d1117;
   --surface: #161b22;
@@ -19,45 +117,12 @@
   --color-text-high: var(--text-high);
   --color-text-low: var(--text-low);
   --color-border: var(--border);
-
-  --font-mono: 'SF Mono', 'Menlo', 'Monaco', 'Courier New', monospace;
 }
 
-/* Code and coach-panel colors, defined once. Components use these names (bg-code-bg,
-   text-code-keyword, ...) and never a raw hex. */
 @theme static {
-  --color-code-bg: #1a1b26; /* The dark panel code sits on */
-  --color-code-fg: #c0caf5; /* Identifiers and plain code */
-  --color-code-plain: #a9b1d6; /* Body text inside a code block */
-  --color-code-comment: #565f89; /* Comments and dimmed code */
-  --color-code-punct: #89ddff; /* Operators and punctuation */
-  --color-code-keyword: #bb9af7; /* const, return, function */
-  --color-code-function: #7aa2f7; /* Function and method names */
-  --color-code-string: #9ece6a; /* Strings */
-  --color-code-number: #ff9e64; /* Numbers and booleans */
-  --color-code-property: #73daca; /* Object keys and attributes */
-  --color-code-class: #e0af68; /* Class names and parameters */
-  --color-surface-raised: #1b1d26; /* Floating coach panels and popovers */
-  --color-surface-stage: #16161e; /* Output wells and the celebration backdrop */
-  --color-surface-sunken: #0f1017; /* Browser chrome and app frames */
-}
-
-/* The marketing site: a warm cream page, near-black text and buttons, a purple accent for
-   progress and focus, a yellow marker under the headline, and green for the Run button. The editor
-   window on it is drawn with the app's own dark tokens above, so the site and the app look like one
-   thing. */
-@theme static {
-  --color-site-bg: #faf8f5;
-  --color-site-ink: #1c1b1a; /* Text and the main button */
-  --color-site-ink-hover: #45423e;
-  --color-site-body: #3f3f46; /* Paragraph text */
-  --color-site-muted: #71717a; /* Labels and secondary text */
-  --color-site-line: #e7e2da; /* 1px borders */
-  --color-site-subtle: #f2eee8; /* Quiet fills */
-  --color-site-accent: #6d5bd0;
-  --color-site-highlight: #fde08a; /* The marker stroke under the headline */
-  --color-site-success: #0e7c3a;
-  --color-site-coach: #818cf8; /* The coach's cursor and voice, as in the app */
+  --color-surface-raised: #1b1d26;
+  --color-surface-stage: #16161e;
+  --color-surface-sunken: #0f1017;
 }
 
 /* The coach's caption replacing the last one in the landing page walkthrough. */
@@ -72,27 +137,15 @@
   }
 }
 
-@theme inline {
-  --font-site: var(--font-geist-sans), system-ui, sans-serif;
-  --font-site-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-site-hand: var(--font-caveat), 'Comic Sans MS', cursive; /* The hero's handwritten note */
-}
-
 body {
-  background: var(--background);
-  color: var(--text-high);
-  font-family:
-    -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif,
-    'Apple Color Emoji', 'Segoe UI Emoji';
+  background: var(--color-ivory);
+  color: var(--color-ink);
+  color-scheme: light;
 }
 
-/* The marketing site is light, but the app's body is dark: without this the dark body shows
-   when the page bounces past its top or bottom, and scrollbars and form controls render dark. */
+/* No rubber-band past the top or bottom on the landing page: it drags the sticky nav down. */
 html:has([data-site]),
 body:has([data-site]) {
-  background: var(--color-site-bg);
-  color-scheme: light;
-  /* No rubber-band past the top or bottom: it drags the sticky nav down and shows a gap above it. */
   overscroll-behavior-y: none;
   scrollbar-width: none;
 }
@@ -127,48 +180,75 @@ html:has([data-site])::-webkit-scrollbar {
   0%,
   100% {
     transform: translateX(0);
-    box-shadow: 0 0 0 0 rgba(248, 113, 113, 0);
+    box-shadow: 0 0 0 0 rgba(220, 69, 69, 0);
   }
   30% {
     transform: translateX(-4px);
-    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
+    box-shadow: 0 0 0 3px rgba(220, 69, 69, 0.18);
   }
   60% {
     transform: translateX(4px);
-    box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
+    box-shadow: 0 0 0 3px rgba(220, 69, 69, 0.18);
   }
 }
 .animate-beat-buzz {
   animation: beat-buzz 0.45s ease both;
 }
 
-/* Yellow is the hover colour in both the editor and the app, so a lit line and the element it
-   rings read as one signal. */
+/* Coach gold, used small: the line the coach is talking about, and the lines it asks the learner to
+   choose from. Hover is the same gold, so a lit line and the element it rings read as one signal.
+   These sit on the dark editor. */
 .hover-line {
-  background: rgba(250, 204, 21, 0.07);
+  background: rgba(214, 173, 69, 0.07);
 }
 /* The coach asked "which line…?": the lines to choose from, and the one to tap. */
 .answer-line {
-  background: rgba(129, 140, 248, 0.08);
+  background: rgba(214, 173, 69, 0.08);
 }
 .answer-line-hover {
-  background: rgba(129, 140, 248, 0.22);
-  box-shadow: inset 3px 0 0 rgb(129, 140, 248);
+  background: rgba(214, 173, 69, 0.2);
+  box-shadow: inset 3px 0 0 var(--color-coach);
 }
 .answer-mode .view-lines {
   cursor: pointer;
 }
 /* A theory mirror marks the line under discussion. */
 .code-point-line {
-  background: rgba(122, 162, 247, 0.12);
-  box-shadow: inset 2px 0 0 rgba(122, 162, 247, 0.8);
+  background: rgba(214, 173, 69, 0.12);
+  box-shadow: inset 2px 0 0 var(--color-coach);
 }
 .tour-line {
-  background: rgba(129, 140, 248, 0.2);
-  box-shadow: inset 3px 0 0 rgb(129, 140, 248);
+  background: rgba(214, 173, 69, 0.16);
+  box-shadow: inset 3px 0 0 var(--color-coach);
 }
 /* One piece of a line: a tag, or the words inside it. */
 .tour-part {
-  background: rgba(129, 140, 248, 0.35);
+  background: rgba(214, 173, 69, 0.3);
   border-radius: 3px;
+}
+
+/* Scrollbars on the dark editor surfaces: a thin rounded thumb in code-line, no track. */
+.scroll-quiet {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-code-line) transparent;
+}
+.scroll-quiet::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.scroll-quiet::-webkit-scrollbar-track {
+  background: transparent;
+}
+.scroll-quiet::-webkit-scrollbar-thumb {
+  background: var(--color-code-line);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+.scroll-quiet::-webkit-scrollbar-thumb:hover {
+  background-color: #4a4e5c;
+}
+/* Monaco draws its own thumb; round it to match. */
+.monaco-editor .scrollbar .slider {
+  border-radius: 999px;
 }

@@ -202,8 +202,10 @@ td input.n { text-align: right; max-width: 78px; margin-left: auto; }
 .doc__head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
 .studio { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--accent); }
 .doc table { border: 0; margin-bottom: 10px; }
-#__cursor { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; opacity: 0; margin: -3px 0 0 -4px; transition: transform .55s cubic-bezier(.4, 0, .2, 1), opacity .2s; filter: drop-shadow(0 1px 2px rgba(15,23,42,.35)); }
-.__ripple { position: fixed; z-index: 2147483646; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 2px solid var(--accent); border-radius: 50%; pointer-events: none; animation: __rip .5s ease-out forwards; }
+#__cursor { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; opacity: 0; margin: -2px 0 0 -3px; transition: transform .55s cubic-bezier(.4, 0, .2, 1), opacity .2s; filter: drop-shadow(0 2px 3px rgba(32,32,32,.35)); }
+#__cursor::before { content: ""; position: absolute; left: -13px; top: -13px; width: 28px; height: 28px; border-radius: 50%; background: rgba(214,173,69,.35); animation: __halo 1.6s ease-in-out infinite; }
+@keyframes __halo { 50% { transform: scale(1.6); opacity: .15; } }
+.__ripple { position: fixed; z-index: 2147483646; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 2px solid #d6ad45; border-radius: 50%; pointer-events: none; animation: __rip .5s ease-out forwards; }
 @keyframes __rip { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 .__active { outline: 2px solid var(--accent) !important; outline-offset: -1px; }
 @media (max-width: 760px) {
@@ -389,10 +391,13 @@ route();
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const cursor = document.createElement("div");
 cursor.id = "__cursor";
-cursor.innerHTML = '<svg width="22" height="22" viewBox="0 0 22 22"><path d="M3 2l14 7.5-6 1.6-2.4 6z" fill="#0f172a" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+// The coach's hand, the same one that points in the editor, so it never reads as the viewer's own mouse.
+cursor.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" style="position:relative"><path d="M3 2l7 19 2.6-7.4L20 11z" fill="#202020" stroke="#d6ad45" stroke-width="1.6" stroke-linejoin="round"/></svg>';
 document.body.appendChild(cursor);
 let runId = 0;
 let at = { x: 40, y: 40 };
+// On the viewer's turn: the element the coach is waiting for them to press.
+let awaitSel = null;
 
 const moveTo = async (selector, speed) => {
   const el = document.querySelector(selector);
@@ -457,6 +462,7 @@ window.addEventListener("message", async (e) => {
   if (d.__intro === "reset") reset(d.view || "dashboard");
   if (d.__intro === "view") { location.hash = d.view; route(); }
   if (d.__intro === "stop") runId++;
+  if (d.__intro === "await") awaitSel = d.selector || null;
   if (d.__intro === "run") {
     const id = ++runId;
     for (const a of d.actions) {
@@ -466,15 +472,10 @@ window.addEventListener("message", async (e) => {
     if (id === runId) parent.postMessage({ __intro: "done", key: d.key }, "*");
   }
 });
-// A real press (a scripted click never fires pointerdown) means the viewer took the mouse.
-document.addEventListener("pointerdown", () => parent.postMessage({ __intro: "touch" }, "*"), true);
-// Movement over the app never reaches the host page, so it is reported for the player's idle timer.
-let lastMove = 0;
-document.addEventListener("pointermove", () => {
-  const now = Date.now();
-  if (now - lastMove < 300) return;
-  lastMove = now;
-  parent.postMessage({ __intro: "move" }, "*");
+// A real press (a scripted click never fires pointerdown) means the viewer took the mouse, or did what the coach asked.
+document.addEventListener("pointerdown", (e) => {
+  const asked = awaitSel && e.target.closest && e.target.closest(awaitSel);
+  parent.postMessage({ __intro: asked ? "tapped" : "touch" }, "*");
 }, true);
 `;
 

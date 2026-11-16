@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { LESSON_1_PATH } from '@coding-coach/content/invoice-page';
-import { PRIMARY_LINK } from './Nav';
+import { buttonClass } from '@coding-coach/ui';
 
 /**
  * The phone's main button. Lessons need a laptop, so on a phone we help the visitor get the link
@@ -28,11 +28,11 @@ export function SendLink() {
 
   return (
     <div className="flex flex-col items-start gap-2">
-      <button type="button" onClick={send} className={`${PRIMARY_LINK} h-11 px-5 text-[15px]`}>
+      <button type="button" onClick={send} className={buttonClass('primary')}>
         Send the link to my laptop
       </button>
       {/* Always rendered, so screen readers announce the message when it appears. */}
-      <p role="status" className="text-[13px] text-site-muted empty:hidden">
+      <p role="status" className="text-small text-secondary empty:hidden">
         {status}
       </p>
     </div>

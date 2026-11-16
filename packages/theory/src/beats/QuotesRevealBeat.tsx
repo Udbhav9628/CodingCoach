@@ -417,7 +417,7 @@ export function QuotesRevealBeat({ beat, onContinue }: Props) {
             transition={{ duration: 0.3, ease: EASE }}
             className="w-full"
           >
-            <Button variant="primary-glass" size="cta" onClick={onContinue}>
+            <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
               Continue
               <NavArrow />
             </Button>

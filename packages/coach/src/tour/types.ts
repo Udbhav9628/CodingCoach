@@ -3,12 +3,15 @@ import type { TourRegion, TourTarget } from '@coding-coach/content';
 
 export interface TourView {
   /** `intro`: the cold open. `help`: a short answer the learner asked for.
-   *  `bridge`: the coach adding the next goal's page. */
-  kind: 'intro' | 'help' | 'bridge';
+   *  `bridge`: the coach adding the next goal's page. `showcase`: the coach showing the finished app
+   *  before lesson 1, in the preview. */
+  kind: 'intro' | 'help' | 'bridge' | 'showcase';
   /** False until they press play: browsers only allow sound after a click. */
   started: boolean;
   onStart: () => void;
   minutes: number;
+  /** What the strip offers before Play. Defaults to watching the coach build the page. */
+  startLine?: string;
   say: string;
   at?: TourTarget;
   typing: boolean;

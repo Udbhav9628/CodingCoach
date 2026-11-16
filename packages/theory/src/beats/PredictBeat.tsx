@@ -166,7 +166,7 @@ export function PredictBeat({ beat, onResolved, onContinue }: Props) {
             </CoachSpeech>
             {solved && (
               <div className="mt-6">
-                <Button variant="primary-glass" size="cta" onClick={onContinue}>
+                <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
                   {beat.continueLabel ?? "Let's keep going"}
                   <NavArrow />
                 </Button>

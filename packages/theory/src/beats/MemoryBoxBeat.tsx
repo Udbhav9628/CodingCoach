@@ -350,7 +350,7 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
           transition={{ duration: 0.25 }}
           className="mt-8"
         >
-          <Button variant="primary-glass" size="cta" onClick={() => setStep(2)}>
+          <Button variant="legacy-glass" size="legacy-cta" onClick={() => setStep(2)}>
             Got it
             <NavArrow />
           </Button>
@@ -409,7 +409,7 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
             </p>
           </CoachSpeech>
           <div className="mt-6">
-            <Button variant="primary-glass" size="cta" onClick={() => setStep(3)}>
+            <Button variant="legacy-glass" size="legacy-cta" onClick={() => setStep(3)}>
               Continue
               <NavArrow />
             </Button>
@@ -424,7 +424,7 @@ export function MemoryBoxBeat({ beat, onContinue }: Props) {
           transition={{ delay: 0.35 }}
           className="mt-8"
         >
-          <Button variant="primary-glass" size="cta" onClick={onContinue}>
+          <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
             Got it — show me the syntax
             <NavArrow />
           </Button>

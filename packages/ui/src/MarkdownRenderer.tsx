@@ -26,14 +26,14 @@ function renderInline(text: string): React.ReactNode[] {
     if (match[1]) {
       // **bold**
       nodes.push(
-        <strong key={key++} className="text-white font-semibold">
+        <strong key={key++} className="font-semibold">
           {match[2]}
         </strong>,
       );
     } else if (match[3]) {
       // *italic*
       nodes.push(
-        <em key={key++} className="text-gray-300 italic">
+        <em key={key++} className="italic">
           {match[4]}
         </em>,
       );
@@ -42,7 +42,7 @@ function renderInline(text: string): React.ReactNode[] {
       nodes.push(
         <code
           key={key++}
-          className="bg-white/10 text-blue-200 px-1.5 py-0.5 rounded font-mono text-[12.5px] mx-0.5 break-words"
+          className="mx-0.5 break-words rounded-input bg-current/10 px-1.5 py-0.5 font-mono text-[0.9em]"
         >
           {match[6]}
         </code>,
@@ -133,26 +133,29 @@ function parseBlocks(text: string): Block[] {
 
 function FencedCode({ code, language }: { code: string; language?: string }) {
   return (
-    <div className="rounded-lg border border-white/10 bg-background overflow-hidden my-2 shadow-sm">
+    <div className="my-2 overflow-hidden rounded-card border border-code-line bg-code-bg">
       {language && (
-        <div className="px-3 py-1 border-b border-white/5 bg-white/[0.02]">
-          <span className="text-[10px] font-mono text-gray-500 uppercase tracking-wider">
+        <div className="border-b border-code-line px-3 py-1">
+          <span className="font-mono text-micro uppercase tracking-wider text-code-text-muted">
             {language}
           </span>
         </div>
       )}
-      <CodeBlock code={code} language={language} />
+      <div className="p-3">
+        <CodeBlock code={code} language={language} />
+      </div>
     </div>
   );
 }
 
+/** Markdown from the coach. It takes its colour and size from where it sits, so it reads on a light panel and a dark one. */
 export function MarkdownRenderer({ text, className = '' }: MarkdownRendererProps) {
   if (!text) return null;
 
   const blocks = parseBlocks(text);
 
   return (
-    <div className={`space-y-4 ${className}`}>
+    <div className={`space-y-2 ${className}`}>
       {blocks.map((block, i) => {
         if (block.type === 'code') {
           return <FencedCode key={i} code={block.content} language={block.language} />;
@@ -160,7 +163,7 @@ export function MarkdownRenderer({ text, className = '' }: MarkdownRendererProps
 
         if (block.type === 'h3') {
           return (
-            <h3 key={i} className="text-[14px] font-semibold text-white/90 tracking-tight pt-1">
+            <h3 key={i} className="pt-1 font-semibold">
               {renderInline(block.content)}
             </h3>
           );
@@ -170,11 +173,8 @@ export function MarkdownRenderer({ text, className = '' }: MarkdownRendererProps
           return (
             <ul key={i} className="space-y-1.5 pl-1">
               {(block.items ?? []).map((item, j) => (
-                <li
-                  key={j}
-                  className="flex items-start gap-2 text-[14px] leading-[1.7] text-gray-200/85"
-                >
-                  <span className="mt-[5px] w-1 h-1 rounded-full bg-blue-400/60 shrink-0" />
+                <li key={j} className="flex items-start gap-2">
+                  <span className="mt-2 size-1 shrink-0 rounded-full bg-current opacity-60" />
                   <span>{renderInline(item)}</span>
                 </li>
               ))}
@@ -184,10 +184,7 @@ export function MarkdownRenderer({ text, className = '' }: MarkdownRendererProps
 
         // Paragraph — render inline formatting
         return (
-          <p
-            key={i}
-            className="text-[15px] leading-[1.8] text-gray-200/90 tracking-wide font-[450] break-words"
-          >
+          <p key={i} className="break-words">
             {renderInline(block.content)}
           </p>
         );

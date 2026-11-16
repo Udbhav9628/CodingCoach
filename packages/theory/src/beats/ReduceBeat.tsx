@@ -364,7 +364,11 @@ export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
                       </p>
                     </CoachSpeech>
                     <div className="mt-6">
-                      <Button variant="primary-glass" size="cta" onClick={() => setStage('step')}>
+                      <Button
+                        variant="legacy-glass"
+                        size="legacy-cta"
+                        onClick={() => setStage('step')}
+                      >
                         Work through it like JavaScript <NavArrow />
                       </Button>
                     </div>
@@ -401,7 +405,11 @@ export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
                   animate={{ opacity: 1, y: 0 }}
                   className="mt-6"
                 >
-                  <Button variant="primary-glass" size="cta" onClick={() => setStage(afterPredict)}>
+                  <Button
+                    variant="legacy-glass"
+                    size="legacy-cta"
+                    onClick={() => setStage(afterPredict)}
+                  >
                     {afterPredict === 'pick'
                       ? 'Now work it out like JavaScript'
                       : 'Work through it like JavaScript'}{' '}
@@ -522,7 +530,7 @@ export function ReduceBeat({ beat, onContinue, onMilestone }: Props) {
                 </p>
               </CoachSpeech>
               <div className="mt-7">
-                <Button variant="primary-glass" size="cta" onClick={onContinue}>
+                <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
                   Continue <NavArrow />
                 </Button>
               </div>

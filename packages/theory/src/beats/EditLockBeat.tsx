@@ -136,7 +136,7 @@ export function EditLockBeat({ beat, onEnterEditor }: Props) {
             transition={{ delay: 0.75, duration: 0.3 }}
             className="mt-8"
           >
-            <Button variant="primary-glass" size="cta" onClick={onEnterEditor}>
+            <Button variant="legacy-glass" size="legacy-cta" onClick={onEnterEditor}>
               {beat.cta}
               <NavArrow />
             </Button>

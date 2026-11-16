@@ -4,13 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { IntroStep } from '@coding-coach/content';
 import { AUDIO_DIR, NEXT_GAP_MS } from '../constants';
 import { holdFor, speak } from '../tour/speak';
-import { ACTIONS_GIVE_UP_MS, PROGRESS_TICK_MS, SPEEDS } from './constants';
+import { SPEEDS } from '../shell/constants';
+import { ACTIONS_GIVE_UP_MS } from './constants';
 
 interface Manifest {
   clips: Record<string, { file: string }>;
 }
 
-/** Plays the intro one step at a time, like a video: the line is spoken (recorded voice when there is a clip, the browser's voice when there isn't) while the instructor works in the app, and the step ends when both are done. Pausing, asking a question or taking the mouse stops it; resuming plays the current step again from its start, on the app's sample data. */
+/** Plays the intro one step at a time: the line is spoken (recorded voice when there is a clip, the browser's voice when there isn't) while the instructor works in the app, and the step ends when both are done, or, on the learner's turn, when they press what they were asked to. Pausing, asking a question or taking the mouse stops it; resuming plays the current step again from its start, on the app's sample data. */
 export function useCourseIntro(steps: IntroStep[], holdOff: boolean) {
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
@@ -21,7 +22,6 @@ export function useCourseIntro(steps: IntroStep[], holdOff: boolean) {
   const [epoch, setEpoch] = useState(0);
   const [voiceDone, setVoiceDone] = useState<string | null>(null);
   const [actionsDone, setActionsDone] = useState<string | null>(null);
-  const [elapsed, setElapsed] = useState({ index: 0, ms: 0 });
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -32,7 +32,7 @@ export function useCourseIntro(steps: IntroStep[], holdOff: boolean) {
       .catch(() => setManifest(null));
   }, []);
 
-  // Looking away pauses it, like a video would.
+  // Looking away pauses it.
   useEffect(() => {
     const onVisibility = () => {
       if (document.hidden) setPaused(true);
@@ -83,15 +83,16 @@ export function useCourseIntro(steps: IntroStep[], holdOff: boolean) {
   const voiceOk = !!runKey && voiceDone === runKey;
   const actionsOk = !!runKey && (!hasActions || actionsDone === runKey);
 
-  // The step ends when the line and the instructor are both done.
+  // The step ends when the line and the instructor are both done, unless the learner has something to do.
+  const waiting = !!step?.await;
   useEffect(() => {
-    if (!voiceOk || !actionsOk) return;
+    if (!voiceOk || !actionsOk || waiting) return;
     const id = setTimeout(
       () => (index === steps.length - 1 ? setFinished(true) : setIndex(index + 1)),
       NEXT_GAP_MS / speed,
     );
     return () => clearTimeout(id);
-  }, [voiceOk, actionsOk, index, steps.length, speed]);
+  }, [voiceOk, actionsOk, waiting, index, steps.length, speed]);
 
   // An app frame that never answers must not freeze the tour once the line is finished.
   useEffect(() => {
@@ -99,17 +100,6 @@ export function useCourseIntro(steps: IntroStep[], holdOff: boolean) {
     const id = setTimeout(() => setActionsDone(runKey), ACTIONS_GIVE_UP_MS / speed);
     return () => clearTimeout(id);
   }, [runKey, voiceOk, actionsOk, speed]);
-
-  // Progress is counted in normal-speed milliseconds, so it lines up with the timeline whatever the speed.
-  useEffect(() => {
-    if (!runKey) return;
-    const startedAt = Date.now();
-    const id = setInterval(
-      () => setElapsed({ index, ms: (Date.now() - startedAt) * speed }),
-      PROGRESS_TICK_MS,
-    );
-    return () => clearInterval(id);
-  }, [runKey, index, speed]);
 
   // Whatever stops the intro also stops its voice, including leaving the page.
   useEffect(() => {
@@ -122,6 +112,8 @@ export function useCourseIntro(steps: IntroStep[], holdOff: boolean) {
     // A tap is what lets the browser play sound, so the audio element is made here.
     audioRef.current ??= new Audio();
     setStarted(true);
+    // Looking away before Play would otherwise leave it paused at its very first step.
+    setPaused(false);
   }, []);
 
   const jumpTo = (i: number) => {
@@ -140,10 +132,10 @@ export function useCourseIntro(steps: IntroStep[], holdOff: boolean) {
     finished,
     speed,
     runKey,
-    elapsed: elapsed.index === index ? elapsed.ms : 0,
+    /** The learner's turn: the line is said and the intro is waiting for their tap. */
+    yourTurn: waiting && voiceOk && actionsOk,
     start,
     pause: () => setPaused(true),
-    resume: () => setPaused(false),
     togglePause: () => setPaused((p) => !p),
     toggleMute: () => setMuted((m) => !m),
     setSpeed,
@@ -153,7 +145,10 @@ export function useCourseIntro(steps: IntroStep[], holdOff: boolean) {
       setEpoch((e) => e + 1);
     },
     actionsFinished: (key: string) => setActionsDone(key),
-    next: () => (index === steps.length - 1 ? setFinished(true) : jumpTo(index + 1)),
+    /** The learner pressed what the step asked for. Early is fine: they did it before being told. */
+    tapped: () => {
+      if (waiting) jumpTo(index + 1);
+    },
     back: () => jumpTo(index - 1),
     replay: () => jumpTo(0),
     jumpTo,

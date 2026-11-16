@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > - Earlier topics survive as **theory lessons** the coach can open. When a lesson ends, the learner is back on the project they came from. Those topics have no exercises of their own.
 > - HTML Lesson 1 is a guided tour with the learner's turns inside it (`await.editText`, `addElement`, `source`), then Submit grades the page they ended with. Tour steps can point at part of a line (`part`), show the finished page in the preview (`preview`), keep a `caption` on screen, and end on a `recap`.
 > - An unknown `topicId` still lands on the invoice page.
-> - **The product is Ledgerline, an invoicing app for a freelancer** (clients, invoices with line items, sales tax, totals, paid and overdue status), chosen because the learners are adults and want something tangible and serious. It is not a toy shop: no emoji art, no pastel tiles, restrained slate and teal, realistic sample data in USD. Before Lesson 1 the learner sees a one-time **course intro** (`CourseIntroStage`, `?intro=1` replays it): the finished Ledgerline app (`ledgerlineApp.ts`, hash views) with the coach narrating and an ask-me box. Some theory lessons (`operators`, `primitive-types`, `on-the-page`) and the landing page demo still use the earlier shop context (₹, carts) and are not yet moved to invoicing.
+> - **The product is Ledgerline, an invoicing app for a freelancer** (clients, invoices with line items, sales tax, totals, paid and overdue status), chosen because the learners are adults and want something tangible and serious. It is not a toy shop: no emoji art, no pastel tiles, restrained slate and teal, realistic sample data in USD. Lesson 1 opens on a one-time **course intro** (`useCourseShowcase`, `?intro=1` or "Show me the finished app" replays it). It is not a separate screen or a video: inside Lesson 1's own workspace the preview spreads across the editor and shows the finished Ledgerline app (`ledgerlineApp.ts`, hash views), and the coach walks through it a step at a time in the same strip it uses to build the page, with its hand clicking through the app. A press in the app pauses it, one step is the learner's own tap, ⌘K asks a question, and "Start lesson 1" goes straight into the coach building the page. Some theory lessons (`operators`, `primitive-types`, `on-the-page`) and the landing page demo still use the earlier shop context (₹, carts) and are not yet moved to invoicing.
 > - There is no onboarding or verify flow. The roadmap is the learner's map of where they are and what comes next.
 > - The sections below on **Course Structure**, **Running Application / Story**, **Applied Practice** and the **Learn Page Flow** describe the earlier sequential model. Do not implement product flow from them. Their authoring rules for beats, the real-app exercise, the check script, coach walkthroughs and styling still apply to every project and its theory lessons.
 > - The product rests on **three pillars**, described in [Product Pillars](#product-pillars-planned). Most of their extra behavior is **planned, not built**. The scope there (a real backend) overrides the frontend-only endpoint in [Product Scope & Endpoint](#product-scope--endpoint).
@@ -28,7 +28,7 @@ A YouTube instructor shows how to do it step by step. Here the **coach does the 
 - The learner can **stop it at any moment and change anything**, the way Scrimba works: pause, click into the editor, edit, run. Nothing is locked while paused.
 - Pressing **Continue resumes the coach's script**. Decision: **resume overwrites with the script.** The next step restores the scripted code for the file it touches, so the learner's experiment is replaced when the coach types. Say this plainly in the UI before it happens (for example a short "the coach will now type its version" caption), so a learner never loses work by surprise, and keep their paused edits in undo history so ⌘Z/Ctrl+Z still brings them back.
 - The existing tour mechanics (`type`, `create`, `at`, `cues`, `await`, `preview`, `recap`) are the foundation. Pause/resume and learner edits mid-script are the new part.
-- The same rules as [Coach Walkthroughs](#coach-walkthroughs) apply: the coach narrates, the learner acts at least once, the product stays where it is, the card is docked.
+- The same rules as [Coach Walkthroughs](#coach-walkthroughs) apply: the coach narrates, the learner acts at least once, the product stays where it is, the coach stays in the bottom strip.
 
 ## 2. Exercises that build the project (not in YouTube, not in ChatGPT)
 
@@ -991,7 +991,7 @@ A package exposes only what its `src/index.ts` exports; import other packages by
 - **AI calls.** Prompts never live in components or browser code. Every model call goes through `askModel`, and every reply is validated with zod before use. Browser calls resolve `null` on failure, and the UI tells the learner plainly instead of guessing.
 - **Errors.** Services catch their own errors and return `null` or an empty value, so callers don't wrap them in try/catch again.
 - **Analytics.** PostHog events are `snake_case` and are declared in `packages/analytics/src/events.ts`; `track()` only accepts a declared event with its declared properties.
-- **Colors.** Code and coach-panel colors are tokens in `globals.css` (`bg-code-bg`, `text-code-keyword`, `bg-surface-raised`). No raw hex in a component, except where a library can't read CSS variables (Monaco, an SVG illustration, a framer-motion color animation).
+- **Colors.** Every colour is a design-system token in `globals.css` (see [Styling](#styling-the-design-system) and `docs/design-system.md`). No raw hex and no raw Tailwind palette class (`emerald-400`, `sky-300`) in a component, except where a library can't read CSS variables (Monaco, an SVG illustration, a framer-motion color animation).
 - **React Compiler lint rules** (`react-hooks/refs`, `set-state-in-effect`, `immutability`, `preserve-manual-memoization`). Patterns that satisfy them here:
   - derive state from the previous render rather than reading or writing refs during render or inside `useMemo`;
   - remount with `key` rather than resetting state in an effect;
@@ -1156,7 +1156,7 @@ A brief where the learner only presses Continue is a slideshow. **At least one b
 Each of these was arrived at by getting it wrong first:
 
 - **The learner acts; the coach narrates.** A beat with `await: 'tap'` does not advance until they press the app's own button. "I broke it" is a completely different memory from "I watched it break." The coach asks — it never taps for them.
-- **The coach's card is docked, never floating.** It sits under the preview in the right column (`CoachCard`), so it never covers the code or the page the learner is reading. Only the pointer (ring, hand, trail) moves.
+- **The coach lives in the bottom strip, never a floating card.** `CoachDock` sits under the editor and preview, so it never covers the code or the page the learner is reading. Only the pointer (ring, hand, trail) moves.
 - **Nothing moves.** An earlier version flew the product from the side panel to centre stage. It was unreadable, and it broke the learner's map of the screen ("where did it go / where did it come back to"). The product stays exactly where it will live for the rest of the exercise; the room dims around it instead.
 - **Dim everything except the product, the coach, and the code the coach is talking about.** Those are the attention. The tour dims the regions it is not on. Fading the preview would hide the thing the coach is pointing at.
 - **A pointing finger only on something tappable.** A ring says "look here"; a finger says "press here." A finger on a number a beginner can't press is an instruction they will try to follow.
@@ -1225,21 +1225,19 @@ If it would look identical either way, it is displaying values, not teaching. Sh
 
 ---
 
-# Styling
+# Styling: the design system
 
-The project uses Tailwind CSS v4. Custom design tokens are defined in `app/globals.css`.
+**The design system is the single source of truth for every screen, and it lives in [`docs/design-system.md`](docs/design-system.md).** Read that file before writing or changing any UI. Its tokens live in `apps/web/app/globals.css`, its primitives in `packages/ui`, and the doc holds every token, the reserved-colour rules, typography, spacing, radius, component specs and the avoid-list.
 
-Prefer existing tokens such as:
+**If a screen needs a colour, size, radius, shadow or treatment the system does not define, do not invent it in the component. Ask first, then add it to `globals.css` and `docs/design-system.md`, and only then use it.** Keep the two in agreement in the same change.
 
-- `bg-background`
-- `text-text-high`
-- `text-text-low`
-- `border-border`
-- `bg-surface`
+Non-negotiables, in short (the doc has the full rules):
 
-Do not hardcode colors when an existing design token is appropriate.
-
-The visual style should feel: focused, modern, calm, technical, premium, approachable. Avoid excessive visual noise.
+- Every colour is a token. No raw hex, no raw Tailwind palette class (`emerald-400`), no new colour without a functional reason.
+- Reserved colours: progress violet is progress only, success green is Run and success only, danger red is errors only, the coach gold marks only what the coach is doing and is used small.
+- Type, spacing and radius come from the scale. No arbitrary `[px]` sizes or spacing.
+- Buttons are `Button` / `buttonClass`, icons come from `packages/ui/src/Icons.tsx`.
+- Legacy dark tokens, raw palette classes and `legacy-*` button variants remain only in the theory beats and a few `/learn` shell pieces (listed in the doc's Migration status); do not use them in new code.
 
 ---
 

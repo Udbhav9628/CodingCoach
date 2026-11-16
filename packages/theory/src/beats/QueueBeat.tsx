@@ -172,7 +172,7 @@ export function QueueBeat({ beat, onContinue }: Props) {
             {formatContent(beat.payoff)}
           </p>
           <div className="mt-6">
-            <Button variant="primary-glass" size="cta" onClick={onContinue}>
+            <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
               Continue <NavArrow />
             </Button>
           </div>

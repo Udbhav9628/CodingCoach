@@ -1,5 +1,7 @@
 'use client';
 
+import { CheckIcon, FOCUS_RING } from '@coding-coach/ui';
+
 interface Item {
   label: string;
   done: boolean;
@@ -7,45 +9,52 @@ interface Item {
   selected: boolean;
 }
 
-export function GoalList({ items, onPick }: { items: Item[]; onPick: (index: number) => void }) {
+/** The project's goals, ticked as they work. The one to do next is the active step, so it is violet. */
+export function GoalList({
+  items,
+  onPick,
+  className = '',
+}: {
+  items: Item[];
+  onPick: (index: number) => void;
+  className?: string;
+}) {
   return (
     <div
       data-goal-list
-      className="absolute left-3 top-3 z-[60] w-[280px] max-h-[calc(100%-240px)] overflow-y-auto rounded-xl border border-white/10 bg-surface-raised shadow-2xl pointer-events-auto"
+      className={`w-[300px] overflow-y-auto rounded-card border border-line bg-paper py-2 shadow-dropdown ${className}`}
     >
-      <p className="px-3.5 pt-3 pb-1 text-[11px] font-bold uppercase tracking-widest text-text-low">
-        Tasks
-      </p>
-      <ul className="px-1.5 pb-2">
+      <p className="px-4 pb-1 pt-1 text-caption font-medium text-secondary">Goals</p>
+      <ul className="px-2">
         {items.map((item, i) => (
           <li key={item.label}>
             <button
+              type="button"
               onClick={() => onPick(i)}
-              className={`w-full flex items-start gap-2 rounded-lg px-2 py-1.5 text-left transition-colors ${
-                item.selected ? 'bg-white/[0.08]' : 'hover:bg-white/[0.04]'
+              className={`flex w-full items-start gap-2.5 rounded-input px-2 py-2 text-left transition-colors ${FOCUS_RING} ${
+                item.selected ? 'bg-subtle' : 'hover:bg-subtle'
               }`}
             >
               <span
-                className={`mt-0.5 w-4 h-4 shrink-0 rounded-full border flex items-center justify-center text-[10px] ${
+                className={`mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border ${
                   item.done
-                    ? 'border-emerald-400 bg-emerald-400 text-black'
+                    ? 'border-success bg-success text-paper'
                     : item.now
-                      ? 'border-primary text-primary'
-                      : 'border-white/25 text-transparent'
+                      ? 'border-progress'
+                      : 'border-line'
                 }`}
               >
-                {item.done ? '✓' : '●'}
+                {item.done && <CheckIcon className="size-3" strokeWidth={3} />}
+                {!item.done && item.now && <span className="size-1.5 rounded-full bg-progress" />}
               </span>
               <span className="min-w-0">
                 <span
-                  className={`block text-[13px] leading-snug ${
-                    item.selected ? 'text-text-high' : 'text-text-low'
-                  }`}
+                  className={`block text-small ${item.selected || item.now ? 'text-ink' : 'text-secondary'}`}
                 >
                   {item.label}
                 </span>
                 {item.now && (
-                  <span className="mt-0.5 block text-[10px] font-bold uppercase tracking-wider text-primary">
+                  <span className="mt-0.5 block text-micro font-semibold uppercase tracking-wider text-progress">
                     Now
                   </span>
                 )}

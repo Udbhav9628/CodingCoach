@@ -35,7 +35,7 @@ export function LedgerlinePreview({
   }, [virtualWidth]);
 
   return (
-    <div ref={box} className="relative min-h-0 flex-1 overflow-hidden bg-white">
+    <div ref={box} className="relative min-h-0 flex-1 overflow-hidden bg-paper">
       {size && (
         <div
           className="absolute left-0 top-0 origin-top-left"
@@ -43,13 +43,7 @@ export function LedgerlinePreview({
         >
           {/* Each run resets the app to its own screen, so the view is never changed from here:
               pausing must leave the app where it is. */}
-          <AppFrame
-            view="dashboard"
-            run={run}
-            onActionsDone={onActionsDone}
-            onTouch={onTouch}
-            onActivity={noop}
-          />
+          <AppFrame view="dashboard" run={run} onActionsDone={onActionsDone} onTouch={onTouch} />
         </div>
       )}
     </div>

@@ -12,7 +12,7 @@ import {
   findTopic,
   HTML_1_TOPIC_ID,
 } from '@coding-coach/content';
-import { CourseIntroStage } from '@coding-coach/coach';
+import { useCourseShowcase } from '@coding-coach/coach';
 import { TheoryFlow } from '@coding-coach/theory';
 import {
   AppWorkspace,
@@ -77,14 +77,14 @@ function LearnPageContent() {
   const project = useProjectFiles(currentTask);
   const [goalResults, setGoalResults] = useState<CheckResult[] | null>(null);
 
-  // `?intro=1` plays it again.
+  // The course intro: the coach showing the finished app in Lesson 1's own preview. `?intro=1` plays it
+  // again, and so does "Show me the finished app" mid-lesson.
+  const hasIntro = currentTopic.id === HTML_1_TOPIC_ID && !isMobile;
   const introSeen = useIntroSeen(currentTopic.id);
   const [introLeft, setIntroLeft] = useState(false);
+  const [introAgain, setIntroAgain] = useState(false);
   const showIntro =
-    currentTopic.id === HTML_1_TOPIC_ID &&
-    !isMobile &&
-    !introLeft &&
-    (!introSeen || searchParams.get('intro') === '1');
+    hasIntro && (introAgain || (!introLeft && (!introSeen || searchParams.get('intro') === '1')));
 
   useEffect(() => {
     project.openTask(currentTask, false);
@@ -96,12 +96,11 @@ function LearnPageContent() {
 
   const activeTheory: TheorySection | null = currentTask?.theory?.[0] ?? null;
 
-  const stage: { kind: 'intro' } | { kind: 'theory'; theory: TheorySection } | { kind: 'editor' } =
-    showIntro
-      ? { kind: 'intro' }
-      : viewMode === 'theory' && activeTheory
-        ? { kind: 'theory', theory: activeTheory }
-        : { kind: 'editor' };
+  const stage: { kind: 'theory'; theory: TheorySection } | { kind: 'editor' } = showIntro
+    ? { kind: 'editor' }
+    : viewMode === 'theory' && activeTheory
+      ? { kind: 'theory', theory: activeTheory }
+      : { kind: 'editor' };
 
   const resolvedCelebration: Celebration | null = currentTask?.celebration ?? null;
 
@@ -201,18 +200,30 @@ function LearnPageContent() {
 
   let stageContent: ReactNode = null;
 
-  const leaveIntro = () => {
+  // Ending the intro on "Start lesson 1" goes straight into the coach building the page (or back to where it
+  // was paused), so it reads as one session with the same coach. A skip leaves the lesson's Play to the learner.
+  const leaveIntro = (startLesson: boolean) => {
     try {
       localStorage.setItem(introKey(currentTopic.id), String(Date.now()));
     } catch {
       // Private mode: the intro may play again next time, which is better than a crash.
     }
     setIntroLeft(true);
+    setIntroAgain(false);
+    const lesson = project.coachView;
+    if (!startLesson || !lesson) return;
+    if (!lesson.started) lesson.onStart();
+    else if (lesson.paused) lesson.onPause();
+  };
+  const showcase = useCourseShowcase({ onDone: leaveIntro });
+  const showAppAgain = () => {
+    const lesson = project.coachView;
+    if (lesson?.started && !lesson.paused) lesson.onHardPause();
+    setIntroAgain(true);
+    showcase.replay();
   };
 
-  if (stage.kind === 'intro') {
-    stageContent = <CourseIntroStage onDone={leaveIntro} />;
-  } else if (appProject && stage.kind === 'editor' && !isMobile) {
+  if (appProject && stage.kind === 'editor' && !isMobile) {
     const visibleGoals = (appProject.goals ?? []).slice(0, project.reachedGoals);
     const goalStatus = visibleGoals.map(
       (goal) => !!goalResults?.find((result) => result.label === goal.label)?.pass,
@@ -224,6 +235,11 @@ function LearnPageContent() {
         {project.files && (
           <AppWorkspace
             key={currentTask?.id}
+            crumbs={
+              currentTopic.id === HTML_1_TOPIC_ID
+                ? ['HTML', `Lesson 1 · ${currentTopic.title}`]
+                : ['Projects', currentTopic.title]
+            }
             onGoals={(results) => {
               setGoalResults(results);
               project.syncGoals(results);
@@ -267,6 +283,8 @@ function LearnPageContent() {
               project.tourNotify({ type: 'app', id });
             }}
             editorLocked={!!project.coachView && !project.coachView.editable}
+            showcase={showIntro ? showcase : undefined}
+            onShowApp={hasIntro && !showIntro ? showAppAgain : undefined}
           />
         )}
       </div>

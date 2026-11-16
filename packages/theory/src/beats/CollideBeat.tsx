@@ -211,7 +211,7 @@ export function CollideBeat({ beat, onContinue }: Props) {
           transition={{ delay: 0.35, duration: 0.3 }}
           className="mt-8 w-full"
         >
-          <Button variant="primary-glass" size="cta" onClick={onContinue}>
+          <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
             Continue <NavArrow />
           </Button>
         </motion.div>

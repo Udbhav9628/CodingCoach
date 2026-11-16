@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import type { HelpAsk } from '@coding-coach/ai';
+import { Button } from '@coding-coach/ui';
+import { AskBox } from '../shell/AskBox';
+import { STRIP_LINK, STRIP_OPTION } from '../shell/constants';
 import { ReplyChips, type ReplyIntent } from './ReplyChips';
 
 interface Props {
@@ -13,47 +15,29 @@ interface Props {
   onDone: () => void;
 }
 
-const option =
-  'rounded-full border border-border px-3 py-1 text-[12.5px] text-text-high hover:bg-white/[0.06] hover:border-primary/50';
-
+/** Under the coach's answer in the strip: how the learner answers its question, or carries on. */
 export function HelpReply({ asked, ask, lesson, onLesson, onSend, onDone }: Props) {
-  const [text, setText] = useState('');
-  const send = () => {
-    if (text.trim()) onSend(text.trim());
-  };
-
   if (lesson)
     return (
-      <div className="mt-3 space-y-2">
-        <button
-          type="button"
-          onClick={onLesson}
-          className="w-full rounded-lg bg-primary px-3 py-2 text-left text-[13px] font-semibold text-white hover:bg-primary/90"
-        >
-          Show me the lesson
-          <span className="block text-[12px] font-normal text-white/80">
-            {lesson} · about 2 minutes
-          </span>
+      <div className="flex items-center gap-3">
+        <Button variant="secondary" size="sm" className="h-8" onClick={onLesson}>
+          Show me the lesson: {lesson}
+        </Button>
+        <span className="text-caption text-code-text-muted">about 2 minutes</span>
+        <span className="flex-1" />
+        <button type="button" onClick={onDone} className={STRIP_LINK}>
+          Not now
         </button>
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={onDone}
-            className="text-[12px] text-text-low hover:text-text-high"
-          >
-            Not now
-          </button>
-        </div>
       </div>
     );
 
   return (
-    <div className="mt-3 space-y-2.5">
+    <div className="flex flex-col gap-2.5">
       {ask?.kind === 'line' && (
-        <div className="space-y-2">
-          <p className="text-[12.5px] text-primary">Tap the line in {ask.file}.</p>
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-small font-medium">Tap the line in {ask.file}.</p>
           {ask.none && (
-            <button type="button" onClick={() => onSend(ask.none!)} className={option}>
+            <button type="button" onClick={() => onSend(ask.none!)} className={STRIP_OPTION}>
               {ask.none}
             </button>
           )}
@@ -62,66 +46,44 @@ export function HelpReply({ asked, ask, lesson, onLesson, onSend, onDone }: Prop
       {ask?.kind === 'choice' && (
         <div className="flex flex-wrap gap-2">
           {ask.options.map((o) => (
-            <button key={o} type="button" onClick={() => onSend(o)} className={option}>
+            <button key={o} type="button" onClick={() => onSend(o)} className={STRIP_OPTION}>
               {o}
             </button>
           ))}
         </div>
       )}
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-        className="flex gap-2"
-      >
-        <input
-          autoFocus={asked && !ask}
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') onDone();
-          }}
-          placeholder={
-            asked
-              ? ask
-                ? 'Or type your answer'
-                : 'Type your answer'
-              : 'Ask more, or tell me what you tried'
-          }
-          className="min-w-0 flex-1 rounded-lg bg-white/[0.06] border border-border px-2.5 py-1.5 text-[13px] text-text-high outline-none focus:border-primary/50"
-        />
-        <button
-          type="submit"
-          disabled={!text.trim()}
-          className="rounded-lg bg-primary px-3 py-1.5 text-[12.5px] font-semibold text-white hover:bg-primary/90 disabled:opacity-40"
-        >
-          Send
-        </button>
-      </form>
+      <AskBox
+        busy={false}
+        label="Send"
+        autoFocus={asked && !ask}
+        onEscape={onDone}
+        onAsk={(text) => onSend(text)}
+        placeholder={
+          asked
+            ? ask
+              ? 'Or type your answer'
+              : 'Type your answer'
+            : 'Ask more, or tell me what you tried'
+        }
+      />
 
-      {!asked && <ReplyChips onPick={(t, intent) => onSend(t, intent)} />}
-
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center gap-2">
         {asked ? (
           <button
             type="button"
             onClick={() => onSend("I don't get the question", 'didnt-understand')}
-            className="text-[12px] text-text-low hover:text-text-high"
+            className={STRIP_LINK}
           >
             I don&apos;t get the question
           </button>
         ) : (
-          <span />
+          <ReplyChips onPick={(t, intent) => onSend(t, intent)} />
         )}
-        <button
-          type="button"
-          onClick={onDone}
-          className="text-[12px] text-text-low hover:text-text-high"
-        >
+        <span className="flex-1" />
+        <Button variant="secondary" size="sm" className="h-8" onClick={onDone}>
           Got it
-        </button>
+        </Button>
       </div>
     </div>
   );

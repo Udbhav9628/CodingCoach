@@ -28,12 +28,12 @@ export function FeatureRow({ className = '' }: { className?: string }) {
       <ul className="grid gap-6 sm:flex sm:justify-between sm:gap-8">
         {FEATURES.map(({ Icon, title, body }, i) => (
           <Fragment key={title}>
-            {i > 0 && <li aria-hidden className="hidden w-px self-stretch bg-site-line sm:block" />}
+            {i > 0 && <li aria-hidden className="hidden w-px self-stretch bg-line sm:block" />}
             <li className="flex items-start gap-4">
-              <Icon className="mt-0.5 size-7 shrink-0 text-site-ink" />
+              <Icon className="mt-0.5 size-7 shrink-0 text-ink" />
               <div>
-                <p className="text-[16px] font-semibold text-site-ink">{title}</p>
-                <p className="mt-0.5 text-[14px] text-site-muted">{body}</p>
+                <p className="text-body font-semibold text-ink">{title}</p>
+                <p className="mt-0.5 text-small text-secondary">{body}</p>
               </div>
             </li>
           </Fragment>

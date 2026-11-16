@@ -5,11 +5,11 @@ import { motion, useAnimate, type Transition, type TargetAndTransition } from 'f
 import { useCoachState, type CoachState } from './CoachContext';
 
 const ringStyle: Record<CoachState, string> = {
-  idle: '0 0 0 2px rgba(139,92,246,0.18)',
-  correct: '0 0 0 3px rgba(52,211,153,0.55), 0 0 14px rgba(52,211,153,0.18)',
-  wrong: '0 0 0 3px rgba(248,113,113,0.55), 0 0 14px rgba(248,113,113,0.18)',
-  thinking: '0 0 0 2px rgba(96,165,250,0.35), 0 0 8px rgba(96,165,250,0.12)',
-  celebrating: '0 0 0 3px rgba(251,191,36,0.65), 0 0 16px rgba(251,191,36,0.22)',
+  idle: '0 0 0 2px rgba(255,225,138,0.6)',
+  correct: '0 0 0 3px rgba(22,131,74,0.55), 0 0 14px rgba(22,131,74,0.18)',
+  wrong: '0 0 0 3px rgba(220,69,69,0.55), 0 0 14px rgba(220,69,69,0.18)',
+  thinking: '0 0 0 2px rgba(255,225,138,0.9), 0 0 8px rgba(255,225,138,0.35)',
+  celebrating: '0 0 0 3px rgba(255,225,138,0.9), 0 0 16px rgba(255,225,138,0.35)',
 };
 
 function SVGCoach({ state, size }: { state: CoachState; size: number }) {
@@ -77,40 +77,33 @@ function SVGCoach({ state, size }: { state: CoachState; size: number }) {
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          <circle cx="30" cy="33" r="24" fill="rgba(139,92,246,0.07)" />
-          <circle
-            cx="30"
-            cy="33"
-            r="20"
-            fill="#16172a"
-            stroke="rgba(139,92,246,0.25)"
-            strokeWidth="1.5"
-          />
-          <polygon points="30,8 11,19 49,19" fill="#6d28d9" />
-          <rect x="11" y="17" width="38" height="5" rx="2.5" fill="#7c3aed" />
+          <circle cx="30" cy="33" r="24" fill="#fff0c2" />
+          <circle cx="30" cy="33" r="20" fill="#202020" stroke="#ffe18a" strokeWidth="1.5" />
+          <polygon points="30,8 11,19 49,19" fill="#202020" />
+          <rect x="11" y="17" width="38" height="5" rx="2.5" fill="#3a3a3a" />
           <line
             x1="49"
             y1="19"
             x2="49"
             y2="29"
-            stroke="#a78bfa"
+            stroke="#ffe18a"
             strokeWidth="1.5"
             strokeLinecap="round"
           />
-          <circle cx="49" cy="30.5" r="2.2" fill="#a78bfa" />
+          <circle cx="49" cy="30.5" r="2.2" fill="#ffe18a" />
           <circle cx="22" cy="38" r="2.8" fill="white" opacity="0.92" />
           <circle cx="38" cy="38" r="2.8" fill="white" opacity="0.92" />
           <circle
             cx={state === 'thinking' ? 21.5 : 23}
             cy={state === 'thinking' ? 36.5 : 39}
             r="1.4"
-            fill="#16172a"
+            fill="#202020"
           />
           <circle
             cx={state === 'thinking' ? 37.5 : 39}
             cy={state === 'thinking' ? 36.5 : 39}
             r="1.4"
-            fill="#16172a"
+            fill="#202020"
           />
           {state === 'correct' || state === 'celebrating' ? (
             // Big smile
@@ -155,17 +148,17 @@ function SVGCoach({ state, size }: { state: CoachState; size: number }) {
           )}
           {(state === 'correct' || state === 'celebrating') && (
             <>
-              <circle cx="14" cy="20" r="2" fill="#34d399" opacity="0.7" />
-              <circle cx="46" cy="18" r="1.5" fill="#34d399" opacity="0.6" />
-              <circle cx="10" cy="38" r="1.5" fill="#fbbf24" opacity="0.6" />
-              <circle cx="50" cy="36" r="1.5" fill="#fbbf24" opacity="0.5" />
+              <circle cx="14" cy="20" r="2" fill="#16834a" opacity="0.7" />
+              <circle cx="46" cy="18" r="1.5" fill="#16834a" opacity="0.6" />
+              <circle cx="10" cy="38" r="1.5" fill="#ffe18a" opacity="0.6" />
+              <circle cx="50" cy="36" r="1.5" fill="#ffe18a" opacity="0.5" />
             </>
           )}
           {state === 'thinking' && (
             <>
-              <circle cx="42" cy="22" r="1.2" fill="#60a5fa" opacity="0.8" />
-              <circle cx="46" cy="17" r="0.8" fill="#60a5fa" opacity="0.6" />
-              <circle cx="49" cy="13" r="0.5" fill="#60a5fa" opacity="0.4" />
+              <circle cx="42" cy="22" r="1.2" fill="#ffe18a" opacity="0.8" />
+              <circle cx="46" cy="17" r="0.8" fill="#ffe18a" opacity="0.6" />
+              <circle cx="49" cy="13" r="0.5" fill="#ffe18a" opacity="0.4" />
             </>
           )}
         </svg>
@@ -190,7 +183,7 @@ export function CoachAvatar({ size = 56, label = true }: { size?: number; label?
         <SVGCoach state={state} size={size} />
       </motion.div>
       {label && (
-        <span className="text-[9px] font-bold text-gray-600 tracking-widest uppercase">Coach</span>
+        <span className="text-micro font-bold uppercase tracking-widest text-secondary">Coach</span>
       )}
     </div>
   );

@@ -221,7 +221,7 @@ export function CauseBeat({ beat, onContinue }: Props) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
         >
-          <Button variant="primary-glass" size="cta" onClick={onContinue}>
+          <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
             Continue
             <NavArrow />
           </Button>

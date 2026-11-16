@@ -128,7 +128,7 @@ export function CelebrationMoment({ celebration, onContinue }: Props) {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.45, duration: 0.4, ease: EASE }}
           >
-            <Button variant="primary-glass" size="cta" onClick={onContinue}>
+            <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
               {celebration.cta ?? 'Keep going'}
               <NavArrow />
             </Button>

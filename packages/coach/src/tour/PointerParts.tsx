@@ -1,35 +1,5 @@
-import type { Rect, TourView } from './types';
+import type { Rect } from './types';
 import type { TourTarget } from '@coding-coach/content';
-import { CoachAvatar } from '@coding-coach/coach-core';
-
-export function PlayGate({ tour }: { tour: TourView }) {
-  return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-[2px]">
-      <div className="w-[340px] rounded-2xl bg-surface-raised border border-white/10 shadow-2xl p-6 text-center">
-        <div className="flex justify-center mb-3">
-          <CoachAvatar size={52} />
-        </div>
-        <h2 className="text-[17px] font-semibold text-white">Watch me build the page</h2>
-        <p className="mt-1.5 text-[13px] text-text-low">
-          About {tour.minutes} {tour.minutes === 1 ? 'minute' : 'minutes'}, with sound. Then
-          it&apos;s your turn.
-        </p>
-        <button
-          onClick={tour.onStart}
-          className="mt-5 w-full rounded-lg bg-primary px-4 py-2.5 text-[14px] font-semibold text-white hover:bg-primary/90"
-        >
-          ▶ Play intro
-        </button>
-        <button
-          onClick={tour.onSkip}
-          className="mt-3 text-[12px] text-text-low hover:text-text-high"
-        >
-          Skip, I&apos;ll explore
-        </button>
-      </div>
-    </div>
-  );
-}
 
 export function arc(a: Rect, b: Rect) {
   const x1 = a.x + a.w,
@@ -39,27 +9,6 @@ export function arc(a: Rect, b: Rect) {
   const mx = (x1 + x2) / 2,
     my = Math.min(y1, y2) - 60;
   return `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`;
-}
-
-export function IconButton({
-  label,
-  onClick,
-  children,
-}: {
-  label: string;
-  onClick: () => void;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      aria-label={label}
-      title={label}
-      className="w-7 h-7 rounded-md text-[11px] hover:bg-white/10 hover:text-text-high"
-    >
-      {children}
-    </button>
-  );
 }
 
 export function same(a: Rect | null, b: Rect | null) {

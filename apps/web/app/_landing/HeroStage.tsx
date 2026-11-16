@@ -128,7 +128,7 @@ function TourWindow({ tour }: { tour: ReturnType<typeof useHeroTour> }) {
 function HandNote() {
   return (
     <div className="flex items-start gap-2 pl-[12%]" aria-hidden>
-      <svg viewBox="0 0 64 44" className="h-11 w-16 shrink-0 text-site-ink" fill="none">
+      <svg viewBox="0 0 64 44" className="h-11 w-16 shrink-0 text-ink" fill="none">
         <path
           d="M60 34C40 40 18 36 10 8M3 15l7-9 7 8"
           stroke="currentColor"
@@ -137,7 +137,7 @@ function HandNote() {
           strokeLinejoin="round"
         />
       </svg>
-      <span className="mt-5 -rotate-3 font-site-hand text-[24px] leading-none text-site-ink">
+      <span className="mt-5 -rotate-3 font-hand text-[24px] leading-none text-ink">
         Write code and see the result instantly
       </span>
     </div>
@@ -153,7 +153,7 @@ function Sparks({ opacity }: { opacity: MotionValue<number> }) {
     <motion.svg
       style={{ opacity }}
       viewBox="0 0 80 80"
-      className="pointer-events-none absolute -right-20 -top-20 size-20 text-site-highlight"
+      className="pointer-events-none absolute -right-20 -top-20 size-20 text-butter"
       fill="none"
       aria-hidden
     >
@@ -255,7 +255,7 @@ function ScrollStage() {
     // page, and comes back the same way, so no stretch of scrolling leaves the screen unchanged.
     <div style={{ height: `calc(100svh - 4rem + ${STOP_AT}px)` }}>
       <div className="sticky top-16 h-[calc(100svh-4rem)] overflow-hidden">
-        <div ref={stage} className="relative mx-auto h-full max-w-[1400px]">
+        <div ref={stage} className="relative mx-auto h-full max-w-page">
           <div className="grid h-full grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] grid-rows-[minmax(0,1fr)_auto] items-center gap-x-12 gap-y-6 px-8 pb-8 pt-6">
             <motion.div
               style={{ opacity: clearOpacity, x: copyX, pointerEvents: clearPointer }}
@@ -289,7 +289,7 @@ function ScrollStage() {
 
             <motion.div
               style={{ opacity: clearOpacity }}
-              className={`col-span-2 border-t border-site-line pt-6 ${OWN_LAYER}`}
+              className={`col-span-2 border-t border-line pt-6 ${OWN_LAYER}`}
             >
               <FeatureRow />
             </motion.div>
@@ -301,7 +301,7 @@ function ScrollStage() {
               y: settleY,
               top: 'calc(var(--land-top, 84px) - 56px)',
             }}
-            className={`absolute inset-x-8 text-center text-[24px] font-semibold tracking-[-0.01em] text-site-ink ${OWN_LAYER}`}
+            className={`absolute inset-x-8 text-center text-[24px] font-semibold tracking-[-0.01em] text-ink ${OWN_LAYER}`}
           >
             Watch the coach walk through the app you&apos;ll build
           </motion.h2>
@@ -370,7 +370,7 @@ function StageDemo({ screen, p, lift, transform, settleOpacity }: StageDemoProps
               transformPerspective: PERSPECTIVE,
               transformOrigin: 'center center',
             }}
-            className="relative rounded-2xl shadow-[0_30px_70px_-24px_rgba(40,25,10,0.45)]"
+            className="relative rounded-panel shadow-panel"
           >
             <Sparks opacity={sparkOpacity} />
             <TourWindow tour={tour} />

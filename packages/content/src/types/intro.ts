@@ -20,4 +20,9 @@ export interface IntroStep {
   point?: string;
   /** What the instructor does in the app, in order, from the start of the line. */
   actions?: IntroAction[];
+  /** Carry on from the screen as the last step left it, instead of resetting to the sample data. For a
+   *  step that follows on from something the learner just did. */
+  keep?: boolean;
+  /** The learner's turn: once the line is said, the intro waits for them to press this element themselves. */
+  await?: { tap: string };
 }

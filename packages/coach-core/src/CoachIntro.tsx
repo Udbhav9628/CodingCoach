@@ -64,7 +64,7 @@ export function CoachIntro({ steps, onPoint, onDone }: Props) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3 }}
         >
-          <Button variant="primary-glass" size="cta" onClick={advance}>
+          <Button variant="legacy-glass" size="legacy-cta" onClick={advance}>
             {step?.button ?? 'Understood'}
             <NavArrow />
           </Button>

@@ -1,17 +1,15 @@
 'use client';
 
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
-import { AnimatePresence } from 'framer-motion';
 import { useTour } from '../tour/useTour';
 import type { TourView } from '../tour/types';
-import { CoachAvatar } from '@coding-coach/coach-core';
 import { findLesson, type Lesson, type TourStep } from '@coding-coach/content';
 import type { PreviewFile } from '@coding-coach/sandbox';
 import type { CheckResult } from '@coding-coach/sandbox';
 import { askCoachHelp } from '@coding-coach/ai';
 import type { CoachHelpRequest, CoachHelpResponse, HelpAsk, ReplyKind } from '@coding-coach/ai';
 import { readPage } from './readPage';
-import { HelpThread, type HelpTurn } from './HelpThread';
+import { HelpPanel, type HelpTurn } from './HelpPanel';
 import { HelpReply } from './HelpReply';
 import { changesSince, snapshot, type Snapshot } from './changesSince';
 import type { ReplyIntent } from './ReplyChips';
@@ -25,7 +23,6 @@ interface Args {
   console: string[];
   goals: RefObject<CheckResult[]>;
   disabled: boolean;
-  nudge: boolean;
 }
 
 type HelpScript = {
@@ -69,10 +66,15 @@ export function useCoachHelp({
   console: logs,
   goals,
   disabled,
-  nudge,
 }: Args): {
   view: TourView | undefined;
-  entry: ReactNode;
+  /** Asking is open, in the strip. */
+  open: boolean;
+  /** Waiting on the coach's answer. */
+  thinking: boolean;
+  toggle: () => void;
+  /** Asking, for the strip; null while it is closed. */
+  thread: ReactNode;
   lineAnswer: LineAnswer | undefined;
   /** The lesson overlay, while one is open. */
   detour: ReactNode;
@@ -143,8 +145,6 @@ export function useCoachHelp({
       goals: goals.current ?? [],
     };
 
-    console.log('request', request);
-
     const answer = await askCoachHelp(request);
 
     if (mine !== latest.current) return;
@@ -208,7 +208,7 @@ export function useCoachHelp({
     );
   }
 
-  // The answer's last step is where they reply, in the bubble itself. Sending
+  // The answer's last step is where they reply, under it in the strip. Sending
   // ends the answer and brings the conversation back while the next one loads.
   const last = view?.isLast && script ? script.steps.at(-1) : undefined;
   const reply = (text: string, intent?: ReplyIntent) => {
@@ -246,47 +246,37 @@ export function useCoachHelp({
     onPick: (line, code) => reply(`Line ${line}: ${code.trim()}`),
   };
 
-  const entry = (
-    <div className="relative">
-      <button
-        onClick={() => setOpen((o) => !o)}
-        disabled={disabled}
-        className={`flex items-center gap-2 rounded-full pl-1 pr-3.5 py-1 border text-[13px] hover:text-text-high hover:bg-white/[0.05] transition-colors disabled:opacity-40 ${
-          nudge && !open
-            ? 'animate-pulse border-primary/60 text-text-high'
-            : 'border-border text-text-low'
-        }`}
-      >
-        <CoachAvatar size={28} />
-        Stuck? Ask me
-      </button>
-
-      <AnimatePresence>
-        {open && !disabled && !script && !lesson && (
-          <HelpThread
-            thread={thread}
-            pending={pending}
-            failed={failed}
-            question={question}
-            onQuestion={(q) => {
-              setQuestion(q);
-              if (failed) setFailed(false);
-            }}
-            onAsk={(text, intent) => {
-              if (!intent) setQuestion('');
-              ask(text, intent);
-            }}
-            onReplay={() => lastAnswer.current && play(lastAnswer.current)}
-            onLesson={openLesson}
-            onReset={reset}
-            onClose={() => setOpen(false)}
-          />
-        )}
-      </AnimatePresence>
-    </div>
-  );
+  const showing = open && !disabled && !script && !lesson;
+  const threadNode = showing ? (
+    <HelpPanel
+      thread={thread}
+      pending={pending}
+      failed={failed}
+      question={question}
+      onQuestion={(q) => {
+        setQuestion(q);
+        if (failed) setFailed(false);
+      }}
+      onAsk={(text, intent) => {
+        if (!intent) setQuestion('');
+        ask(text, intent);
+      }}
+      onReplay={() => lastAnswer.current && play(lastAnswer.current)}
+      onLesson={openLesson}
+      onReset={reset}
+      onClose={() => setOpen(false)}
+    />
+  ) : null;
 
   const detour = lesson ? <LessonDetour lesson={lesson} onReturn={backFromLesson} /> : null;
 
-  return { view: replying, entry, lineAnswer, detour };
+  return {
+    view: replying,
+    open: showing,
+    thinking: !!pending,
+    toggle: () => setOpen((o) => !o),
+    thread: threadNode,
+    lineAnswer,
+    detour,
+  };
 }

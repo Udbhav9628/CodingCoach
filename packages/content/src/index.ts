@@ -4,5 +4,9 @@ export { filesAt, typeInto } from './projects/tourFiles';
 export * from './projects/invoicePage';
 export { invoiceSummary } from './projects/invoice-summary';
 export { findTopic } from './projects/topics';
-export { COURSE_INTRO_STEPS, COURSE_INTRO_QUESTIONS } from './projects/courseIntro';
+export {
+  COURSE_INTRO_STEPS,
+  COURSE_INTRO_QUESTIONS,
+  COURSE_INTRO_RECAP,
+} from './projects/courseIntro';
 export { LEDGERLINE_APP_FILES } from './projects/ledgerlineApp';

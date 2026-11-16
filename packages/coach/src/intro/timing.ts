@@ -2,7 +2,7 @@ import type { IntroAction, IntroStep } from '@coding-coach/content';
 import { NEXT_GAP_MS } from '../constants';
 import { SPEECH_MS_PER_WORD, SPEECH_MIN_MS } from './constants';
 
-// The timeline is drawn from estimates: the browser's voice does not report how long a line will take, and
+// Lengths are estimates: the browser's voice does not report how long a line will take, and
 // the instructor's cursor is paced by the same numbers its driver uses in the app.
 
 const MOVE_MS = 620;
@@ -32,9 +32,4 @@ export function estimateStepMs(step: IntroStep): number {
   const speaking = Math.max(SPEECH_MIN_MS, words * SPEECH_MS_PER_WORD);
   const acting = (step.actions ?? []).reduce((sum, action) => sum + actionMs(action), 0);
   return Math.max(speaking, acting) + NEXT_GAP_MS;
-}
-
-export function formatClock(ms: number): string {
-  const seconds = Math.max(0, Math.round(ms / 1000));
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }

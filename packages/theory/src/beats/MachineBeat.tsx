@@ -194,7 +194,7 @@ function SteppedMachine({ beat, onContinue, onMilestone }: Props) {
           transition={{ duration: 0.3 }}
           className="mt-8 w-full"
         >
-          <Button variant="primary-glass" size="cta" onClick={next}>
+          <Button variant="legacy-glass" size="legacy-cta" onClick={next}>
             {beat.nextLabel ?? 'Next line'} <NavArrow />
           </Button>
         </motion.div>
@@ -207,7 +207,7 @@ function SteppedMachine({ beat, onContinue, onMilestone }: Props) {
           transition={{ delay: 0.3, duration: 0.3 }}
           className="mt-8 w-full"
         >
-          <Button variant="primary-glass" size="cta" onClick={onContinue}>
+          <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
             Continue <NavArrow />
           </Button>
         </motion.div>
@@ -316,7 +316,7 @@ function AllAtOnceMachine({ beat, onContinue, onMilestone }: Props) {
           transition={{ delay: 0.3, duration: 0.3 }}
           className="mt-8 w-full"
         >
-          <Button variant="primary-glass" size="cta" onClick={onContinue}>
+          <Button variant="legacy-glass" size="legacy-cta" onClick={onContinue}>
             Continue <NavArrow />
           </Button>
         </motion.div>

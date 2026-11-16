@@ -43,9 +43,10 @@ const PREVIEW_RUNTIME = String.raw`
 
   var style = document.createElement('style');
   style.textContent =
-    '.__coach-ring{outline:2px solid #7aa2f7!important;outline-offset:4px;border-radius:10px;' +
-    'animation:__coachPulse 1.5s ease-in-out infinite}' +
-    '@keyframes __coachPulse{0%,100%{outline-color:rgba(122,162,247,.95)}50%{outline-color:rgba(122,162,247,.2)}}' +
+    // The coach's pointer: a thin coach-gold outline with a faint halo, small enough to read as one mark.
+    '.__coach-ring{outline:2px solid #d6ad45!important;outline-offset:4px;border-radius:8px;' +
+    'box-shadow:0 0 0 7px rgba(214,173,69,.16)!important;animation:__coachPulse 1.8s ease-in-out infinite}' +
+    '@keyframes __coachPulse{0%,100%{box-shadow:0 0 0 7px rgba(214,173,69,.2)}50%{box-shadow:0 0 0 7px rgba(214,173,69,.06)}}' +
     '#__coach-finger{position:fixed;z-index:2147483647;font-size:20px;pointer-events:none;' +
     'animation:__coachNudge 1.1s ease-in-out infinite}' +
     '@keyframes __coachNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(-6px)}}' +
