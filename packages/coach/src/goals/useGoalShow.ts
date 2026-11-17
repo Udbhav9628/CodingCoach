@@ -179,15 +179,16 @@ export function useGoalShow({ goals, blank, goalIndex, run, onDone, autoClose = 
       rate,
       onPause: () => setPaused((p) => !p),
       onHardPause: () => setPaused(true),
-      onReplay: () => {
-        setEnded(null);
-        setPaused(false);
-        setNonce((n) => n + 1);
-      },
       onBack: () => {
         setEnded(null);
         setPaused(false);
         setIndex((i) => Math.max(0, i - 1));
+        setNonce((n) => n + 1);
+      },
+      onForward: () => {
+        setEnded(null);
+        setPaused(false);
+        setIndex((i) => Math.min(steps.length - 1, i + 1));
         setNonce((n) => n + 1);
       },
       onChapter: () => {},

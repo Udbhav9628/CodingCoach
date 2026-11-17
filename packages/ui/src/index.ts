@@ -7,3 +7,4 @@ export * from './Icons';
 export * from './MarkdownRenderer';
 export * from './motion';
 export * from './Tag';
+export * from './Tooltip';

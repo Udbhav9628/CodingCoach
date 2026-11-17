@@ -78,11 +78,19 @@ export function useCourseShowcase({
     setFailed(false);
     setReply(null);
     setHistory((h) => [...h.slice(-6), { role: 'user', content: text }]);
+
+    console.log('Question:', text);
+    console.log('History:', history);
+    console.log('Current step:', step);
+    console.log('Current view:', step.view);
+    console.log('Current chapter', step.chapter);
+    console.log('Current voice', step.voice);
+
     const answer = await askCourseIntro({
       question: text,
       history,
       view: step.view,
-      moment: `${step.chapter}: ${step.say}`,
+      moment: `${step.chapter}: ${step.voice}`,
     });
     setBusy(false);
     if (!answer) {
@@ -99,7 +107,7 @@ export function useCourseShowcase({
     onStart: intro.start,
     minutes: MINUTES,
     startLine: "Hi, I'm your coach. Let me show you the app you'll build",
-    say: step.say,
+    say: step.voice,
     typing: false,
     focus: 'browser',
     paused: intro.paused || intro.finished,
@@ -114,8 +122,8 @@ export function useCourseShowcase({
     rate: intro.speed,
     onPause: intro.togglePause,
     onHardPause: intro.pause,
-    onReplay: intro.restart,
     onBack: intro.back,
+    onForward: () => intro.jumpTo(intro.index + 1),
     onChapter: intro.jumpTo,
     onMute: intro.toggleMute,
     onRate: () => intro.setSpeed(SPEEDS[(SPEEDS.indexOf(intro.speed) + 1) % SPEEDS.length]),

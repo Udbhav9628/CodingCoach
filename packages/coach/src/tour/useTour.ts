@@ -402,13 +402,8 @@ export function useTour(
       rate,
       onPause: () => setPaused((p) => !p),
       onHardPause: () => setPaused(true),
-      onReplay: () => {
-        if (audioRef.current) audioRef.current.dataset.key = '';
-        setCueIdx(0);
-        setPaused(false);
-        setNonce((x) => x + 1);
-      },
       onBack: () => goTo(index - 1, true),
+      onForward: () => goTo(index + 1, true),
       onChapter: (n) => goTo(n, true),
       onMute: () => {
         const next = !muted;

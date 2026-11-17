@@ -11,6 +11,7 @@ import {
   FOCUS_RING,
   ReloadIcon,
   ShrinkIcon,
+  Tooltip,
 } from '@coding-coach/ui';
 import { ReviewStatus } from './types';
 import {
@@ -905,14 +906,20 @@ export function AppWorkspace({
             onClick={dismissed ? resume : ask}
           />
           <span data-tour="submit" className={dim('submit')}>
-            <Button
-              size="sm"
-              className="h-8"
-              onClick={handleSubmit}
-              disabled={checking || !!tour || goalOn || !!showcase}
+            <Tooltip
+              label={tour || showcase ? 'Available after the walkthrough' : 'Check your page'}
+              side="bottom"
+              align="end"
             >
-              {checking ? 'Checking…' : 'Submit for review'}
-            </Button>
+              <Button
+                size="sm"
+                className="h-8"
+                onClick={handleSubmit}
+                disabled={checking || !!tour || goalOn || !!showcase}
+              >
+                {checking ? 'Checking…' : 'Submit for review'}
+              </Button>
+            </Tooltip>
           </span>
         </>
       }
@@ -1069,41 +1076,48 @@ export function AppWorkspace({
                 <span className="flex-1" />
                 {!showcase && (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => setReloadNonce((n) => n + 1)}
-                      aria-label="Reload the page"
-                      title="Reload"
-                      className={PREVIEW_ICON}
-                    >
-                      <ReloadIcon className="size-3.5" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={openInTab}
-                      aria-label="Open the page in a new tab"
-                      title={site ? `Open ${site.url} in a new tab` : 'Open in a new tab'}
-                      className={PREVIEW_ICON}
-                    >
-                      <ExternalLinkIcon className="size-3.5" />
-                    </button>
-                    {!touring && (
+                    <Tooltip label="Reload the page" side="bottom">
                       <button
                         type="button"
-                        onClick={() => setPreviewWide((w) => !w)}
-                        aria-pressed={wide}
-                        aria-label={
-                          wide ? 'Back to the code' : 'Show the page across the workspace'
-                        }
-                        title={wide ? 'Back to the code (Esc)' : 'Expand the preview'}
+                        onClick={() => setReloadNonce((n) => n + 1)}
+                        aria-label="Reload the page"
                         className={PREVIEW_ICON}
                       >
-                        {wide ? (
-                          <ShrinkIcon className="size-3.5" />
-                        ) : (
-                          <ExpandIcon className="size-3.5" />
-                        )}
+                        <ReloadIcon className="size-3.5" />
                       </button>
+                    </Tooltip>
+                    <Tooltip label="Open in a new tab" side="bottom">
+                      <button
+                        type="button"
+                        onClick={openInTab}
+                        aria-label="Open the page in a new tab"
+                        className={PREVIEW_ICON}
+                      >
+                        <ExternalLinkIcon className="size-3.5" />
+                      </button>
+                    </Tooltip>
+                    {!touring && (
+                      <Tooltip
+                        label={wide ? 'Back to the code (Esc)' : 'Expand the preview'}
+                        side="bottom"
+                        align="end"
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setPreviewWide((w) => !w)}
+                          aria-pressed={wide}
+                          aria-label={
+                            wide ? 'Back to the code' : 'Show the page across the workspace'
+                          }
+                          className={PREVIEW_ICON}
+                        >
+                          {wide ? (
+                            <ShrinkIcon className="size-3.5" />
+                          ) : (
+                            <ExpandIcon className="size-3.5" />
+                          )}
+                        </button>
+                      </Tooltip>
                     )}
                   </>
                 )}

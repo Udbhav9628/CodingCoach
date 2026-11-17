@@ -8,7 +8,12 @@ import {
   CaptionsIcon,
   CloseIcon,
   FOCUS_RING,
-  MoreIcon,
+  AppWindowIcon,
+  FastForwardIcon,
+  GaugeIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
+  Tooltip,
   MuteIcon,
   PauseIcon,
   PlayIcon,
@@ -17,7 +22,6 @@ import {
 import type { TourView } from '../tour/types';
 import { CoachMark } from './CoachMark';
 import { STRIP_LINK } from './constants';
-import { usePopover } from './usePopover';
 
 /** What the coach is doing, which decides what the strip shows. */
 export type DockMoment =
@@ -41,7 +45,7 @@ interface Props {
   onDismiss: () => void;
   /** What the moment needs under the line: a question and its answer, ways to reply, the recap. */
   panel?: ReactNode;
-  /** Show the finished app again, from the ⋯ menu. */
+  /** Show the finished app again. */
   onShowApp?: () => void;
 }
 
@@ -66,7 +70,6 @@ export function CoachDock({
   const handover = playing && tour!.yourTurn;
   // The label already says it, so a line that opens with "Your turn." doesn't say it twice.
   const line = tour ? (handover ? tour.say.replace(/^your turn[.,:!]?\s*/i, '') : tour.say) : '';
-  const stepped = playing && tour!.total > 1 && tour!.kind !== 'help';
 
   return (
     <div
@@ -77,11 +80,6 @@ export function CoachDock({
         <CoachMark />
         <State moment={moment} typingFile={typingFile} />
         <span className="flex-1" />
-        {stepped && (
-          <span className="text-caption tabular-nums text-code-text-muted">
-            Step {tour!.index + 1} of {tour!.total}
-          </span>
-        )}
         {playing && (
           <TourControls
             tour={tour!}
@@ -90,9 +88,16 @@ export function CoachDock({
             onShowApp={tour!.kind === 'showcase' ? undefined : onShowApp}
           />
         )}
-        <button type="button" onClick={onDismiss} aria-label="Put the coach away" className={ICON}>
-          <CloseIcon className="size-4" />
-        </button>
+        <Tooltip label="Put the coach away" align="end">
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="Put the coach away"
+            className={ICON}
+          >
+            <CloseIcon className="size-4" />
+          </button>
+        </Tooltip>
       </div>
 
       <div className="scroll-quiet flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3">
@@ -206,85 +211,87 @@ function TourControls({
   onCaptions: () => void;
   onShowApp?: () => void;
 }) {
-  const { open, setOpen, ref } = usePopover();
-  const item = `w-full px-3 py-1.5 text-left text-small text-code-text hover:bg-code-bg ${FOCUS_RING}`;
-  const run = (action: () => void) => () => {
-    setOpen(false);
-    action();
-  };
+  const stepped = tour.total > 1 && tour.kind !== 'help';
+  const skip =
+    tour.kind === 'help'
+      ? 'Close the answer'
+      : tour.kind === 'showcase'
+        ? 'Skip to lesson 1'
+        : 'Skip the walkthrough';
   return (
     <div className="flex shrink-0 items-center">
-      <button
-        type="button"
-        onClick={onCaptions}
-        aria-pressed={captions}
-        aria-label="Captions"
-        className={`${ICON} ${captions ? 'text-code-text' : ''}`}
-      >
-        <CaptionsIcon className="size-4" />
-      </button>
-      <button
-        type="button"
-        onClick={tour.onMute}
-        aria-label={tour.muted ? 'Unmute' : 'Mute'}
-        className={ICON}
-      >
-        {tour.muted ? <MuteIcon className="size-4" /> : <VolumeIcon className="size-4" />}
-      </button>
-      <button
-        type="button"
-        onClick={tour.onPause}
-        aria-label={tour.paused ? 'Continue' : 'Pause'}
-        className={ICON}
-      >
-        {tour.paused ? <PlayIcon className="size-4" /> : <PauseIcon className="size-4" />}
-      </button>
-      <div ref={ref} className="relative">
+      {stepped && (
+        <>
+          <IconButton label="Go back one step" onClick={tour.onBack} disabled={tour.index === 0}>
+            <SkipBackIcon className="size-4" />
+          </IconButton>
+          <IconButton label="Go to the next step" onClick={tour.onForward} disabled={tour.isLast}>
+            <SkipForwardIcon className="size-4" />
+          </IconButton>
+        </>
+      )}
+      <Tooltip label="Change how fast I talk">
         <button
           type="button"
-          onClick={() => setOpen(!open)}
-          aria-label="More"
-          aria-expanded={open}
-          className={ICON}
+          onClick={tour.onRate}
+          aria-label={`Speed ${tour.rate}×`}
+          className={`flex h-8 shrink-0 items-center gap-1 rounded-input px-2 text-caption tabular-nums text-code-text-muted transition-colors hover:bg-code-bg hover:text-code-text ${FOCUS_RING}`}
         >
-          <MoreIcon className="size-4" />
+          <GaugeIcon className="size-4" />
+          {tour.rate}×
         </button>
-        {open && (
-          <ul className="absolute bottom-full right-0 z-[60] mb-2 w-60 rounded-card border border-code-line bg-code-hover py-1 shadow-dropdown">
-            <li>
-              <button type="button" className={item} onClick={tour.onBack}>
-                Back one step
-              </button>
-            </li>
-            <li>
-              <button type="button" className={item} onClick={tour.onReplay}>
-                Replay this step
-              </button>
-            </li>
-            <li>
-              <button type="button" className={item} onClick={tour.onRate}>
-                Speed <span className="tabular-nums text-code-text-muted">{tour.rate}×</span>
-              </button>
-            </li>
-            {onShowApp && (
-              <li>
-                <button type="button" className={item} onClick={run(onShowApp)}>
-                  Show me the finished app again
-                </button>
-              </li>
-            )}
-            <li>
-              <button type="button" className={item} onClick={run(tour.onSkip)}>
-                {tour.kind === 'help'
-                  ? 'Close the answer'
-                  : tour.kind === 'showcase'
-                    ? 'Skip to lesson 1'
-                    : 'Skip the walkthrough'}
-              </button>
-            </li>
-          </ul>
-        )}
-      </div>
+      </Tooltip>
+      <IconButton
+        label={captions ? 'Hide captions' : 'Show captions'}
+        onClick={onCaptions}
+        pressed={captions}
+      >
+        <CaptionsIcon className="size-4" />
+      </IconButton>
+      <IconButton label={tour.muted ? 'Turn sound on' : 'Turn sound off'} onClick={tour.onMute}>
+        {tour.muted ? <MuteIcon className="size-4" /> : <VolumeIcon className="size-4" />}
+      </IconButton>
+      <IconButton label={tour.paused ? 'Continue' : 'Pause'} onClick={tour.onPause}>
+        {tour.paused ? <PlayIcon className="size-4" /> : <PauseIcon className="size-4" />}
+      </IconButton>
+      {onShowApp && (
+        <IconButton label="Show the finished app again" onClick={onShowApp}>
+          <AppWindowIcon className="size-4" />
+        </IconButton>
+      )}
+      <IconButton label={skip} onClick={tour.onSkip}>
+        <FastForwardIcon className="size-4" />
+      </IconButton>
     </div>
+  );
+}
+
+/** An icon button whose short tooltip is also its accessible name. */
+function IconButton({
+  label,
+  onClick,
+  children,
+  disabled,
+  pressed,
+}: {
+  label: string;
+  onClick: () => void;
+  children: ReactNode;
+  disabled?: boolean;
+  pressed?: boolean;
+}) {
+  return (
+    <Tooltip label={label}>
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={label}
+        aria-pressed={pressed}
+        disabled={disabled}
+        className={`${ICON} disabled:pointer-events-none disabled:opacity-40 ${pressed ? 'text-code-text' : ''}`}
+      >
+        {children}
+      </button>
+    </Tooltip>
   );
 }

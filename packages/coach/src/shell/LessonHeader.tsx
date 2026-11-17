@@ -7,6 +7,7 @@ import {
   ChevronRightIcon,
   FOCUS_RING,
   TargetIcon,
+  Tooltip,
 } from '@coding-coach/ui';
 import { usePopover } from './usePopover';
 
@@ -52,15 +53,16 @@ export function LessonHeader({ crumbs, progress, chapters, actions, onBack }: Pr
       </span>
       <span aria-hidden className="h-6 w-px bg-line" />
       {onBack && (
-        <button
-          type="button"
-          onClick={onBack.onClick}
-          aria-label={onBack.label}
-          title={onBack.label}
-          className={`-mr-3 grid size-8 shrink-0 place-items-center rounded-button text-secondary hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
-        >
-          <ChevronLeftIcon className="size-4" />
-        </button>
+        <Tooltip label={onBack.label} side="bottom">
+          <button
+            type="button"
+            onClick={onBack.onClick}
+            aria-label={onBack.label}
+            className={`-mr-3 grid size-8 shrink-0 place-items-center rounded-button text-secondary hover:bg-subtle hover:text-ink ${FOCUS_RING}`}
+          >
+            <ChevronLeftIcon className="size-4" />
+          </button>
+        </Tooltip>
       )}
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
         <ol className="flex min-w-0 items-center gap-2 text-small">
@@ -170,30 +172,31 @@ function Progress({ value, label, onClick, popover, tour }: NonNullable<Props['p
   // A button that looks like one: it opens the goals and has the coach show them on the page.
   return (
     <div data-tour={tour} className="relative">
-      <button
-        type="button"
-        onClick={onClick}
-        title="See what you're building"
-        className={`relative flex h-8 items-center gap-2 overflow-hidden rounded-button border border-line bg-paper pl-3 pr-2 text-small font-medium text-ink transition-colors hover:bg-subtle ${FOCUS_RING}`}
-      >
-        <TargetIcon className="size-4" aria-hidden />
-        Goals
-        <span className="tabular-nums text-secondary">{label}</span>
-        <ChevronDownIcon className="size-4 text-secondary" aria-hidden />
-        <span
-          role="progressbar"
-          aria-label="Goals done"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(value * 100)}
-          className="absolute inset-x-0 bottom-0 h-0.5 bg-subtle"
+      <Tooltip label="See what you're building" side="bottom">
+        <button
+          type="button"
+          onClick={onClick}
+          className={`relative flex h-8 items-center gap-2 overflow-hidden rounded-button border border-line bg-paper pl-3 pr-2 text-small font-medium text-ink transition-colors hover:bg-subtle ${FOCUS_RING}`}
         >
+          <TargetIcon className="size-4" aria-hidden />
+          Goals
+          <span className="tabular-nums text-secondary">{label}</span>
+          <ChevronDownIcon className="size-4 text-secondary" aria-hidden />
           <span
-            className="block h-full bg-progress transition-[width] duration-300"
-            style={{ width: pct }}
-          />
-        </span>
-      </button>
+            role="progressbar"
+            aria-label="Goals done"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(value * 100)}
+            className="absolute inset-x-0 bottom-0 h-0.5 bg-subtle"
+          >
+            <span
+              className="block h-full bg-progress transition-[width] duration-300"
+              style={{ width: pct }}
+            />
+          </span>
+        </button>
+      </Tooltip>
       {popover}
     </div>
   );

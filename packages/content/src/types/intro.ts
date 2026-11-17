@@ -13,7 +13,7 @@ export type IntroAction =
 export interface IntroStep {
   id: string;
   chapter: string;
-  say: string;
+  /** What the instructor says: spoken aloud and shown as the caption. */
   voice: string;
   view: IntroView;
   /** A selector inside the app, ringed while the line plays. */

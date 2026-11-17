@@ -139,11 +139,6 @@ export function useCourseIntro(steps: IntroStep[], holdOff: boolean) {
     togglePause: () => setPaused((p) => !p),
     toggleMute: () => setMuted((m) => !m),
     setSpeed,
-    restart: () => {
-      setFinished(false);
-      setPaused(false);
-      setEpoch((e) => e + 1);
-    },
     actionsFinished: (key: string) => setActionsDone(key),
     /** The learner pressed what the step asked for. Early is fine: they did it before being told. */
     tapped: () => {

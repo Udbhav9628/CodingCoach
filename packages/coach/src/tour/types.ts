@@ -33,8 +33,8 @@ export interface TourView {
   rate: number;
   onPause: () => void;
   onHardPause: () => void;
-  onReplay: () => void;
   onBack: () => void;
+  onForward: () => void;
   onChapter: (index: number) => void;
   onMute: () => void;
   onRate: () => void;
