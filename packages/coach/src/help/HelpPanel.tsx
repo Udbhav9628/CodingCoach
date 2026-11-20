@@ -1,8 +1,8 @@
 'use client';
 
 import { findLesson } from '@coding-coach/content';
-import type { CoachMessage } from '@coding-coach/ai';
-import { Button, CodeBlock, MarkdownRenderer } from '@coding-coach/ui';
+import type { AttachedCode, CoachMessage } from '@coding-coach/ai';
+import { Button, CloseIcon, CodeBlock, FOCUS_RING, MarkdownRenderer } from '@coding-coach/ui';
 import { AskBox } from '../shell/AskBox';
 import { Exchange } from '../shell/Exchange';
 import { STRIP_LINK } from '../shell/constants';
@@ -10,11 +10,19 @@ import { ReplyChips, type ReplyIntent } from './ReplyChips';
 
 export type HelpTurn = CoachMessage;
 
+/** Where attached lines were, in words: "script.js, lines 3 to 5". */
+export function attachedLabel(a: AttachedCode): string {
+  return a.from === a.to ? `${a.file}, line ${a.from}` : `${a.file}, lines ${a.from} to ${a.to}`;
+}
+
 interface Props {
   thread: HelpTurn[];
   pending: string | null;
   failed: boolean;
   question: string;
+  /** Lines of their code that go with the next question. */
+  attached: AttachedCode | null;
+  onDetach: () => void;
   onQuestion: (q: string) => void;
   onAsk: (text: string, intent?: ReplyIntent) => void;
   onReplay: () => void;
@@ -30,6 +38,8 @@ export function HelpPanel({
   pending,
   failed,
   question,
+  attached,
+  onDetach,
   onQuestion,
   onAsk,
   onReplay,
@@ -81,6 +91,26 @@ export function HelpPanel({
 
       {canFollowUp && <ReplyChips onPick={onAsk} />}
 
+      {attached && (
+        <div className="flex min-w-0 items-center gap-2 rounded-input border border-code-line bg-code-hover py-1 pl-3 pr-1">
+          <span className="shrink-0 text-caption text-code-text">{attachedLabel(attached)}</span>
+          <code
+            className="min-w-0 flex-1 truncate font-mono text-caption text-code-text-muted"
+            title={attached.code}
+          >
+            {attached.code.trim().split('\n')[0]}
+          </code>
+          <button
+            type="button"
+            onClick={onDetach}
+            aria-label="Remove the attached lines"
+            className={`rounded-input p-1 text-code-text-muted transition-colors hover:bg-code-bg hover:text-code-text ${FOCUS_RING}`}
+          >
+            <CloseIcon className="size-4" />
+          </button>
+        </div>
+      )}
+
       <AskBox
         autoFocus
         busy={!!pending}
@@ -89,7 +119,11 @@ export function HelpPanel({
         onEscape={onClose}
         onAsk={(text) => onAsk(text)}
         placeholder={
-          thread.length ? 'Ask more, or tell me what you tried' : "What's got you stuck?"
+          attached
+            ? 'What about these lines?'
+            : thread.length
+              ? 'Ask more, or tell me what you tried'
+              : "What's got you stuck?"
         }
       />
       {failed && (

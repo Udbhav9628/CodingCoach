@@ -37,6 +37,7 @@ import {
 import { type FileMap } from './editor/codeMap';
 import { explainNullError, idProblems, pageIds } from './editor/idAssist';
 import { autoCloseTags } from './editor/autoCloseTags';
+import { AskAboutSelection } from './editor/AskAboutSelection';
 import { registerEditorAssist, setSuggestedIds, showIdProblems } from './editor/editorAssist';
 import { makeFile } from '@coding-coach/sandbox';
 import { useHiddenChecks } from './project/useHiddenChecks';
@@ -256,6 +257,7 @@ export function AppWorkspace({
   });
 
   // Help uses the tour pointer, but never locks the editor or hides the app's own notices.
+  const helpDisabled = !!tour || goalOn || !!showcase;
   const help = useCoachHelp({
     frameRef,
     files: applied,
@@ -263,7 +265,7 @@ export function AppWorkspace({
     error: appError,
     console: logs.map((l) => l.text),
     goals: goalsRef,
-    disabled: !!tour || goalOn || !!showcase,
+    disabled: helpDisabled,
   });
   // The walkthrough in charge of the header and the strip: the finished app first, then the lesson's own.
   const lead = showcase?.tour ?? tour;
@@ -1057,6 +1059,12 @@ export function AppWorkspace({
                     }}
                   />
                 )}
+                <AskAboutSelection
+                  editorRef={editorRef}
+                  editorReady={editorReady}
+                  enabled={!helpDisabled}
+                  onAsk={help.attach}
+                />
               </div>
             </div>
 

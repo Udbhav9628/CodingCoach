@@ -90,7 +90,7 @@ export function useCourseShowcase({
       question: text,
       history,
       view: step.view,
-      moment: `${step.chapter}: ${step.voice}`,
+      voice: step.voice,
     });
     setBusy(false);
     if (!answer) {

@@ -7,9 +7,15 @@ import { findLesson, type Lesson, type TourStep } from '@coding-coach/content';
 import type { PreviewFile } from '@coding-coach/sandbox';
 import type { CheckResult } from '@coding-coach/sandbox';
 import { askCoachHelp } from '@coding-coach/ai';
-import type { CoachHelpRequest, CoachHelpResponse, HelpAsk, ReplyKind } from '@coding-coach/ai';
+import type {
+  AttachedCode,
+  CoachHelpRequest,
+  CoachHelpResponse,
+  HelpAsk,
+  ReplyKind,
+} from '@coding-coach/ai';
 import { readPage } from './readPage';
-import { HelpPanel, type HelpTurn } from './HelpPanel';
+import { HelpPanel, attachedLabel, type HelpTurn } from './HelpPanel';
 import { HelpReply } from './HelpReply';
 import { changesSince, snapshot, type Snapshot } from './changesSince';
 import type { ReplyIntent } from './ReplyChips';
@@ -73,6 +79,8 @@ export function useCoachHelp({
   /** Waiting on the coach's answer. */
   thinking: boolean;
   toggle: () => void;
+  /** Opens asking with these lines of their code attached to the next question. */
+  attach: (lines: AttachedCode) => void;
   /** Asking, for the strip; null while it is closed. */
   thread: ReactNode;
   lineAnswer: LineAnswer | undefined;
@@ -86,6 +94,8 @@ export function useCoachHelp({
   const [failed, setFailed] = useState(false);
   const [script, setScript] = useState<HelpScript | null>(null);
   const [lesson, setLesson] = useState<Lesson | null>(null);
+  // Lines they selected to ask about. They go with the next question only.
+  const [attached, setAttached] = useState<AttachedCode | null>(null);
   // Replayed by "Show me again".
   const lastAnswer = useRef<Answer | null>(null);
   // How the screen looked at the last ask, to tell what they've done since.
@@ -121,12 +131,18 @@ export function useCoachHelp({
 
     setPending(text);
     setFailed(false);
+    // Sent with this question and no later one. Put back below if the answer never comes.
+    const sentLines = attached;
+    setAttached(null);
 
     const nowGoals = goals.current ?? [];
     const learner: HelpTurn = {
       role: 'user',
       content: text,
-      metadata: { state: stateNow(nowGoals, error) },
+      metadata: {
+        state: stateNow(nowGoals, error),
+        ...(sentLines ? { attached: attachedLabel(sentLines) } : {}),
+      },
     };
     const since = changesSince(seen.current, files, nowGoals, error, logs);
     const now = snapshot(files, nowGoals, error, logs);
@@ -136,6 +152,7 @@ export function useCoachHelp({
       question: text,
       messages: thread.slice(-40),
       intent,
+      ...(sentLines ? { attached: sentLines } : {}),
       ...(since ? { since } : {}),
       files,
       page,
@@ -154,6 +171,7 @@ export function useCoachHelp({
     if (!answer) {
       setFailed(true);
       if (!intent) setQuestion(text);
+      setAttached((a) => a ?? sentLines);
       return;
     }
 
@@ -169,6 +187,7 @@ export function useCoachHelp({
         ...(answer.asked ? { asked: answer.asked } : {}),
         ...(answer.example ? { example: answer.example } : {}),
         ...(answer.lesson ? { lesson: answer.lesson.id } : {}),
+        ...(answer.slip ? { slip: answer.slip } : {}),
       },
     };
 
@@ -185,8 +204,18 @@ export function useCoachHelp({
     setPending(null);
     setFailed(false);
     setQuestion('');
+    setAttached(null);
     lastAnswer.current = null;
     seen.current = null;
+  }
+
+  // Attaching while an answer is playing ends it and brings the conversation back, as replying does.
+  function attach(lines: AttachedCode) {
+    if (disabled) return;
+    setScript(null);
+    setLesson(null);
+    setOpen(true);
+    setAttached(lines);
   }
 
   function openLesson(id: string) {
@@ -253,6 +282,8 @@ export function useCoachHelp({
       pending={pending}
       failed={failed}
       question={question}
+      attached={attached}
+      onDetach={() => setAttached(null)}
       onQuestion={(q) => {
         setQuestion(q);
         if (failed) setFailed(false);
@@ -275,6 +306,7 @@ export function useCoachHelp({
     open: showing,
     thinking: !!pending,
     toggle: () => setOpen((o) => !o),
+    attach,
     thread: threadNode,
     lineAnswer,
     detour,

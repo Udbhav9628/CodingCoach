@@ -22,4 +22,5 @@ yarn lint
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Sign-in and saved progress                          |
 | `LLM_KEY`                                                   | OpenAI key, used only on the server (`packages/ai`) |
 | `MODEL_NAME`                                                | Model name (defaults to `gpt-4o`)                   |
+| `MODEL_REASONING_EFFORT`                                    | Optional, reasoning models only (e.g. `none`)       |
 | `NEXT_PUBLIC_POSTHOG_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST`     | Analytics (off in development)                      |

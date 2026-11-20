@@ -18,7 +18,7 @@ export type PageItem = z.infer<typeof PageItemSchema>;
 
 /** How much help an answer gives, lightest first. The top is a worked example
  *  on a different problem; the coach never shows their own fixed line. */
-export const HELP_LEVELS = ['nudge', 'hint', 'explain', 'example'] as const;
+export const HELP_LEVELS = ['nudge', 'hint', 'explain', 'example', 'direction'] as const;
 export type HelpLevel = (typeof HELP_LEVELS)[number];
 
 /** The form an explanation takes. "I didn't understand" gets one not yet used. */
@@ -51,6 +51,21 @@ export type MessageKind = (typeof MESSAGE_KINDS)[number];
 const REPLY_KINDS = ['question', 'hint', 'explain', 'example', 'chit-chat', 'off-topic'] as const;
 export type ReplyKind = (typeof REPLY_KINDS)[number];
 
+/** The most a learner can attach in one go. The editor trims to these, the route enforces them. */
+export const ATTACHED_MAX_LINES = 40;
+export const ATTACHED_MAX_CHARS = 3_000;
+
+/** Whole lines of their own file that they selected in the editor before asking. */
+const AttachedCodeSchema = z.object({
+  file: text(200),
+  /** 1-based, inclusive. */
+  from: z.number().int().min(1),
+  to: z.number().int().min(1),
+  /** The lines' text as they were when selected. */
+  code: text(ATTACHED_MAX_CHARS),
+});
+export type AttachedCode = z.infer<typeof AttachedCodeSchema>;
+
 /** One turn of the conversation. `role` is who spoke. `metadata` is not part of the words. */
 const CoachMessageSchema = z.discriminatedUnion('role', [
   z.object({
@@ -58,6 +73,8 @@ const CoachMessageSchema = z.discriminatedUnion('role', [
     content: text(2_000),
     metadata: z.object({
       state: text(1_000),
+      /** Where the lines they attached to this question were: "script.js, lines 3 to 5". */
+      attached: text(200).optional(),
     }),
   }),
   z.object({
@@ -73,6 +90,8 @@ const CoachMessageSchema = z.discriminatedUnion('role', [
       /** What the learner's message was. Not the reply's own kind. */
       about: z.enum(MESSAGE_KINDS),
       example: text(4_000).optional(),
+      /** The learner's mistake the coach saw behind this problem, so a repeat can be named later. */
+      slip: text(200).optional(),
     }),
   }),
 ]);
@@ -100,6 +119,8 @@ export const CoachHelpRequestSchema = z.object({
   intent: z
     .enum(['didnt-understand', 'still-stuck', 'wants-example', 'back-from-lesson'])
     .optional(),
+  /** Lines they selected to ask about. Only on the message that carries them. */
+  attached: AttachedCodeSchema.optional(),
   page: z.array(PageItemSchema).max(300),
   pageSpots: z.record(z.string(), text(500)).optional(),
   files: z
@@ -137,6 +158,8 @@ export interface CoachHelpResponse {
   /** The worked example, at the `example` level only. */
   example?: string;
   lesson?: { id: string; title: string };
+  /** The learner's mistake behind this problem, in a few general words. Kept in the thread's metadata. */
+  slip?: string;
 }
 
 /** Ask-me during the course intro. No learner code exists yet, so the request is just the conversation and the screen on show. */
@@ -145,7 +168,7 @@ export const CourseIntroAskRequestSchema = z.object({
   /** The questions and answers so far in the intro, oldest first. */
   history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: text(1_000) })).max(8),
   /** What the tour was saying when they asked, so "this part" needs no explaining. */
-  moment: text(300).optional(),
+  voice: text(300),
   /** The screen of the app the learner is looking at. */
   view: z.enum(['dashboard', 'invoices', 'editor', 'invoice', 'clients']),
 });
