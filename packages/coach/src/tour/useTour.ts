@@ -5,6 +5,7 @@ import { filesAt, type TourStep, type TourRegion, type TourTarget } from '@codin
 import { firstText, hasElements, sourceHolds, type PreviewFile } from '@coding-coach/sandbox';
 import type { TourView } from './types';
 import { speak } from './speak';
+import { NORMAL_SPEED } from '../shell/constants';
 import {
   AUDIO_DIR,
   TICK_MS,
@@ -75,7 +76,7 @@ export function useTour(
   const [phase, setPhase] = useState<Phase>('main');
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [rate, setRate] = useState(1);
+  const [rate, setRate] = useState(NORMAL_SPEED);
   const [nonce, setNonce] = useState(0);
   const [clipEnded, setClipEnded] = useState<string | null>(null);
   const [typedDoneFor, setTypedDoneFor] = useState(-1);
@@ -410,7 +411,7 @@ export function useTour(
         if (audioRef.current) audioRef.current.muted = next;
         setMuted(next);
       },
-      onRate: () => setRate((r) => (r === 1 ? 1.25 : r === 1.25 ? 1.5 : 1)),
+      onRate: setRate,
       onSkip: () => {
         audioRef.current?.pause();
         window.speechSynthesis?.cancel();

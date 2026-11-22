@@ -182,6 +182,18 @@ return [
 export const html1Tags: ModuleTopic = {
   id: HTML_1_TOPIC_ID,
   title: 'Tags and elements',
+  overview: {
+    goal: 'Write your first lines of HTML. HTML is what puts every word on a web page: the big Invoice INV-1042 heading, the client name, each line of the bill all come from lines of HTML.',
+    learn: [
+      'A piece of the page is written between two tags, like <p>Hello</p>. The <p> at the start opens it, the </p> at the end closes it.',
+      'The word inside the tag decides how it shows: <h1> makes a big heading, <p> makes a normal line of text.',
+      'Forget a closing tag and the page shows no error. It just comes out wrong, so you learn to check your tags.',
+    ],
+    how: 'The coach types two lines first and you watch them appear on the page. Then you put your own name on the page, add a thank-you line, break a tag on purpose to see what happens, and fix it.',
+    after:
+      'You can write simple lines of HTML yourself. They are the first lines of the invoice page you build in project 1.',
+  },
+
   exercises: [
     {
       id: 'html-1-tags-1',

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { TourStep } from '@coding-coach/content';
+import { IntroShownSchema } from './introTools';
 
 // The route validates the request. The browser only uses the types.
 
@@ -165,12 +166,22 @@ export interface CoachHelpResponse {
 /** Ask-me during the course intro. No learner code exists yet, so the request is just the conversation and the screen on show. */
 export const CourseIntroAskRequestSchema = z.object({
   question: text(500),
-  /** The questions and answers so far in the intro, oldest first. */
-  history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: text(1_000) })).max(8),
-  /** What the tour was saying when they asked, so "this part" needs no explaining. */
-  voice: text(300),
-  /** The screen of the app the learner is looking at. */
+  /** Every question and answer so far in the intro, oldest first: "I don't get it" only makes sense
+   *  against what was said before. The cap only guards against abuse. */
+  history: z
+    .array(z.object({ role: z.enum(['user', 'assistant']), content: text(1_000) }))
+    .max(100),
+  /** The tour step on screen when they asked. The server has the whole script, so it knows what has
+   *  been explained already and what is still to come. */
+  stepId: text(60),
+  /** False when they ask before pressing Play, so nothing has been said yet. */
+  started: z.boolean(),
+  /** The screen of the app on show right now, which is not always the step's own: the tour moves between
+   *  screens within a step, and the learner can click around. */
   view: z.enum(['dashboard', 'invoices', 'editor', 'invoice', 'clients']),
+  /** Every named thing visible on that screen and what it says, so the answer uses the real numbers and
+   *  names instead of made-up ones. */
+  shown: z.array(IntroShownSchema).max(60),
 });
 export type CourseIntroAskRequest = z.infer<typeof CourseIntroAskRequestSchema>;
 

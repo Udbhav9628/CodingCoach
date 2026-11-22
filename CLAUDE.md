@@ -1244,7 +1244,7 @@ Non-negotiables, in short (the doc has the full rules):
 # Commands
 
 ```bash
-yarn dev        # Start dev server at localhost:34007 (turbo, apps/web)
+yarn dev        # Start dev server at localhost:3000 (turbo, apps/web)
 yarn build      # Production build
 yarn typecheck  # tsc in every package
 yarn lint       # ESLint for the whole repo

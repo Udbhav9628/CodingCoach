@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { LEDGERLINE_APP_FILES, type IntroAction, type IntroView } from '@coding-coach/content';
 import { buildSrcDoc } from '@coding-coach/sandbox';
+import type { FrameBridge } from './frameBridge';
 
 const emptySubscribe = () => () => {};
 
@@ -38,15 +39,39 @@ interface Props {
   /** On the viewer's turn, the element the coach is waiting for them to press. */
   awaiting?: string;
   onTapped?: () => void;
+  /** The coach's own line into the app, for when it acts outside the scripted steps. */
+  bridge?: FrameBridge;
+  /** The coach is driving the app itself, so presses are reported to it and not to the tour. */
+  coachActing?: boolean;
 }
 
 /** The finished app in a frame. The coach drives it like an instructor sharing their screen; the viewer can take the mouse at any time. */
-export function AppFrame({ view, point, run, onActionsDone, onTouch, awaiting, onTapped }: Props) {
+export function AppFrame({
+  view,
+  point,
+  run,
+  onActionsDone,
+  onTouch,
+  awaiting,
+  onTapped,
+  bridge,
+  coachActing = false,
+}: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
-  const latest = useRef({ view, point, run, onActionsDone, onTouch, awaiting, onTapped });
+  const latest = useRef({
+    view,
+    point,
+    run,
+    onActionsDone,
+    onTouch,
+    awaiting,
+    onTapped,
+    coachActing,
+  });
   const hydrated = useHydrated();
   const [doc, setDoc] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
   if (hydrated && doc === null) setDoc(buildSrcDoc(LEDGERLINE_APP_FILES));
 
   const post = useCallback(
@@ -79,7 +104,7 @@ export function AppFrame({ view, point, run, onActionsDone, onTouch, awaiting, o
   );
 
   useEffect(() => {
-    latest.current = { view, point, run, onActionsDone, onTouch, awaiting, onTapped };
+    latest.current = { view, point, run, onActionsDone, onTouch, awaiting, onTapped, coachActing };
   });
 
   // The frame only listens once its document has loaded; until then `ready` holds the messages back.
@@ -108,29 +133,42 @@ export function AppFrame({ view, point, run, onActionsDone, onTouch, awaiting, o
     return () => clearTimeout(id);
   }, [point, view, sendPoint]);
 
+  // The app announces itself on load, but on a fast load that can come before the listener below is in
+  // place, so the frame's own load event counts too. Either may come first; both are harmless twice.
+  const onLoaded = useCallback(() => {
+    ready.current = true;
+    setLoaded(true);
+    sendRun();
+    sendPoint();
+    sendAwait();
+  }, [sendRun, sendPoint, sendAwait]);
+
+  // The coach's own line opens once the app has loaded, and stays open for as long as this frame lives.
+  useEffect(() => (bridge && loaded ? bridge.attach(post) : undefined), [bridge, loaded, post]);
+
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.source !== frameRef.current?.contentWindow) return;
       const data = e.data;
-      if (data?.__coach && data.type === 'ready') {
-        ready.current = true;
-        sendRun();
-        sendPoint();
-        sendAwait();
-      }
-      if (data?.__intro === 'done') latest.current.onActionsDone(data.key);
-      if (data?.__intro === 'touch') latest.current.onTouch();
-      if (data?.__intro === 'tapped') latest.current.onTapped?.();
+      if (data?.__coach && data.type === 'ready') onLoaded();
+      if (typeof data?.__intro !== 'string') return;
+      bridge?.receive(data);
+      const now = latest.current;
+      if (data.__intro === 'done' && data.key === now.run?.key) now.onActionsDone(data.key);
+      if (now.coachActing) return;
+      if (data.__intro === 'touch') now.onTouch();
+      if (data.__intro === 'tapped') now.onTapped?.();
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [sendRun, sendPoint, sendAwait]);
+  }, [onLoaded, bridge]);
 
   return (
     <iframe
       ref={frameRef}
       title="Ledgerline, the finished app"
       srcDoc={doc ?? undefined}
+      onLoad={doc ? onLoaded : undefined}
       sandbox="allow-scripts"
       className="h-full w-full border-0 bg-paper"
     />

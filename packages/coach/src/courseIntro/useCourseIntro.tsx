@@ -13,11 +13,18 @@ import type { TourView } from '../tour/types';
 import { AskBox } from '../shell/AskBox';
 import { Exchange } from '../shell/Exchange';
 import { SuggestedQuestions } from '../shell/SuggestedQuestions';
-import { SPEEDS, STRIP_LINK } from '../shell/constants';
+import { STRIP_LINK } from '../shell/constants';
 import { AppFrame } from './AppFrame';
 import { ScaledCanvas } from './ScaledCanvas';
 import { estimateStepMs } from './timing';
 import { useCourseIntro } from './useCourseIntro';
+import { FrameBridge } from './frameBridge';
+import { useIntroController } from './useIntroController';
+import { FAKE_SCENARIOS, findFakeScenario } from './fakeModel';
+
+// In development the coach's tools are driven by scripted scenarios instead of a model, so each one can be
+// watched on screen first. Typing a scenario's line (or picking it) plays it; anything else goes to the model.
+const DEV = process.env.NODE_ENV === 'development';
 
 /** The coach showing the finished app before lesson 1, inside the lesson's own workspace. */
 export interface Showcase {
@@ -55,6 +62,9 @@ export function useCourseShowcase({
   const [failed, setFailed] = useState(false);
   const [reply, setReply] = useState<CourseIntroAskResponse | null>(null);
   const [history, setHistory] = useState<{ role: 'user' | 'assistant'; content: string }[]>([]);
+  const [caption, setCaption] = useState<string | null>(null);
+  const [acting, setActing] = useState(false);
+  const [bridge] = useState(() => new FrameBridge());
 
   const intro = useCourseIntro(COURSE_INTRO_STEPS, asking);
   const { step } = intro;
@@ -65,10 +75,21 @@ export function useCourseShowcase({
   }, [reply, intro.muted]);
 
   const leaveAsk = () => {
+    bridge.interrupt();
     setAsking(false);
     setReply(null);
     setFailed(false);
   };
+
+  const coach = useIntroController({
+    intro,
+    bridge,
+    asking,
+    leaveAsk,
+    onDone,
+    setCaption,
+    setActing,
+  });
 
   const ask = async (question: string) => {
     const text = question.trim();
@@ -77,20 +98,30 @@ export function useCourseShowcase({
     setBusy(true);
     setFailed(false);
     setReply(null);
-    setHistory((h) => [...h.slice(-6), { role: 'user', content: text }]);
+    coach.log('asked', text);
 
-    console.log('Question:', text);
-    console.log('History:', history);
-    console.log('Current step:', step);
-    console.log('Current view:', step.view);
-    console.log('Current chapter', step.chapter);
-    console.log('Current voice', step.voice);
+    const scenario = DEV ? findFakeScenario(text) : undefined;
+    if (scenario) {
+      setHistory((h) => [...h, { role: 'user', content: scenario.learner }]);
+      const answer = await scenario.play(coach.call, await coach.context());
+      setBusy(false);
+      // A tool already moved the tour on, so the question has closed and there is nothing to say.
+      if (answer === null) return;
+      setHistory((h) => [...h, { role: 'assistant', content: answer }]);
+      setReply({ answer });
+      return;
+    }
 
+    setHistory((h) => [...h, { role: 'user', content: text }]);
+
+    const now = await coach.context();
     const answer = await askCourseIntro({
       question: text,
       history,
-      view: step.view,
-      voice: step.voice,
+      view: now.screen?.view ?? step.view,
+      shown: now.shown,
+      stepId: step.id,
+      started: intro.started,
     });
     setBusy(false);
     if (!answer) {
@@ -100,6 +131,18 @@ export function useCourseShowcase({
     setHistory((h) => [...h, { role: 'assistant', content: answer.answer }]);
     setReply(answer);
   };
+
+  useEffect(() => {
+    if (!DEV) return;
+    const w = window as unknown as { __coach?: object };
+    w.__coach = {
+      call: coach.call,
+      context: coach.context,
+      scenarios: FAKE_SCENARIOS.map((s) => `${s.id}: ${s.learner}`),
+      play: (id: string) => ask(id),
+    };
+    return () => void delete w.__coach;
+  });
 
   const tour: TourView = {
     kind: 'showcase',
@@ -126,7 +169,7 @@ export function useCourseShowcase({
     onForward: () => intro.jumpTo(intro.index + 1),
     onChapter: intro.jumpTo,
     onMute: intro.toggleMute,
-    onRate: () => intro.setSpeed(SPEEDS[(SPEEDS.indexOf(intro.speed) + 1) % SPEEDS.length]),
+    onRate: intro.setSpeed,
     onSkip: () => {
       leaveAsk();
       onDone(false);
@@ -157,7 +200,13 @@ export function useCourseShowcase({
           if (intro.runKey && !intro.yourTurn) intro.pause();
         }}
         awaiting={step.await?.tap}
-        onTapped={intro.tapped}
+        // Doing their turn while a question is open answers it: the tour carries on.
+        onTapped={() => {
+          if (asking) leaveAsk();
+          intro.tapped();
+        }}
+        bridge={bridge}
+        coachActing={acting}
       />
     </ScaledCanvas>
   );
@@ -169,12 +218,15 @@ export function useCourseShowcase({
       {busy ? (
         <Exchange
           question={lastQuestion?.content}
-          answer={<span className="text-code-text-muted">Let me think about that…</span>}
+          answer={caption ?? <span className="text-code-text-muted">Let me think about that…</span>}
         />
       ) : lastAnswer ? (
         <Exchange question={lastQuestion?.content} answer={formatContent(lastAnswer.content)} />
       ) : (
-        <SuggestedQuestions questions={COURSE_INTRO_QUESTIONS} onAsk={(q) => void ask(q)} />
+        <SuggestedQuestions
+          questions={DEV ? FAKE_SCENARIOS.map((s) => s.learner) : COURSE_INTRO_QUESTIONS}
+          onAsk={(q) => void ask(q)}
+        />
       )}
       {failed && (
         <p className="text-small text-warning">
@@ -198,7 +250,8 @@ export function useCourseShowcase({
     tour,
     stage,
     asking,
-    thinking: busy,
+    // Acting or waiting on the learner's press is not thinking.
+    thinking: busy && !acting,
     onAsk: () => (asking ? leaveAsk() : setAsking(true)),
     panel,
     replay: () => {

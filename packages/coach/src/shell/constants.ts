@@ -1,7 +1,9 @@
 import { FOCUS_RING } from '@coding-coach/ui';
 
-/** What the viewer can choose, as multiples of normal speed. */
-export const SPEEDS = [1, 1.25, 1.5, 2];
+/** What the viewer can choose, as multiples of normal speed. Slower than normal is for a learner still
+ *  getting used to spoken English, which is most of them. */
+export const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
+export const NORMAL_SPEED = 1;
 
 // The strip is dark, so what lives in it (inputs, options, menus) is styled for the editor's surfaces.
 

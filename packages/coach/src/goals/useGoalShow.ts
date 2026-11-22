@@ -5,6 +5,7 @@ import type { Goal, PageChange, TourTarget } from '@coding-coach/content';
 import type { TourView } from '../tour/types';
 import { holdFor, speak } from '../tour/speak';
 import { NEXT_GAP_MS, DONE_SAY } from '../constants';
+import { NORMAL_SPEED } from '../shell/constants';
 
 export type ShownGoal = Pick<Goal, 'label' | 'detail' | 'showMe'>;
 
@@ -63,7 +64,7 @@ export function useGoalShow({ goals, blank, goalIndex, run, onDone, autoClose = 
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [rate, setRate] = useState(1);
+  const [rate, setRate] = useState(NORMAL_SPEED);
   const [nonce, setNonce] = useState(0);
   const [ended, setEnded] = useState<string | null>(null);
 
@@ -193,7 +194,7 @@ export function useGoalShow({ goals, blank, goalIndex, run, onDone, autoClose = 
       },
       onChapter: () => {},
       onMute: () => setMuted((m) => !m),
-      onRate: () => setRate((r) => (r === 1 ? 1.25 : r === 1.25 ? 1.5 : 1)),
+      onRate: setRate,
       onSkip: () => {
         window.speechSynthesis?.cancel();
         onDone();

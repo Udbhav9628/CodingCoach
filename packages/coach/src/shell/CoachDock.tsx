@@ -21,7 +21,8 @@ import {
 } from '@coding-coach/ui';
 import type { TourView } from '../tour/types';
 import { CoachMark } from './CoachMark';
-import { STRIP_LINK } from './constants';
+import { SPEEDS, STRIP_LINK } from './constants';
+import { usePopover } from './usePopover';
 
 /** What the coach is doing, which decides what the strip shows. */
 export type DockMoment =
@@ -230,17 +231,7 @@ function TourControls({
           </IconButton>
         </>
       )}
-      <Tooltip label="Change how fast I talk">
-        <button
-          type="button"
-          onClick={tour.onRate}
-          aria-label={`Speed ${tour.rate}×`}
-          className={`flex h-8 shrink-0 items-center gap-1 rounded-input px-2 text-caption tabular-nums text-code-text-muted transition-colors hover:bg-code-bg hover:text-code-text ${FOCUS_RING}`}
-        >
-          <GaugeIcon className="size-4" />
-          {tour.rate}×
-        </button>
-      </Tooltip>
+      <SpeedMenu rate={tour.rate} onRate={tour.onRate} />
       <IconButton
         label={captions ? 'Hide captions' : 'Show captions'}
         onClick={onCaptions}
@@ -262,6 +253,58 @@ function TourControls({
       <IconButton label={skip} onClick={tour.onSkip}>
         <FastForwardIcon className="size-4" />
       </IconButton>
+    </div>
+  );
+}
+
+/** How fast the coach talks. A list rather than a button that cycles, so slower than normal is one choice away. */
+function SpeedMenu({ rate, onRate }: { rate: number; onRate: (rate: number) => void }) {
+  const { open, setOpen, ref } = usePopover();
+  const button = (
+    <button
+      type="button"
+      onClick={() => setOpen(!open)}
+      aria-label={`Speed ${rate}×`}
+      aria-expanded={open}
+      aria-haspopup="menu"
+      className={`flex h-8 shrink-0 items-center gap-1 rounded-input px-2 text-caption tabular-nums text-code-text-muted transition-colors hover:bg-code-bg hover:text-code-text ${FOCUS_RING}`}
+    >
+      <GaugeIcon className="size-4" />
+      {rate}×
+    </button>
+  );
+  return (
+    <div ref={ref} className="relative">
+      {/* The tooltip would sit on top of the open list. */}
+      <Tooltip label="Change how fast I talk" off={open}>
+        {button}
+      </Tooltip>
+      {open && (
+        <ul
+          role="menu"
+          className="absolute bottom-full right-0 z-30 mb-2 w-36 rounded-card border border-code-line bg-code-hover py-1 shadow-dropdown"
+        >
+          {SPEEDS.map((speed) => (
+            <li key={speed} role="none">
+              <button
+                type="button"
+                role="menuitemradio"
+                aria-checked={speed === rate}
+                onClick={() => {
+                  onRate(speed);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between px-3 py-1.5 text-left text-small tabular-nums hover:bg-code-bg ${FOCUS_RING} ${
+                  speed === rate ? 'font-semibold text-code-text' : 'text-code-text-muted'
+                }`}
+              >
+                {speed}×{speed === 1 && <span className="text-caption font-normal">Normal</span>}
+                {speed < 1 && <span className="text-caption font-normal">Slower</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

@@ -10,3 +10,9 @@ export {
   COURSE_INTRO_RECAP,
 } from './projects/courseIntro';
 export { LEDGERLINE_APP_FILES } from './projects/ledgerlineApp';
+export {
+  INTRO_TARGET_IDS,
+  INTRO_VIEWS,
+  LEDGERLINE_TARGETS,
+  type IntroTargetId,
+} from './projects/ledgerlineTargets';

@@ -85,8 +85,22 @@ export interface TheorySection {
   beats?: Beat[];
 }
 
+/** A lesson as a whole, in plain words: what it is for, not its steps. The coach uses it to talk about a
+ *  lesson the learner hasn't started. */
+export interface LessonOverview {
+  /** Why the lesson exists, in one or two sentences. */
+  goal: string;
+  /** The ideas they leave with, one per line. */
+  learn: string[];
+  /** How the lesson goes, in a sentence or two. */
+  how: string;
+  /** What they can do afterwards, and where it shows up in what they build. */
+  after: string;
+}
+
 export interface ModuleTopic {
   id: string;
   title: string;
+  overview?: LessonOverview;
   exercises?: TopicTask[];
 }

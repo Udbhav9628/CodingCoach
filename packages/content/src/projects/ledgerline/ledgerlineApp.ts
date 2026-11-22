@@ -2,6 +2,8 @@
 // because the preview renders a single HTML file. The intro switches views by posting
 // `{ __introView }`; the learner can also click through it.
 
+import { LEDGERLINE_TARGETS } from './ledgerlineTargets';
+
 const HTML = `<!DOCTYPE html>
 <html>
   <head>
@@ -422,10 +424,12 @@ const setValue = (el, value, type) => {
   el.value = value;
   el.dispatchEvent(new Event(type, { bubbles: true }));
 };
+// False when the element isn't on the page, so the coach hears about it instead of the cursor stalling.
 const perform = async (a, speed, id) => {
-  if (a.do === "wait") return sleep(a.ms / speed);
+  if (a.do === "wait") { await sleep(a.ms / speed); return true; }
   const el = await moveTo(a.on || a.into, speed);
-  if (!el || a.do === "hover") return;
+  if (!el) return false;
+  if (a.do === "hover") return true;
   if (a.do === "click") { ripple(); await sleep(160 / speed); el.click(); await sleep(260 / speed); }
   if (a.do === "choose") { ripple(); await sleep(200 / speed); setValue(el, a.value, "change"); await sleep(400 / speed); }
   if (a.do === "type") {
@@ -439,6 +443,7 @@ const perform = async (a, speed, id) => {
     await sleep(250 / speed);
     el.classList.remove("__active");
   }
+  return true;
 };
 
 const reset = (view) => {
@@ -462,20 +467,60 @@ window.addEventListener("message", async (e) => {
   if (d.__intro === "reset") reset(d.view || "dashboard");
   if (d.__intro === "view") { location.hash = d.view; route(); }
   if (d.__intro === "stop") runId++;
+  if (d.__intro === "hide") cursor.style.opacity = "0";
   if (d.__intro === "await") awaitSel = d.selector || null;
   if (d.__intro === "run") {
     const id = ++runId;
+    const missing = [];
     for (const a of d.actions) {
       if (id !== runId) return;
-      await perform(a, d.speed || 1, id);
+      if (!(await perform(a, d.speed || 1, id))) missing.push(a.on || a.into);
     }
-    if (id === runId) parent.postMessage({ __intro: "done", key: d.key }, "*");
+    if (id === runId) parent.postMessage({ __intro: "done", key: d.key, missing }, "*");
   }
+  if (d.__intro === "snapshot") parent.postMessage({ __intro: "snapshot", id: d.id, state: snapshot(), reads: (d.selectors || []).map(read) }, "*");
 });
+
+// What the coach is told about the screen when it answers: the state behind it, not the pixels.
+const shownText = (id) => ($(id).hidden ? null : $(id).textContent);
+const snapshot = () => ({
+  view: draw[location.hash.slice(1)] ? location.hash.slice(1) : "dashboard",
+  filter,
+  openInvoice: { id: current.id, client: current.client, status: current.status },
+  invoiceCount: invoices.length,
+  clientCount: clients.length,
+  draft: { client: draft.client, lines: draft.lines.length, total: money(total({ lines: draft.lines, tax: draft.tax })) },
+  editorError: shownText("editorError"),
+  clientError: shownText("clientError"),
+  clientOk: shownText("clientOk"),
+});
+const read = (selector) => {
+  let el = null;
+  try { el = document.querySelector(selector); } catch (e) {}
+  if (!el) return { selector, found: false, visible: false, text: "" };
+  const visible = el.getClientRects().length > 0 && !el.closest("[hidden]");
+  return { selector, found: true, visible, text: (el.value !== undefined && el.tagName !== "BUTTON" ? el.value : el.textContent).trim().replace(/\s+/g, " ").slice(0, 200) };
+};
+// The coach's names for things, so a press can be reported as the thing the learner pressed.
+const TARGETS = Object.entries(${JSON.stringify(Object.fromEntries(Object.entries(LEDGERLINE_TARGETS).map(([id, t]) => [id, t.selector])))});
+const named = (el) => {
+  for (let n = el; n && n.matches; n = n.parentElement) {
+    const hit = TARGETS.find(([, selector]) => n.matches(selector));
+    if (hit) return hit[0];
+  }
+  return null;
+};
+const labelOf = (el) => {
+  const n = el.closest("button, a, input, select, textarea, tr, .stat, li") || el;
+  if (/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)) return (n.getAttribute("placeholder") || n.name || n.id || n.tagName.toLowerCase()) + " field";
+  return (n.innerText || n.textContent).trim().replace(/\s+/g, " ").slice(0, 80);
+};
 // A real press (a scripted click never fires pointerdown) means the viewer took the mouse, or did what the coach asked.
 document.addEventListener("pointerdown", (e) => {
-  const asked = awaitSel && e.target.closest && e.target.closest(awaitSel);
-  parent.postMessage({ __intro: asked ? "tapped" : "touch" }, "*");
+  const el = e.target;
+  if (!el || !el.closest) return;
+  const asked = awaitSel && el.closest(awaitSel);
+  parent.postMessage({ __intro: asked ? "tapped" : "touch", target: named(el), text: labelOf(el), view: location.hash.slice(1) }, "*");
 }, true);
 `;
 

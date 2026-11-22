@@ -37,7 +37,7 @@ export interface TourView {
   onForward: () => void;
   onChapter: (index: number) => void;
   onMute: () => void;
-  onRate: () => void;
+  onRate: (rate: number) => void;
   onSkip: () => void;
   onFinish: () => void;
   /** Replaces "Got it" on a help answer's last step: where they reply. */

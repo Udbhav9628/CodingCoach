@@ -9,7 +9,7 @@ A beginner-first platform that teaches JavaScript as the on-ramp to React: the l
 
 ```bash
 yarn install
-yarn dev      # http://localhost:34007
+yarn dev      # http://localhost:3000
 yarn build
 yarn typecheck
 yarn lint

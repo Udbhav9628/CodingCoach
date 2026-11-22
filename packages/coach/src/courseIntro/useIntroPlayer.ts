@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { IntroStep } from '@coding-coach/content';
 import { AUDIO_DIR, NEXT_GAP_MS } from '../constants';
 import { holdFor, speak } from '../tour/speak';
-import { SPEEDS } from '../shell/constants';
+import { NORMAL_SPEED } from '../shell/constants';
 import { ACTIONS_GIVE_UP_MS } from './constants';
 
 interface Manifest {
@@ -18,7 +18,7 @@ export function useCourseIntro(steps: IntroStep[], holdOff: boolean) {
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [finished, setFinished] = useState(false);
-  const [speed, setSpeed] = useState(SPEEDS[0]);
+  const [speed, setSpeed] = useState(NORMAL_SPEED);
   const [epoch, setEpoch] = useState(0);
   const [voiceDone, setVoiceDone] = useState<string | null>(null);
   const [actionsDone, setActionsDone] = useState<string | null>(null);
@@ -136,8 +136,10 @@ export function useCourseIntro(steps: IntroStep[], holdOff: boolean) {
     yourTurn: waiting && voiceOk && actionsOk,
     start,
     pause: () => setPaused(true),
+    resume: () => setPaused(false),
     togglePause: () => setPaused((p) => !p),
     toggleMute: () => setMuted((m) => !m),
+    setMuted,
     setSpeed,
     actionsFinished: (key: string) => setActionsDone(key),
     /** The learner pressed what the step asked for. Early is fine: they did it before being told. */

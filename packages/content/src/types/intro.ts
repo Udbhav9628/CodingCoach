@@ -9,6 +9,18 @@ export type IntroAction =
   | { do: 'choose'; on: string; value: string }
   | { do: 'wait'; ms: number };
 
+/** Something in the app the coach can name when it acts on its own (answering a question), so the model picks
+ *  from a list instead of writing CSS selectors. */
+export interface IntroTarget {
+  selector: string;
+  /** The screen it is on; null when it is on every screen (the sidebar). */
+  view: IntroView | null;
+  /** What it is, in the words the model reads. */
+  what: string;
+  /** It can be pressed or typed into, so a finger may point at it. */
+  tappable: boolean;
+}
+
 /** One spoken beat of the course intro. `view` is the screen it starts on, with the app reset to its sample data, so any step can be jumped to without replaying the ones before it. */
 export interface IntroStep {
   id: string;
