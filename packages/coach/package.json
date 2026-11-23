@@ -11,6 +11,7 @@
   "dependencies": {
     "framer-motion": "^12.40.0",
     "@coding-coach/ai": "*",
+    "@coding-coach/analytics": "*",
     "@coding-coach/content": "*",
     "@coding-coach/coach-core": "*",
     "@coding-coach/ui": "*",

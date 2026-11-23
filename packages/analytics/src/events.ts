@@ -24,5 +24,24 @@ export interface AnalyticsEvents {
   exercise_hint_shown: SubmitFacts & { hint_kind: string };
   exercise_passed: SubmitFacts & { is_last_exercise: boolean };
   ai_chat_requested: { model: string; feature: string };
-  ai_chat_error: { model: string; feature: string; status: number; error: unknown };
+  ai_chat_completed: {
+    model: string;
+    feature: string;
+    input_tokens: number;
+    cached_input_tokens: number;
+    output_tokens: number;
+    reasoning_tokens: number;
+    latency_ms: number;
+  };
+  ai_chat_error: {
+    model: string;
+    feature: string;
+    /** The HTTP status, or null when the call never got one (a timeout, a network failure, a bad reply). */
+    status: number | null;
+    error: unknown;
+    /** What failed. askModel's events predate it and leave it out. */
+    kind?: 'http' | 'timeout' | 'network' | 'invalid_output' | 'no_output';
+  };
+  /** One action from a course-intro answer, after the browser ran it. `status` is the tool's own result. */
+  intro_action_run: { name: string; status: string };
 }

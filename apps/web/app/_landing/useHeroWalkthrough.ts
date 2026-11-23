@@ -12,7 +12,7 @@ const GIVE_UP_MS = 25000; // a step whose frame never reports back is let go
 const readingMs = (step: HeroWalkthroughStep) =>
   Math.max(MIN_STEP_MS, step.say.split(/\s+/).length * MS_PER_WORD);
 
-export const TOOK_MOUSE_CAPTION = "You have the mouse. Press play and I'll carry on.";
+const TOOK_MOUSE_CAPTION = "You have the mouse. Press play and I'll carry on.";
 
 /**
  * Plays the landing walkthrough while `active` (the window has landed). A step moves on once its actions

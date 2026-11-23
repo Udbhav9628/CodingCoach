@@ -41,8 +41,6 @@ interface Props {
   onTapped?: () => void;
   /** The coach's own line into the app, for when it acts outside the scripted steps. */
   bridge?: FrameBridge;
-  /** The coach is driving the app itself, so presses are reported to it and not to the tour. */
-  coachActing?: boolean;
 }
 
 /** The finished app in a frame. The coach drives it like an instructor sharing their screen; the viewer can take the mouse at any time. */
@@ -55,7 +53,6 @@ export function AppFrame({
   awaiting,
   onTapped,
   bridge,
-  coachActing = false,
 }: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
@@ -67,7 +64,6 @@ export function AppFrame({
     onTouch,
     awaiting,
     onTapped,
-    coachActing,
   });
   const hydrated = useHydrated();
   const [doc, setDoc] = useState<string | null>(null);
@@ -104,7 +100,7 @@ export function AppFrame({
   );
 
   useEffect(() => {
-    latest.current = { view, point, run, onActionsDone, onTouch, awaiting, onTapped, coachActing };
+    latest.current = { view, point, run, onActionsDone, onTouch, awaiting, onTapped };
   });
 
   // The frame only listens once its document has loaded; until then `ready` holds the messages back.
@@ -155,7 +151,6 @@ export function AppFrame({
       bridge?.receive(data);
       const now = latest.current;
       if (data.__intro === 'done' && data.key === now.run?.key) now.onActionsDone(data.key);
-      if (now.coachActing) return;
       if (data.__intro === 'touch') now.onTouch();
       if (data.__intro === 'tapped') now.onTapped?.();
     };

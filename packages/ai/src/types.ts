@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { TourStep } from '@coding-coach/content';
-import { IntroShownSchema } from './courseIntroTools';
+import { IntroContextSchema, type IntroActionCall } from './courseIntroTools';
 
 // The route validates the request. The browser only uses the types.
 
@@ -163,7 +163,7 @@ export interface CoachHelpResponse {
   slip?: string;
 }
 
-/** Ask-me during the course intro. No learner code exists yet, so the request is just the conversation and the screen on show. */
+/** Ask-me during the course intro. No learner code exists yet, so the request is the conversation and the moment they asked. */
 export const CourseIntroAskRequestSchema = z.object({
   question: text(500),
   /** Every question and answer so far in the intro, oldest first: "I don't get it" only makes sense
@@ -171,23 +171,15 @@ export const CourseIntroAskRequestSchema = z.object({
   history: z
     .array(z.object({ role: z.enum(['user', 'assistant']), content: text(1_000) }))
     .max(100),
-  /** The tour step on screen when they asked. The server has the whole script, so it knows what has
-   *  been explained already and what is still to come. */
-  stepId: text(60),
-  /** False when they ask before pressing Play, so nothing has been said yet. */
-  started: z.boolean(),
-  /** The screen of the app on show right now, which is not always the step's own: the tour moves between
-   *  screens within a step, and the learner can click around. */
-  view: z.enum(['dashboard', 'invoices', 'editor', 'invoice', 'clients']),
-  /** Every named thing visible on that screen and what it says, so the answer uses the real numbers and
-   *  names instead of made-up ones. */
-  shown: z.array(IntroShownSchema).max(60),
+  /** The moment they asked: the tour step and how it is playing, the app's state, what is on screen and
+   *  what they did lately. The server has the whole script, so the step tells it what has been explained. */
+  context: IntroContextSchema,
 });
 export type CourseIntroAskRequest = z.infer<typeof CourseIntroAskRequestSchema>;
 
 export interface CourseIntroAskResponse {
   /** A short spoken-style answer, plain text. */
   answer: string;
-  /** A screen of the app to show while answering, when it helps. */
-  view?: CourseIntroAskRequest['view'];
+  /** What the coach does in the app while it answers, in order. A closing action, if any, is last. */
+  actions: IntroActionCall[];
 }

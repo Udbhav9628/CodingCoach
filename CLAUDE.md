@@ -936,7 +936,7 @@ A **Yarn-workspaces + Turborepo monorepo**. `apps/web` is a Next.js 16 App Route
 apps/web/                  routes and wiring only
   app/layout.tsx  providers.tsx  auth.ts  globals.css
   app/learn/page.tsx       /learn?topicId=invoice-summary; Submit in useSubmitReview.ts, the intro in useLearnIntro.ts
-  app/api/ai/[feature]/    POST /api/ai/coach-help
+  app/api/ai/[feature]/    POST /api/ai/coach-help and /api/ai/course-intro
   app/ingest/              PostHog proxy
   proxy.ts  instrumentation-client.ts  public/  scripts/tour-voice.mjs
 
@@ -949,9 +949,10 @@ packages/                  import as @coding-coach/<name>, entry is src/index.ts
   content/     src/projects/ one folder per project or lesson (ledgerline/, invoice-summary/, html-1-tags/),
                  plus topics.ts (the registry), routes.ts (ids and paths), tourFiles.ts (tour helpers)
                src/lessons/ theory lessons; src/types/ exercise, beats, tour, intro and lesson types
-  ai/          index: wire types + browser client. /server: model, prompt, coach-help
+  ai/          index: wire types, browser client, course-intro tools. /server: askModel, askObject, prompts, coach-help, course-intro
   coach-core/  the coach's voice and face: CoachSpeech, CoachAvatar, CoachContext, DemoNarrator
-  coach/       src/tour/ (tour player + pointer), src/goals/, src/help/ ("Stuck? Ask me", lesson detour)
+  coach/       src/tour/ (tour player + pointer), src/goals/, src/help/ ("Stuck? Ask me", lesson detour),
+               src/courseIntro/ (the course intro's player), src/shell/ (the coach strip's parts)
   theory/      TheoryFlow; src/beats/ one file per beat; src/parts/ pieces a beat draws with
   workspace/   AppWorkspace wires the pieces, with WorkspaceHeader and useCoachStrip beside it: src/editor/ (Monaco, hover rings, ids, tour landing),
                src/preview/ (the iframe, its pane, live/stopped status, console), src/project/ (drafts, saved files, file edits),
@@ -990,24 +991,24 @@ Dependencies run one way, and a package never imports one to its right:
 
 ## Where new code goes
 
-| You're adding                              | Put it here                                                                                                                                                                                                                                |
-| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| A project, or a theory lesson              | `packages/content/src/projects/<topic-id>/` or `/lessons`                                                                                                                                                                                  |
-| A field on an exercise, beat, or tour step | `packages/content/src/types/exercise.ts`                                                                                                                                                                                                   |
-| A theory beat                              | its type in `content/src/types/beats.ts`, a component in `packages/theory/src/beats`, a case in `TheoryFlow.tsx`                                                                                                                           |
-| A piece of the editor                      | `packages/workspace/src/<editor, preview, project or review>/`, wired in `AppWorkspace.tsx`                                                                                                                                                |
-| Pure preview or grading logic (no React)   | `packages/sandbox/src`                                                                                                                                                                                                                     |
-| Coach UI                                   | `packages/coach/src` (voice, avatar, speech: `coach-core`)                                                                                                                                                                                 |
-| A button, icon, or animation constant      | `packages/ui/src`                                                                                                                                                                                                                          |
-| An AI feature                              | mode block (task and reply format only; `askModel` puts the master prompt before it) and feature in `packages/ai/src/server`, schema in `ai/src/types.ts`, register in `app/api/ai/[feature]/route.ts`, browser call in `ai/src/client.ts` |
-| An analytics event                         | its name and properties in `packages/analytics/src/events.ts`, sent with `track()` (browser) or `trackServer()`                                                                                                                            |
-| A Supabase read or write                   | `packages/data/src`                                                                                                                                                                                                                        |
-| A page or an API endpoint                  | `apps/web/app/<route>/page.tsx` or `apps/web/app/api/<name>/route.ts`                                                                                                                                                                      |
-| A fixed value (string, timing, limit, id)  | the owning package's `src/constants.ts` (`apps/web/app/constants.ts`, `ai/src/server/constants.ts`); cross-package ones are exported from its barrel                                                                                       |
-| An app-wide switch                         | `apps/web/app/auth.ts`                                                                                                                                                                                                                     |
-| A dev script or static asset               | `apps/web/scripts/` or `apps/web/public/`                                                                                                                                                                                                  |
+| You're adding                              | Put it here                                                                                                                                                                                                                                 |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A project, or a theory lesson              | `packages/content/src/projects/<topic-id>/` or `/lessons`                                                                                                                                                                                   |
+| A field on an exercise, beat, or tour step | `packages/content/src/types/exercise.ts`                                                                                                                                                                                                    |
+| A theory beat                              | its type in `content/src/types/beats.ts`, a component in `packages/theory/src/beats`, a case in `TheoryFlow.tsx`                                                                                                                            |
+| A piece of the editor                      | `packages/workspace/src/<editor, preview, project or review>/`, wired in `AppWorkspace.tsx`                                                                                                                                                 |
+| Pure preview or grading logic (no React)   | `packages/sandbox/src`                                                                                                                                                                                                                      |
+| Coach UI                                   | `packages/coach/src` (voice, avatar, speech: `coach-core`)                                                                                                                                                                                  |
+| A button, icon, or animation constant      | `packages/ui/src`                                                                                                                                                                                                                           |
+| An AI feature                              | mode block (task and reply format only; `askObject` puts the master prompt before it) and feature in `packages/ai/src/server`, schema in `ai/src/types.ts`, register in `app/api/ai/[feature]/route.ts`, browser call in `ai/src/client.ts` |
+| An analytics event                         | its name and properties in `packages/analytics/src/events.ts`, sent with `track()` (browser) or `trackServer()`                                                                                                                             |
+| A Supabase read or write                   | `packages/data/src`                                                                                                                                                                                                                         |
+| A page or an API endpoint                  | `apps/web/app/<route>/page.tsx` or `apps/web/app/api/<name>/route.ts`                                                                                                                                                                       |
+| A fixed value (string, timing, limit, id)  | the owning package's `src/constants.ts` (`apps/web/app/constants.ts`); in `ai`, server-only values go in `src/server/constants.ts` and browser ones in `src/constants.ts`; cross-package ones are exported from its barrel                  |
+| An app-wide switch                         | `apps/web/app/auth.ts`                                                                                                                                                                                                                      |
+| A dev script or static asset               | `apps/web/scripts/` or `apps/web/public/`                                                                                                                                                                                                   |
 
-A package exposes only what its `src/index.ts` exports; import other packages by `@coding-coach/<name>`, never by deep path. A new export used by another package goes in that barrel. If nothing fits, ask before creating a new package or folder.
+A package exposes only what its `src/index.ts` exports; import other packages by `@coding-coach/<name>`, never by deep path. The only subpaths are declared in a package's `exports`: `ai/server` and `analytics/server` (server only), `data/proxy` (for `proxy.ts`), and `content/routes` (ids and paths without loading the lessons, for `proxy.ts` and the landing page). A new export used by another package goes in that barrel. If nothing fits, ask before creating a new package or folder.
 
 ## Code conventions
 
@@ -1018,9 +1019,9 @@ A package exposes only what its `src/index.ts` exports; import other packages by
 - **No dead code.** Delete unused exports, props, state and branches rather than keeping them "for later". Git has the history.
 - **Comments explain a decision or a non-obvious constraint, and stay true.** Do not narrate what the code does, and do not add a `// ───` label that only names a region. When code changes, fix or delete the comments it touched. No commented-out code.
 - **Types live with their owner.** Content types in `packages/content/src/types/`, AI wire types in `packages/ai/src/types.ts`, a component's own props beside it. No `any`, except Monaco objects (with an `eslint-disable` line).
-- **AI calls.** Prompts never live in components or browser code. Every model call goes through `askModel`, and every reply is validated with zod before use. Browser calls resolve `null` on failure, and the UI tells the learner plainly instead of guessing.
+- **AI calls.** Prompts never live in components or browser code. Model calls go through `askModel` (raw text, used by coach-help) or `askObject` (structured output via the AI SDK, used by course-intro); new features use `askObject`. Every reply is validated with zod before use. Browser calls resolve `null` on failure, and the UI tells the learner plainly instead of guessing.
 - **Errors.** Services catch their own errors and return `null` or an empty value, so callers don't wrap them in try/catch again.
-- **Analytics.** PostHog events are `snake_case` and are declared in `packages/analytics/src/events.ts`; `track()` only accepts a declared event with its declared properties.
+- **Analytics.** PostHog events and their properties are `snake_case` (`input_tokens`, not `inputTokens`) and are declared in `packages/analytics/src/events.ts`; `track()` only accepts a declared event with its declared properties.
 - **Colors.** Every colour is a design-system token in `globals.css` (see [Styling](#styling-the-design-system) and `docs/design-system.md`). No raw hex and no raw Tailwind palette class (`emerald-400`, `sky-300`) in a component, except where a library can't read CSS variables (Monaco, an SVG illustration, a framer-motion color animation).
 - **React Compiler lint rules** (`react-hooks/refs`, `set-state-in-effect`, `immutability`, `preserve-manual-memoization`). Patterns that satisfy them here:
   - derive state from the previous render rather than reading or writing refs during render or inside `useMemo`;

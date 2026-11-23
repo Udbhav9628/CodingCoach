@@ -1,19 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import {
-  COURSE_INTRO_STEPS,
-  LEDGERLINE_TARGETS,
-  type IntroAction,
-  type IntroTargetId,
-} from '@coding-coach/content';
+import { COURSE_INTRO_STEPS, LEDGERLINE_TARGETS, type IntroTargetId } from '@coding-coach/content';
 import {
   INTRO_TOOLS,
   IntroScreenSchema,
   type IntroActivity,
   type IntroContext,
   type IntroShown,
-  type IntroToolAction,
   type IntroToolArgs,
   type IntroToolName,
   type IntroToolResult,
@@ -29,7 +23,7 @@ const ALL_TARGETS = Object.keys(LEDGERLINE_TARGETS) as IntroTargetId[];
 const ALL_SELECTORS = ALL_TARGETS.map((id) => LEDGERLINE_TARGETS[id].selector);
 
 /** Runs one of the intro's tools by name, the way the model will call it. */
-export type CallIntroTool = <N extends IntroToolName>(
+type CallIntroTool = <N extends IntroToolName>(
   name: N,
   input: IntroToolArgs<N> | Record<string, unknown>,
 ) => Promise<IntroToolResult>;
@@ -37,19 +31,15 @@ export type CallIntroTool = <N extends IntroToolName>(
 interface Deps {
   intro: ReturnType<typeof useIntroPlayer>;
   bridge: FrameBridge;
-  asking: boolean;
-  /** Closes the question, which lets the tour play again. */
-  leaveAsk: () => void;
+  /** Closes the question, which lets the tour play again. `restore: false` leaves the app as the coach left
+   *  it, for when the intro is ending anyway. */
+  leaveAsk: (restore?: boolean) => void;
   onDone: (startLesson: boolean) => void;
-  /** The line the coach is saying while it acts, for the strip. */
-  setCaption: (line: string | null) => void;
-  /** The coach is driving the app (a demonstration, the learner's turn), so presses are its business, not the tour's. */
-  setActing: (acting: boolean) => void;
 }
 
 /** What the learner and the tour did lately, newest last, for the model's context. */
 class ActivityLog {
-  private items: IntroActivity[] = [];
+  private items: (Omit<IntroActivity, 'secondsAgo'> & { at: number })[] = [];
 
   log = (what: IntroActivity['what'], detail?: string) => {
     this.items = [...this.items, { at: Date.now(), what, detail: detail?.slice(0, 200) }].slice(
@@ -57,7 +47,12 @@ class ActivityLog {
     );
   };
 
-  recent = () => this.items;
+  /** Timed from now, so the server needs no clock of its own. */
+  recent = (): IntroActivity[] =>
+    this.items.map(({ at, ...item }) => ({
+      ...item,
+      secondsAgo: Math.round((Date.now() - at) / 1000),
+    }));
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -71,19 +66,6 @@ const pressed = (message: Record<string, unknown>) => {
   const text = typeof message.text === 'string' && message.text ? ` "${message.text}"` : '';
   const view = typeof message.view === 'string' && message.view ? ` on ${message.view}` : '';
   return `${name}${text}${view}`;
-};
-
-const toAppAction = (a: IntroToolAction): IntroAction => {
-  switch (a.do) {
-    case 'wait':
-      return a;
-    case 'type':
-      return { do: 'type', into: targetOf(a.into).selector, text: a.text };
-    case 'choose':
-      return { do: 'choose', on: targetOf(a.on).selector, value: a.value };
-    default:
-      return { do: a.do, on: targetOf(a.on).selector };
-  }
 };
 
 /** The executors behind the intro's tools. Each does its thing in the real app and reports what actually
@@ -125,18 +107,22 @@ export function useIntroController(deps: Deps) {
     return { screen: parsed.success ? parsed.data : null, shown };
   };
 
+  /** The screen on show, and whether one element can be seen on it. */
+  const look = async (selector: string) => {
+    const snap = await bridge.snapshot([selector]);
+    const parsed = IntroScreenSchema.safeParse(snap?.state);
+    return { view: parsed.success ? parsed.data.view : null, visible: !!snap?.reads[0]?.visible };
+  };
+
   /** Shows the target's screen if it isn't up already, then reports whether it can be seen. */
   const bringUp = async (id: IntroTargetId) => {
     const target = targetOf(id);
-    const before = await screen();
-    let note: string | undefined;
-    if (target.view && before.screen?.view !== target.view) {
-      bridge.send({ __intro: 'view', view: target.view });
-      await sleep(SCREEN_DRAW_MS);
-      note = `Switched to the ${target.view} screen.`;
-    }
-    const after = await screen();
-    return { visible: after.shown.some((s) => s.target === id), note, seen: after };
+    const before = await look(target.selector);
+    if (!target.view || before.view === target.view) return { visible: before.visible };
+    bridge.send({ __intro: 'view', view: target.view });
+    await sleep(SCREEN_DRAW_MS);
+    const after = await look(target.selector);
+    return { visible: after.visible, note: `Switched to the ${target.view} screen.` };
   };
 
   /** Says a line in the coach's voice (or holds for as long as it would take, when muted). */
@@ -162,10 +148,9 @@ export function useIntroController(deps: Deps) {
   };
 
   /** Hands the app back to the tour: the question closes and the coach's marks come off. */
-  const release = () => {
+  const release = (restore = true) => {
     bridge.point(null);
-    latest.current.setCaption(null);
-    latest.current.leaveAsk();
+    latest.current.leaveAsk(restore);
   };
 
   const executors: {
@@ -216,7 +201,8 @@ export function useIntroController(deps: Deps) {
     },
 
     startLesson: async () => {
-      release();
+      // The intro is ending, so there is no step screen to go back to.
+      release(false);
       latest.current.onDone(true);
       return { status: 'ok', note: 'The intro is over and lesson 1 is starting.' };
     },
@@ -225,14 +211,7 @@ export function useIntroController(deps: Deps) {
       bridge.point(null);
       bridge.send({ __intro: 'view', view });
       await sleep(SCREEN_DRAW_MS);
-      return { status: 'ok', ...(await screen()) };
-    },
-
-    resetApp: async ({ view }) => {
-      bridge.point(null);
-      bridge.send({ __intro: 'reset', view: view ?? latest.current.intro.step.view });
-      await sleep(SCREEN_DRAW_MS);
-      return { status: 'ok', note: 'Sample data is back.', ...(await screen()) };
+      return { status: 'ok' };
     },
 
     pointAt: async ({ target, style }) => {
@@ -244,81 +223,16 @@ export function useIntroController(deps: Deps) {
         };
       }
       const up = await bringUp(target);
-      if (!up.visible)
-        return { status: 'not_found', note: `${target} isn't on screen.`, ...up.seen };
+      if (!up.visible) return { status: 'not_found', note: `${target} isn't on screen.` };
       bridge.point(t.selector, style === 'finger');
-      return { status: 'ok', note: up.note, ...up.seen };
-    },
-
-    demonstrate: async ({ beats }) => {
-      const { setActing, setCaption } = latest.current;
-      const missing: string[] = [];
-      setActing(true);
-      bridge.point(null);
-      try {
-        for (const [i, beat] of beats.entries()) {
-          setCaption(beat.say);
-          const voice = talk(beat.say);
-          const run = await bridge.run(beat.actions.map(toAppAction), latest.current.intro.speed);
-          if (run.status === 'interrupted') {
-            voice.stop();
-            return {
-              status: 'interrupted',
-              note: `Stopped during beat ${i + 1}: the learner pressed in the app or left the question.`,
-              ...(await screen()),
-            };
-          }
-          missing.push(...run.missing.map(selectorToTarget));
-          await voice.done;
-        }
-      } finally {
-        setActing(false);
-        setCaption(null);
-      }
-      return {
-        status: missing.length ? 'not_found' : 'ok',
-        note: missing.length ? `Not on screen when needed: ${missing.join(', ')}.` : undefined,
-        ...(await screen()),
-      };
-    },
-
-    handToLearner: async ({ target, say, timeoutMs }) => {
-      const { setActing, setCaption } = latest.current;
-      const t = targetOf(target);
-      if (!t.tappable) return { status: 'refused', note: `${target} can't be pressed.` };
-      const up = await bringUp(target);
-      if (!up.visible)
-        return { status: 'not_found', note: `${target} isn't on screen.`, ...up.seen };
-      setActing(true);
-      setCaption(say);
-      bridge.point(t.selector, true);
-      const voice = talk(say);
-      const presses: string[] = [];
-      const off = bridge.on((m) => {
-        if (m.__intro === 'touch') presses.push(pressed(m));
-      });
-      const outcome = await bridge.waitForPress(t.selector, timeoutMs);
-      off();
-      voice.stop();
-      bridge.point(null);
-      // Back to whatever the tour itself is waiting for.
-      bridge.awaitPress(latest.current.intro.step.await?.tap ?? null);
-      setCaption(null);
-      setActing(false);
-      return {
-        status: outcome,
-        note: presses.length
-          ? `${outcome === 'tapped' ? 'Before that, they pressed' : 'They pressed'} ${presses.join(', then ')}.`
-          : undefined,
-        ...(await screen()),
-      };
+      return { status: 'ok', note: up.note };
     },
   };
 
   const call: CallIntroTool = async (name, input) => {
-    const definition = INTRO_TOOLS[name];
-    if (!definition) return { status: 'invalid', note: `There is no tool called ${String(name)}.` };
-    const parsed = definition.inputSchema.safeParse(input);
+    const schema = INTRO_TOOLS[name]?.inputSchema;
+    if (!schema) return { status: 'invalid', note: `There is no tool called ${String(name)}.` };
+    const parsed = schema.safeParse(input);
     if (!parsed.success) {
       return {
         status: 'invalid',
@@ -336,16 +250,14 @@ export function useIntroController(deps: Deps) {
   };
 
   const context = async (): Promise<IntroContext> => {
-    const { intro: now, asking } = latest.current;
+    const { intro: now } = latest.current;
     const state: IntroContext['state'] = !now.started
       ? 'not_started'
       : now.finished
         ? 'finished'
-        : asking
-          ? 'asking'
-          : now.paused
-            ? 'paused'
-            : 'playing';
+        : now.paused
+          ? 'paused'
+          : 'playing';
     const seen = await screen();
     return {
       step: {
@@ -365,5 +277,5 @@ export function useIntroController(deps: Deps) {
     };
   };
 
-  return { call, context, log };
+  return { call, context, talk };
 }

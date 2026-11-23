@@ -1,87 +1,89 @@
 import { z } from 'zod';
 import { COURSE_INTRO_STEPS, INTRO_TARGET_IDS, INTRO_VIEWS } from '@coding-coach/content';
 
-// The course intro's tools: what the model may ask the coach to do while the learner watches the finished app.
-// Only the definitions live here, shared by the server (which shows them to the model) and the browser (which
-// carries them out). They have the AI SDK's `tool()` shape minus `execute`: every one runs in the browser.
+// What the coach can do in the app while it answers a question during the course intro. Each tool's
+// description is its line in the intro prompt, and its input schema is what the model fills in the reply
+// and what the browser checks before running it, so the instruction and the tool live side by side.
+// The order here is the order the prompt lists them in.
 
 const STEP_IDS = COURSE_INTRO_STEPS.map((s) => s.id) as [string, ...string[]];
 
 const view = z.enum(INTRO_VIEWS);
 const target = z.enum(INTRO_TARGET_IDS);
-const line = z.string().trim().min(1).max(300);
 
-const action = z.discriminatedUnion('do', [
-  z.object({ do: z.literal('hover'), on: target }),
-  z.object({ do: z.literal('click'), on: target }),
-  z.object({ do: z.literal('type'), into: target, text: z.string().max(60) }),
-  z.object({ do: z.literal('choose'), on: target, value: z.string().max(60) }),
-  z.object({ do: z.literal('wait'), ms: z.number().int().min(200).max(3000) }),
-]);
-export type IntroToolAction = z.infer<typeof action>;
-
+// Each description continues the sentence "- name {fields}:" in the prompt, so it starts lowercase.
 export const INTRO_TOOLS = {
-  continueTour: {
-    description:
-      'Close the question and carry on with the tour. Call it when the learner says they\'re ready to go on ("ok, continue", "got it"). On the learner\'s own turn it skips that turn, which is also how to answer "just do it for me": never press it for them.',
-    inputSchema: z.object({}),
-  },
-  goToStep: {
-    description:
-      'Close the question and play a step of the tour from its start: the current one to repeat it, an earlier one to go back, a later one to skip ahead.',
-    inputSchema: z.object({ stepId: z.enum(STEP_IDS) }),
-  },
-  setPlayback: {
-    description:
-      'Change how the tour plays. Speed runs from 0.75 (slower than normal, for a learner who finds the English too fast) through 1 (normal) to 2.',
-    inputSchema: z
-      .object({ speed: z.number().min(0.75).max(2).optional(), muted: z.boolean().optional() })
-      .refine((p) => p.speed !== undefined || p.muted !== undefined, 'Give speed, muted or both.'),
-  },
-  startLesson: {
-    description:
-      'End the intro and start lesson 1, where the coach builds the first page. Only when the learner clearly asks to start or skip ahead to coding.',
-    inputSchema: z.object({}),
-  },
   showScreen: {
-    description: 'Switch the app to one of its screens, keeping whatever is on it.',
+    description:
+      "switch the app to another screen, when your answer is about something on a screen that isn't on show.",
     inputSchema: z.object({ view }),
   },
   pointAt: {
     description:
-      'Point at something in the app while you talk about it. "ring" means look here; "finger" means press here and only works on something tappable. Switches to its screen first if needed.',
+      'point at one thing while you talk about it. "ring" means look here. "finger" means press here: only on something that can be pressed, never on a number, a card or a table.',
     inputSchema: z.object({ target, style: z.enum(['ring', 'finger']).default('ring') }),
   },
-  demonstrate: {
+  setPlayback: {
     description:
-      "Do something in the app yourself, like an instructor sharing their screen. Each beat says its line while its actions play, and the next beat starts when both are done. The learner's own press stops it.",
-    inputSchema: z.object({
-      beats: z
-        .array(z.object({ say: line, actions: z.array(action).max(8) }))
-        .min(1)
-        .max(5),
-    }),
+      "when they ask you to go slower or faster (0.75 is the slowest, 1 is normal, 2 the fastest), or to turn your voice off or on. Give null for the one you don't change.",
+    inputSchema: z
+      .object({ speed: z.number().min(0.75).max(2).optional(), muted: z.boolean().optional() })
+      .refine((p) => p.speed !== undefined || p.muted !== undefined, 'Give speed, muted or both.'),
   },
-  resetApp: {
+  continueTour: {
     description:
-      "Put the app's sample data back and show a screen (the current step's screen if none is given).",
-    inputSchema: z.object({ view: view.optional() }),
+      'when they are ready to go on ("ok", "got it", "carry on"). On a step where the tour waits for them to press something, it skips their turn: use it when they ask you to do it for them.',
+    inputSchema: z.object({}),
   },
-  handToLearner: {
+  goToStep: {
     description:
-      'Give the learner a turn: say what to do, point a finger at it, and wait until they press it. Returns tapped, wrong_tap (they pressed other things twice) or timeout.',
-    inputSchema: z.object({
-      target,
-      say: line,
-      timeoutMs: z.number().int().min(5000).max(60000).default(20000),
-    }),
+      'play a step of the tour from its start: the one they stopped on to hear it again, an earlier one to go back, a later one to skip ahead.',
+    inputSchema: z.object({ stepId: z.enum(STEP_IDS) }),
   },
-} as const;
+  startLesson: {
+    description:
+      'end the tour and start lesson 1. Only when they clearly ask to start the lesson or start coding.',
+    inputSchema: z.object({}),
+  },
+} satisfies Record<string, { description: string; inputSchema: z.ZodObject }>;
 
 export type IntroToolName = keyof typeof INTRO_TOOLS;
-export type IntroToolInput<N extends IntroToolName> = z.input<
-  (typeof INTRO_TOOLS)[N]['inputSchema']
->;
+
+/** Tools that close the question: at most one per reply, run last, after the answer has been said. */
+export const CLOSING_ACTIONS: readonly IntroToolName[] = [
+  'continueTour',
+  'goToStep',
+  'startLesson',
+];
+
+/** One action the browser runs through coach.call, which validates `input` against the tool's own schema. */
+export interface IntroActionCall {
+  name: IntroToolName;
+  input: Record<string, unknown>;
+}
+
+// OpenAI's strict mode needs every field required, so an optional or defaulted field is sent as nullable
+// instead. Refinements and defaults don't reach OpenAI; coach.call applies them when the action runs.
+function strictInput(schema: z.ZodObject) {
+  const shape = Object.fromEntries(
+    Object.entries(schema.shape).map(([key, field]) => [
+      key,
+      field instanceof z.ZodOptional || field instanceof z.ZodDefault
+        ? (field.unwrap() as z.ZodType).nullable()
+        : field,
+    ]),
+  );
+  return z.object(shape);
+}
+
+/** An action as the model writes it, built from each tool's own input schema. A plain union, not a
+ *  discriminated one: that becomes JSON Schema's oneOf, which strict mode rejects; a union is anyOf. */
+export const IntroActionWireSchema = z.union(
+  (Object.keys(INTRO_TOOLS) as IntroToolName[]).map((name) =>
+    z.object({ name: z.literal(name), input: strictInput(INTRO_TOOLS[name].inputSchema) }),
+  ) as unknown as [z.ZodObject, ...z.ZodObject[]],
+);
+
 export type IntroToolArgs<N extends IntroToolName> = z.output<
   (typeof INTRO_TOOLS)[N]['inputSchema']
 >;
@@ -98,29 +100,21 @@ export const IntroScreenSchema = z.object({
   clientError: z.string().nullable(),
   clientOk: z.string().nullable(),
 });
-export type IntroScreen = z.infer<typeof IntroScreenSchema>;
 
 /** Something the learner or the tour did, newest last. */
-export const IntroActivitySchema = z.object({
-  at: z.number(),
-  what: z.enum([
-    'step_started',
-    'paused',
-    'resumed',
-    'pressed_in_app',
-    'did_their_turn',
-    'asked',
-    'tool',
-  ]),
+const IntroActivitySchema = z.object({
+  /** How long before the question it happened. */
+  secondsAgo: z.number(),
+  what: z.enum(['step_started', 'paused', 'resumed', 'pressed_in_app', 'did_their_turn', 'tool']),
   detail: z.string().max(200).optional(),
 });
 export type IntroActivity = z.infer<typeof IntroActivitySchema>;
 
 /** One named thing that is on screen right now, and what it says (an input's value, otherwise its text). */
-export const IntroShownSchema = z.object({ target: z.string(), text: z.string().max(200) });
+const IntroShownSchema = z.object({ target: z.string(), text: z.string().max(200) });
 export type IntroShown = z.infer<typeof IntroShownSchema>;
 
-/** Sent with every message, so the model never spends a tool call on what it will almost always need. */
+/** The moment they asked, sent with every question: where the tour is, the app, and what just happened. */
 export const IntroContextSchema = z.object({
   step: z.object({
     id: z.string(),
@@ -131,7 +125,8 @@ export const IntroContextSchema = z.object({
     /** The step waits for the learner to press something. */
     learnerTurn: z.string().nullable(),
   }),
-  state: z.enum(['not_started', 'playing', 'paused', 'asking', 'finished']),
+  /** What the tour was doing when they asked. Asking holds it still, so this is the state underneath. */
+  state: z.enum(['not_started', 'playing', 'paused', 'finished']),
   speed: z.number(),
   muted: z.boolean(),
   screen: IntroScreenSchema.nullable(),
@@ -141,14 +136,10 @@ export const IntroContextSchema = z.object({
 });
 export type IntroContext = z.infer<typeof IntroContextSchema>;
 
-export type IntroToolStatus =
-  'ok' | 'invalid' | 'not_found' | 'refused' | 'interrupted' | 'tapped' | 'wrong_tap' | 'timeout';
+type IntroToolStatus = 'ok' | 'invalid' | 'not_found' | 'refused';
 
-/** What actually happened, so the model can recover instead of describing something that didn't. */
+/** What actually happened when an action ran. Anything but ok is skipped quietly; the note is for the dev log. */
 export interface IntroToolResult {
   status: IntroToolStatus;
   note?: string;
-  screen?: IntroScreen | null;
-  /** What is on screen once the tool has done its thing, as in the context. */
-  shown?: IntroShown[];
 }

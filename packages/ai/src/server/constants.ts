@@ -17,7 +17,19 @@ export const DIRECTION_AFTER = 2;
 
 export const OPENAI_URL = 'https://api.openai.com/v1/chat/completions';
 
+/** Retries after a failed model call in askObject. The SDK default is 2, which can keep a learner waiting
+ *  three times as long for one answer. */
+export const MODEL_MAX_RETRIES = 1;
+
+/** The whole askObject call, retries included, ends by this. It is under the browser's
+ *  AI_REQUEST_TIMEOUT_MS, so the browser always gets a reply (an answer or a 502) instead of
+ *  giving up first. */
+export const MODEL_TIMEOUT_MS = 15_000;
+
 export const MAX_INTRO_ANSWER = 600;
+
+/** Actions the coach may take in one intro answer, a closing one included. */
+export const MAX_INTRO_ACTIONS = 3;
 
 export const PRODUCT_NAME = 'Coding Coach';
 

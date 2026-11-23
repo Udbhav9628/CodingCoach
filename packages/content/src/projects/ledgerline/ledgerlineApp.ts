@@ -424,12 +424,11 @@ const setValue = (el, value, type) => {
   el.value = value;
   el.dispatchEvent(new Event(type, { bubbles: true }));
 };
-// False when the element isn't on the page, so the coach hears about it instead of the cursor stalling.
+// An element that isn't on the page is skipped, so the cursor never stalls on it.
 const perform = async (a, speed, id) => {
-  if (a.do === "wait") { await sleep(a.ms / speed); return true; }
+  if (a.do === "wait") return sleep(a.ms / speed);
   const el = await moveTo(a.on || a.into, speed);
-  if (!el) return false;
-  if (a.do === "hover") return true;
+  if (!el || a.do === "hover") return;
   if (a.do === "click") { ripple(); await sleep(160 / speed); el.click(); await sleep(260 / speed); }
   if (a.do === "choose") { ripple(); await sleep(200 / speed); setValue(el, a.value, "change"); await sleep(400 / speed); }
   if (a.do === "type") {
@@ -443,7 +442,6 @@ const perform = async (a, speed, id) => {
     await sleep(250 / speed);
     el.classList.remove("__active");
   }
-  return true;
 };
 
 const reset = (view) => {
@@ -471,12 +469,11 @@ window.addEventListener("message", async (e) => {
   if (d.__intro === "await") awaitSel = d.selector || null;
   if (d.__intro === "run") {
     const id = ++runId;
-    const missing = [];
     for (const a of d.actions) {
       if (id !== runId) return;
-      if (!(await perform(a, d.speed || 1, id))) missing.push(a.on || a.into);
+      await perform(a, d.speed || 1, id);
     }
-    if (id === runId) parent.postMessage({ __intro: "done", key: d.key, missing }, "*");
+    if (id === runId) parent.postMessage({ __intro: "done", key: d.key }, "*");
   }
   if (d.__intro === "snapshot") parent.postMessage({ __intro: "snapshot", id: d.id, state: snapshot(), reads: (d.selectors || []).map(read) }, "*");
 });
@@ -497,9 +494,9 @@ const snapshot = () => ({
 const read = (selector) => {
   let el = null;
   try { el = document.querySelector(selector); } catch (e) {}
-  if (!el) return { selector, found: false, visible: false, text: "" };
+  if (!el) return { selector, visible: false, text: "" };
   const visible = el.getClientRects().length > 0 && !el.closest("[hidden]");
-  return { selector, found: true, visible, text: (el.value !== undefined && el.tagName !== "BUTTON" ? el.value : el.textContent).trim().replace(/\s+/g, " ").slice(0, 200) };
+  return { selector, visible, text: (el.value !== undefined && el.tagName !== "BUTTON" ? el.value : el.textContent).trim().replace(/\s+/g, " ").slice(0, 200) };
 };
 // The coach's names for things, so a press can be reported as the thing the learner pressed.
 const TARGETS = Object.entries(${JSON.stringify(Object.fromEntries(Object.entries(LEDGERLINE_TARGETS).map(([id, t]) => [id, t.selector])))});

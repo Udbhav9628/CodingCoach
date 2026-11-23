@@ -1,55 +1,142 @@
 import { z } from 'zod';
-import { COURSE_INTRO_STEPS, LEDGERLINE_TARGETS, type IntroTargetId } from '@coding-coach/content';
+import { LEDGERLINE_TARGETS, type IntroTargetId } from '@coding-coach/content';
 import type { CourseIntroAskRequest, CourseIntroAskResponse } from '../types';
-import { askModel, parseJson } from './askModel';
+import {
+  CLOSING_ACTIONS,
+  IntroActionWireSchema,
+  type IntroActionCall,
+  type IntroContext,
+  type IntroToolName,
+} from '../courseIntroTools';
+import { askObject } from './askObject';
 import { COURSE_INTRO_MODE } from './courseIntroPrompt';
-import { MAX_INTRO_ANSWER } from './constants';
+import { MAX_INTRO_ACTIONS, MAX_INTRO_ANSWER } from './constants';
+
+// What OpenAI's strict mode is asked for: every field required, and no length limits, which strict mode
+// may refuse. ReplySchema then applies the real rules.
+const WireSchema = z.object({ answer: z.string(), actions: z.array(IntroActionWireSchema) });
 
 const ReplySchema = z.object({
   answer: z.string().trim().min(1).max(MAX_INTRO_ANSWER),
-  view: z.enum(['dashboard', 'invoices', 'editor', 'invoice', 'clients']).optional(),
+  actions: z.array(IntroActionWireSchema),
 });
 
+/** A field sent as null means "not given": drop it, so the tool's own schema applies its default. */
+const withoutNulls = (input: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(input).filter(([, v]) => v !== null));
+
+/** The action rules the schema can't hold: at most one closing action, last, and three actions in all. */
+function tidyActions(actions: IntroActionCall[]): IntroActionCall[] {
+  const closing = actions.filter((a) => CLOSING_ACTIONS.includes(a.name));
+  const onScreen = actions.filter((a) => !CLOSING_ACTIONS.includes(a.name));
+  const tidy = [
+    ...onScreen.slice(0, MAX_INTRO_ACTIONS - (closing.length ? 1 : 0)),
+    ...closing.slice(0, 1),
+  ];
+  const changed = tidy.length !== actions.length || tidy.some((a, i) => a !== actions[i]);
+  if (changed && process.env.NODE_ENV === 'development')
+    console.info(
+      '[course-intro] actions tidied:',
+      actions.map((a) => a.name),
+      '→',
+      tidy.map((a) => a.name),
+    );
+  return tidy;
+}
+
+const STATE = {
+  not_started: 'The tour has not started yet, so nothing has been said.',
+  playing: 'The tour was playing when they asked.',
+  paused: 'They had paused the tour.',
+  finished: 'The tour has finished.',
+} as const;
+
+const DID = {
+  step_started: 'step started',
+  paused: 'paused the tour',
+  resumed: 'played the tour again',
+  pressed_in_app: 'pressed in the app',
+  did_their_turn: 'pressed what the step asked them to',
+  tool: 'you did',
+} as const;
+
 /** Where the learner is in the tour, so the model knows what has already been explained. */
-function whereTheyAre(req: CourseIntroAskRequest) {
-  const index = COURSE_INTRO_STEPS.findIndex((s) => s.id === req.stepId);
-  const screen = `They are looking at the ${req.view} screen.`;
-  if (!req.started || index < 0)
-    return `The tour has not started yet, so nothing has been said. ${screen}`;
-  return `The tour stopped on step ${index + 1} of ${COURSE_INTRO_STEPS.length}, [${req.stepId}]. ${screen}`;
+function whereTheyAre({ step, state, speed, muted }: IntroContext) {
+  const lines: string[] = [STATE[state]];
+  if (state !== 'not_started')
+    lines.push(`It is on step ${step.index + 1} of ${step.total}, [${step.id}] ${step.chapter}.`);
+  if (step.learnerTurn) lines.push('This step waits for them to press something in the app.');
+  lines.push(`Speed ${speed}×, voice ${muted ? 'off (captions only)' : 'on'}.`);
+  return lines.join(' ');
+}
+
+/** The app's own state, which the screen alone doesn't show (the filter, the draft, form messages). */
+function appState(screen: IntroContext['screen']) {
+  if (!screen) return 'The app could not be read this time.';
+  const { openInvoice: open, draft } = screen;
+  return [
+    `They are looking at the ${screen.view} screen.`,
+    `Invoice filter: ${screen.filter}.`,
+    `Open invoice: ${open.id}, ${open.client}, ${open.status}.`,
+    `${screen.invoiceCount} invoices, ${screen.clientCount} clients.`,
+    `Invoice being drafted: ${draft.client || 'no client yet'}, ${draft.lines} line(s), total ${draft.total}.`,
+    screen.editorError && `The invoice editor shows an error: "${screen.editorError}".`,
+    screen.clientError && `The add-client form shows an error: "${screen.clientError}".`,
+    screen.clientOk && `The add-client form says: "${screen.clientOk}".`,
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** What the screen says right now, one named thing per line, so the answer can quote the real screen. */
-function onScreen(req: CourseIntroAskRequest) {
-  if (!req.shown.length) return '';
-  const lines = req.shown.map((s) => {
+function onScreen(shown: IntroContext['shown']) {
+  if (!shown.length) return '';
+  const lines = shown.map((s) => {
     const what = LEDGERLINE_TARGETS[s.target as IntroTargetId]?.what ?? s.target;
-    return `- ${what}: ${s.text ? `"${s.text}"` : 'empty'}`;
+    return `- ${s.target}, ${what}: ${s.text ? `"${s.text}"` : 'empty'}`;
   });
   return `On the screen now:\n${lines.join('\n')}\n`;
+}
+
+/** What the learner and the tour did just before the question, oldest first. */
+function lately(recent: IntroContext['recent']) {
+  if (!recent.length) return '';
+  const lines = recent.map(
+    (a) => `- ${a.secondsAgo}s ago: ${DID[a.what]}${a.detail ? `: ${a.detail}` : ''}`,
+  );
+  return `What happened just before (oldest first):\n${lines.join('\n')}\n`;
 }
 
 export async function courseIntroAsk(
   req: CourseIntroAskRequest,
   distinctId: string,
 ): Promise<CourseIntroAskResponse | null> {
-  const raw = await askModel({
+  const reply = await askObject({
     feature: 'course-intro',
     mode: COURSE_INTRO_MODE,
     messages: [
       ...req.history,
       {
         role: 'user',
-        content: `(${whereTheyAre(req)})\n${onScreen(req)}\nTheir question: ${req.question}`,
+        content: [
+          `(${whereTheyAre(req.context)})`,
+          appState(req.context.screen),
+          onScreen(req.context.shown),
+          lately(req.context.recent),
+          `Their question: ${req.question}`,
+        ]
+          .filter(Boolean)
+          .join('\n'),
       },
     ],
-    json: true,
+    schema: WireSchema,
+    result: ReplySchema,
     distinctId,
   });
-  const parsed = ReplySchema.safeParse(parseJson(raw));
-  if (!parsed.success) console.warn('[course-intro] unusable reply:', raw.slice(0, 800));
-  if (!parsed.success) return null;
-  // Asking for the screen already on show would only move the app back to where its step began.
-  const { answer, view } = parsed.data;
-  return view && view !== req.view ? { answer, view } : { answer };
+  if (!reply) return null;
+  const actions = reply.actions.map((a) => ({
+    name: a.name as IntroToolName,
+    input: withoutNulls(a.input as Record<string, unknown>),
+  }));
+  return { answer: reply.answer, actions: tidyActions(actions) };
 }

@@ -5,6 +5,7 @@ import type {
   CourseIntroAskRequest,
   CourseIntroAskResponse,
 } from './types';
+import { AI_REQUEST_TIMEOUT_MS } from './constants';
 
 async function post<T>(feature: string, body: unknown, timeoutMs?: number): Promise<T | null> {
   try {
@@ -32,8 +33,8 @@ async function post<T>(feature: string, body: unknown, timeoutMs?: number): Prom
 
 /** "Stuck? Ask me": a short spoken script that points at the learner's screen. */
 export const askCoachHelp = (req: CoachHelpRequest) =>
-  post<CoachHelpResponse>('coach-help', req, 20_000);
+  post<CoachHelpResponse>('coach-help', req, AI_REQUEST_TIMEOUT_MS);
 
 /** A question asked during the course intro, answered about the course and the finished store. */
 export const askCourseIntro = (req: CourseIntroAskRequest) =>
-  post<CourseIntroAskResponse>('course-intro', req, 20_000);
+  post<CourseIntroAskResponse>('course-intro', req, AI_REQUEST_TIMEOUT_MS);
