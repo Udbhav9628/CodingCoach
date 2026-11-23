@@ -1,4 +1,4 @@
-import type { TheorySection } from '../types';
+import type { TheorySection } from './exercise';
 
 export interface LessonSource {
   id: string;

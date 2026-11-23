@@ -64,7 +64,7 @@ function startingFiles(task: TopicTask | undefined): PreviewFile[] | null {
 export function useProjectFiles(task: TopicTask | undefined) {
   const [files, setFiles] = useState<PreviewFile[] | null>(null);
   const [coach, setCoach] = useState<
-    | { kind: 'intro' }
+    | { kind: 'build' }
     | { kind: 'bridge'; steps: TourStep[]; seed: PreviewFile[]; goal: number }
     | null
   >(null);
@@ -75,7 +75,7 @@ export function useProjectFiles(task: TopicTask | undefined) {
     setReached(count);
     saveReached(task, count);
   };
-  const tourOn = coach?.kind === 'intro';
+  const tourOn = coach?.kind === 'build';
   const tourStash = useRef<PreviewFile[] | null>(null);
 
   const openTask = (next: TopicTask | undefined, verify: boolean) => {
@@ -83,7 +83,7 @@ export function useProjectFiles(task: TopicTask | undefined) {
     const opening = touring ? [] : startingFiles(next);
     setFiles(opening);
     setReached(reachedAt(next, opening));
-    setCoach(touring ? { kind: 'intro' } : null);
+    setCoach(touring ? { kind: 'build' } : null);
     setShowGoal(null);
   };
 
@@ -122,7 +122,7 @@ export function useProjectFiles(task: TopicTask | undefined) {
     if (!task || coach) return;
     tourStash.current = files;
     setFiles([]);
-    setCoach({ kind: 'intro' });
+    setCoach({ kind: 'build' });
   };
 
   // A passing goal brings in the next goal's page, once. A goal already reached is never brought in
@@ -169,7 +169,7 @@ export function useProjectFiles(task: TopicTask | undefined) {
       onReset: setFiles,
       onDone: (complete) => (coach?.kind === 'bridge' ? finishBridge() : finishTour(complete)),
     },
-    coach?.kind === 'bridge' ? { kind: 'bridge', seed: coach.seed } : { kind: 'intro' },
+    coach?.kind === 'bridge' ? { kind: 'bridge', seed: coach.seed } : { kind: 'build' },
   );
 
   const tourNotify = (event: TourEvent) => {

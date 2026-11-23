@@ -1,4 +1,4 @@
-import type { PreviewFile } from './previewRuntime';
+import type { PreviewFile } from '../preview/previewRuntime';
 import { addHtmlLineHint, type AddHtmlLineSpec } from './addHtmlLineHints';
 import { lostFileHint, repairHint, type StarterFiles } from './starterHints';
 

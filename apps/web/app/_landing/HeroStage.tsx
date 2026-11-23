@@ -14,9 +14,9 @@ import { EditorWindow, WINDOW_H } from './EditorWindow';
 import { FeatureRow } from './FeatureRow';
 import { HeroActions, HeroCopy } from './HeroCopy';
 import { LedgerlinePreview } from './LedgerlinePreview';
-import { TourControls } from './TourControls';
+import { WalkthroughControls } from './WalkthroughControls';
 import { useDemoStop } from './useDemoStop';
-import { useHeroTour } from './useHeroTour';
+import { useHeroWalkthrough } from './useHeroWalkthrough';
 
 // The move from rest to landed is one timed animation, never scrubbed by the scroll, so the
 // stage is always either at rest or landed and can't be left half way. Where things happen along
@@ -86,7 +86,7 @@ export function HeroStage() {
 }
 
 function FlatStage() {
-  const tour = useHeroTour(true);
+  const walkthrough = useHeroWalkthrough(true);
   return (
     <div className="mx-auto max-w-6xl px-6 pb-20 pt-12">
       <HeroCopy
@@ -98,26 +98,30 @@ function FlatStage() {
       />
       <FeatureRow className="mt-12" />
       <div id="demo" className="mt-12 scroll-mt-20 space-y-2">
-        <TourWindow tour={tour} />
-        <TourControls tour={tour} />
+        <WalkthroughWindow walkthrough={walkthrough} />
+        <WalkthroughControls walkthrough={walkthrough} />
       </div>
     </div>
   );
 }
 
-/** The editor with the tour wired into it: the coach drives the app and the code follows. */
-function TourWindow({ tour }: { tour: ReturnType<typeof useHeroTour> }) {
+/** The editor with the walkthrough wired into it: the coach drives the app and the code follows. */
+function WalkthroughWindow({
+  walkthrough,
+}: {
+  walkthrough: ReturnType<typeof useHeroWalkthrough>;
+}) {
   return (
     <EditorWindow
-      file={tour.run || !tour.playing ? tour.step.code.file : 'index.html'}
-      line={tour.run || !tour.playing ? tour.step.code.line : null}
-      caption={tour.run || !tour.playing ? tour.caption : null}
+      file={walkthrough.run || !walkthrough.playing ? walkthrough.step.code.file : 'index.html'}
+      line={walkthrough.run || !walkthrough.playing ? walkthrough.step.code.line : null}
+      caption={walkthrough.run || !walkthrough.playing ? walkthrough.caption : null}
       preview={
         <LedgerlinePreview
           virtualWidth={PREVIEW_W}
-          run={tour.run}
-          onActionsDone={tour.onActionsDone}
-          onTouch={tour.onTouch}
+          run={walkthrough.run}
+          onActionsDone={walkthrough.onActionsDone}
+          onTouch={walkthrough.onTouch}
         />
       }
     />
@@ -328,12 +332,12 @@ interface StageDemoProps {
 }
 
 /**
- * The window and its controls: everything that redraws as the tour plays. It is its own
- * component so that a playing tour re-renders these and not the copy.
+ * The window and its controls: everything that redraws as the walkthrough plays. It is its own
+ * component so that a playing walkthrough re-renders these and not the copy.
  */
 function StageDemo({ screen, p, lift, transform, settleOpacity }: StageDemoProps) {
   const [landed, setLanded] = useState(false);
-  const tour = useHeroTour(landed);
+  const walkthrough = useHeroWalkthrough(landed);
   useMotionValueEvent(p, 'change', (v) => setLanded(v >= PLAY_FROM));
 
   // Until it lands the window is kept as one picture and moved, which is cheap; landed, it is
@@ -373,7 +377,7 @@ function StageDemo({ screen, p, lift, transform, settleOpacity }: StageDemoProps
             className="relative rounded-panel shadow-panel"
           >
             <Sparks opacity={sparkOpacity} />
-            <TourWindow tour={tour} />
+            <WalkthroughWindow walkthrough={walkthrough} />
           </motion.div>
         </motion.div>
       </div>
@@ -387,7 +391,7 @@ function StageDemo({ screen, p, lift, transform, settleOpacity }: StageDemoProps
         }}
         className={`absolute inset-x-0 mx-auto ${OWN_LAYER}`}
       >
-        <TourControls tour={tour} />
+        <WalkthroughControls walkthrough={walkthrough} />
       </motion.div>
     </>
   );

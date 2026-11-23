@@ -1,4 +1,4 @@
-// Kept apart from the topic data so `proxy.ts` can import it without pulling in the lessons.
+// Route ids and paths, kept apart from the topic data so `proxy.ts` and the landing page can import them without pulling in the lessons.
 export const INVOICE_TOPIC_ID = 'invoice-summary';
 export const INVOICE_PAGE_PATH = `/learn?topicId=${INVOICE_TOPIC_ID}`;
 

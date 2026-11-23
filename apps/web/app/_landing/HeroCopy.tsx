@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { LESSON_1_PATH } from '@coding-coach/content/invoice-page';
+import { LESSON_1_PATH } from '@coding-coach/content/routes';
 import { ArrowRightIcon, buttonClass, Highlight, PlayIcon, Tag } from '@coding-coach/ui';
 
 /** The headline, what the course is, and what a beginner gets from it. */

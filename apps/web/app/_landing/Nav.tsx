@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { LESSON_1_PATH } from '@coding-coach/content/invoice-page';
+import { LESSON_1_PATH } from '@coding-coach/content/routes';
 import { buttonClass, FOCUS_RING } from '@coding-coach/ui';
 
 const NAV_LINK = `hidden rounded-input text-secondary hover:text-ink sm:block ${FOCUS_RING}`;

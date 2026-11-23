@@ -13,7 +13,7 @@ interface Props {
   onDone: () => void;
 }
 
-export function CoachIntro({ steps, onPoint, onDone }: Props) {
+export function DemoNarrator({ steps, onPoint, onDone }: Props) {
   const [index, setIndex] = useState(0);
 
   const step = steps[index];

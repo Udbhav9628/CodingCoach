@@ -1,6 +1,6 @@
-import { HERO_TOUR } from './heroTour';
+import { HERO_WALKTHROUGH } from './heroWalkthrough';
 import { FOCUS_RING } from '@coding-coach/ui';
-import type { HeroTour } from './useHeroTour';
+import type { HeroWalkthrough } from './useHeroWalkthrough';
 
 const ICON_BUTTON = `grid size-7 place-items-center rounded-input transition-colors ${FOCUS_RING}`;
 
@@ -38,17 +38,17 @@ function SoundButton({ on, onClick }: { on: boolean; onClick: () => void }) {
 }
 
 /** Play/pause, a chip per step to jump to it, and the coach's voice. */
-export function TourControls({ tour }: { tour: HeroTour }) {
+export function WalkthroughControls({ walkthrough }: { walkthrough: HeroWalkthrough }) {
   return (
     <div className="flex items-center gap-2">
       <button
         type="button"
-        onClick={tour.togglePlaying}
-        aria-label={tour.playing ? 'Pause the walkthrough' : 'Play the walkthrough'}
+        onClick={walkthrough.togglePlaying}
+        aria-label={walkthrough.playing ? 'Pause the walkthrough' : 'Play the walkthrough'}
         className={`${ICON_BUTTON} text-ink hover:bg-subtle`}
       >
         <svg viewBox="0 0 16 16" className="size-3.5" aria-hidden>
-          {tour.playing ? (
+          {walkthrough.playing ? (
             <path d="M4.5 3h2.5v10H4.5zM9 3h2.5v10H9z" fill="currentColor" />
           ) : (
             <path d="M5 3l8 5-8 5z" fill="currentColor" />
@@ -56,22 +56,22 @@ export function TourControls({ tour }: { tour: HeroTour }) {
         </svg>
       </button>
       <ol className="flex flex-1 items-center gap-1.5" aria-label="Walkthrough steps">
-        {HERO_TOUR.map((step, i) => (
+        {HERO_WALKTHROUGH.map((step, i) => (
           <li key={step.id} className="flex-1">
             <button
               type="button"
-              onClick={() => tour.jump(i)}
-              aria-current={i === tour.index ? 'step' : undefined}
+              onClick={() => walkthrough.jump(i)}
+              aria-current={i === walkthrough.index ? 'step' : undefined}
               className={`group w-full rounded-input py-1 text-left ${FOCUS_RING}`}
             >
               <span
                 className={`block h-1 rounded-full transition-colors duration-300 ${
-                  i <= tour.index ? 'bg-progress' : 'bg-line group-hover:bg-secondary/40'
+                  i <= walkthrough.index ? 'bg-progress' : 'bg-line group-hover:bg-secondary/40'
                 }`}
               />
               <span
                 className={`mt-1.5 block text-caption transition-colors ${
-                  i === tour.index ? 'text-ink' : 'text-secondary group-hover:text-ink'
+                  i === walkthrough.index ? 'text-ink' : 'text-secondary group-hover:text-ink'
                 }`}
               >
                 {step.label}
@@ -80,7 +80,7 @@ export function TourControls({ tour }: { tour: HeroTour }) {
           </li>
         ))}
       </ol>
-      <SoundButton on={tour.sound} onClick={tour.toggleSound} />
+      <SoundButton on={walkthrough.sound} onClick={walkthrough.toggleSound} />
     </div>
   );
 }

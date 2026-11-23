@@ -1,5 +1,5 @@
 export * from './AppWorkspace';
-export * from './CelebrationMoment';
+export * from './review/CelebrationMoment';
 export * from './project/drafts';
-export * from './types';
+export * from './review/types';
 export * from './project/useProjectFiles';

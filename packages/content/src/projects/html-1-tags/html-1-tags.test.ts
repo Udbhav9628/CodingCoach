@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
 import { firstText, hasElements, sourceHolds } from '@coding-coach/sandbox';
-import { findTopic } from './topics';
-import { filesAt } from './tourFiles';
+import { findTopic } from '../topics';
+import { filesAt } from '../tourFiles';
 
 const task = findTopic('html-1-tags')!.exercises![0];
 const project = task.appProject!;

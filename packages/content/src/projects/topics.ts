@@ -1,5 +1,5 @@
 import type { ModuleTopic } from '../types';
-import { html1Tags } from './html1Tags';
+import { html1Tags } from './html-1-tags';
 import { invoiceSummary } from './invoice-summary';
 
 const playableTopics: ModuleTopic[] = [html1Tags, invoiceSummary];

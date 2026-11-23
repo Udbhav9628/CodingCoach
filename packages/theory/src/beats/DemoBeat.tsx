@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import type { DemoBeat as DemoBeatData, TopicTask } from '@coding-coach/content';
-import { CoachIntro } from '@coding-coach/coach-core';
+import { DemoNarrator } from '@coding-coach/coach-core';
 import { ReferenceApp } from '../parts/ReferenceApp';
 
 type Spec = NonNullable<TopicTask['demoApp']>;
@@ -24,7 +24,7 @@ export function DemoBeat({ beat, spec, onDone }: Props) {
             {beat.headline}
           </p>
         )}
-        <CoachIntro steps={beat.steps} onPoint={setPoint} onDone={onDone} />
+        <DemoNarrator steps={beat.steps} onPoint={setPoint} onDone={onDone} />
       </div>
 
       <div className="w-full md:w-[400px] shrink-0">

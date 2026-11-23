@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { updateSession } from '@coding-coach/data/proxy';
-import { INVOICE_PAGE_PATH } from '@coding-coach/content/invoice-page';
+import { INVOICE_PAGE_PATH } from '@coding-coach/content/routes';
 import { PROTECTED_ROUTES, REQUIRE_SIGN_IN } from '@/app/auth';
 
 export async function proxy(request: NextRequest) {
@@ -9,7 +9,7 @@ export async function proxy(request: NextRequest) {
   // Refresh session cookies (required by Supabase SSR)
   const { response, user } = await updateSession(request);
 
-  // Old /login links land on the order page. There is no separate sign-in screen.
+  // Old /login links land on the invoice page. There is no separate sign-in screen.
   if (pathname === '/login') {
     return NextResponse.redirect(new URL(INVOICE_PAGE_PATH, request.url));
   }

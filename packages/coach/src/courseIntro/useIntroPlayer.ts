@@ -12,7 +12,7 @@ interface Manifest {
 }
 
 /** Plays the intro one step at a time: the line is spoken (recorded voice when there is a clip, the browser's voice when there isn't) while the instructor works in the app, and the step ends when both are done, or, on the learner's turn, when they press what they were asked to. Pausing, asking a question or taking the mouse stops it; resuming plays the current step again from its start, on the app's sample data. */
-export function useCourseIntro(steps: IntroStep[], holdOff: boolean) {
+export function useIntroPlayer(steps: IntroStep[], holdOff: boolean) {
   const [started, setStarted] = useState(false);
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);

@@ -1,5 +1,5 @@
-import type { PreviewFile } from './previewRuntime';
-import { VOID_TAGS } from './constants';
+import type { PreviewFile } from '../preview/previewRuntime';
+import { VOID_TAGS } from '../constants';
 
 interface KeepLine {
   /** How a hint names it, e.g. "the price". */

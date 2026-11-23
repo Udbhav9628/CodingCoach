@@ -1,7 +1,7 @@
-import type { ModuleTopic, TourStep } from '../types';
-import { filesAt } from './tourFiles';
-import { invoiceSummary } from './invoice-summary';
-import { HTML_1_TOPIC_ID } from './invoicePage';
+import type { ModuleTopic, TourStep } from '../../types';
+import { filesAt } from '../tourFiles';
+import { invoiceSummary } from '../invoice-summary';
+import { HTML_1_TOPIC_ID } from '../routes';
 
 const FILE = 'index.html';
 const STUDIO = `<p>MERCER STUDIO</p>

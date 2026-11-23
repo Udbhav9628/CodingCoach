@@ -1,4 +1,4 @@
-import type { IntroStep } from '../types';
+import type { IntroStep } from '../../types';
 
 // Spoken like a screen-share tutorial: friendly, plain, and the instructor is doing things in the app while
 // they talk. Each step names the screen it starts on (the app is reset to its sample data there), so any

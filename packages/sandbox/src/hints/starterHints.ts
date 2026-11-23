@@ -1,4 +1,4 @@
-import type { PreviewFile } from './previewRuntime';
+import type { PreviewFile } from '../preview/previewRuntime';
 import type { SourceHint } from './sourceHints';
 import {
   repairFile,

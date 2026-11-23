@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 > - Earlier topics survive as **theory lessons** the coach can open. When a lesson ends, the learner is back on the project they came from. Those topics have no exercises of their own.
 > - HTML Lesson 1 is a guided tour with the learner's turns inside it (`await.editText`, `addElement`, `source`), then Submit grades the page they ended with. Tour steps can point at part of a line (`part`), show the finished page in the preview (`preview`), keep a `caption` on screen, and end on a `recap`.
 > - An unknown `topicId` still lands on the invoice page.
-> - **The product is Ledgerline, an invoicing app for a freelancer** (clients, invoices with line items, sales tax, totals, paid and overdue status), chosen because the learners (college students in India, mostly in 1st or 2nd year) want something tangible and serious. It is not a toy shop: no emoji art, no pastel tiles, restrained slate and teal, realistic sample data in USD. Lesson 1 opens on a one-time **course intro** (`useCourseShowcase`, `?intro=1` or "Show me the finished app" replays it). It is not a separate screen or a video: inside Lesson 1's own workspace the preview spreads across the editor and shows the finished Ledgerline app (`ledgerlineApp.ts`, hash views), and the coach walks through it a step at a time in the same strip it uses to build the page, with its hand clicking through the app. A press in the app pauses it, one step is the learner's own tap, ⌘K asks a question, and "Start lesson 1" goes straight into the coach building the page. Some theory lessons (`operators`, `primitive-types`, `on-the-page`) and the landing page demo still use the earlier shop context (₹, carts) and are not yet moved to invoicing.
+> - **The product is Ledgerline, an invoicing app for a freelancer** (clients, invoices with line items, sales tax, totals, paid and overdue status), chosen because the learners (college students in India, mostly in 1st or 2nd year) want something tangible and serious. It is not a toy shop: no emoji art, no pastel tiles, restrained slate and teal, realistic sample data in USD. Lesson 1 opens on a one-time **course intro** (`useCourseIntro`, `?intro=1` or "Show me the finished app" replays it). It is not a separate screen or a video: inside Lesson 1's own workspace the preview spreads across the editor and shows the finished Ledgerline app (`ledgerlineApp.ts`, hash views), and the coach walks through it a step at a time in the same strip it uses to build the page, with its hand clicking through the app. A press in the app pauses it, one step is the learner's own tap, ⌘K asks a question, and "Start lesson 1" goes straight into the coach building the page. Some theory lessons (`operators`, `primitive-types`, `on-the-page`) and the landing page demo still use the earlier shop context (₹, carts) and are not yet moved to invoicing.
 > - There is no onboarding or verify flow. The roadmap is the learner's map of where they are and what comes next.
 > - The sections below on **Course Structure**, **Running Application / Story**, **Applied Practice** and the **Learn Page Flow** describe the earlier sequential model. Do not implement product flow from them. Their authoring rules for beats, the real-app exercise, the check script, coach walkthroughs and styling still apply to every project and its theory lessons.
 > - The product rests on **three pillars**, described in [Product Pillars](#product-pillars-planned). Most of their extra behavior is **planned, not built**. The scope there (a real backend) overrides the frontend-only endpoint in [Product Scope & Endpoint](#product-scope--endpoint).
@@ -935,7 +935,7 @@ A **Yarn-workspaces + Turborepo monorepo**. `apps/web` is a Next.js 16 App Route
 ```text
 apps/web/                  routes and wiring only
   app/layout.tsx  providers.tsx  auth.ts  globals.css
-  app/learn/page.tsx       /learn?topicId=invoice-summary
+  app/learn/page.tsx       /learn?topicId=invoice-summary; Submit in useSubmitReview.ts, the intro in useLearnIntro.ts
   app/api/ai/[feature]/    POST /api/ai/coach-help
   app/ingest/              PostHog proxy
   proxy.ts  instrumentation-client.ts  public/  scripts/tour-voice.mjs
@@ -943,17 +943,47 @@ apps/web/                  routes and wiring only
 packages/                  import as @coding-coach/<name>, entry is src/index.ts
   config/      tsconfig.base/next, eslint, prettier
   ui/          Button, Icons, CodeBlock, MarkdownRenderer, motion
-  sandbox/     pure preview logic: previewRuntime, ast, checks, projectFiles
+  sandbox/     pure logic, no React: src/preview/ (previewRuntime, projectFiles), src/grading/ (checks, ast),
+               src/hints/ (source and starter hints), tourAwaits
   analytics/   PostHog: events.ts (every event and its properties), browser track(), /server
-  content/     src/projects/ the Ledgerline invoice page, course intro and mock app, tour files, route constants
-               src/lessons/ theory lessons; src/types/ exercise, beats, tour types
+  content/     src/projects/ one folder per project or lesson (ledgerline/, invoice-summary/, html-1-tags/),
+                 plus topics.ts (the registry), routes.ts (ids and paths), tourFiles.ts (tour helpers)
+               src/lessons/ theory lessons; src/types/ exercise, beats, tour, intro and lesson types
   ai/          index: wire types + browser client. /server: model, prompt, coach-help
-  coach-core/  the coach's voice and face: CoachSpeech, CoachAvatar, CoachContext, CoachIntro
+  coach-core/  the coach's voice and face: CoachSpeech, CoachAvatar, CoachContext, DemoNarrator
   coach/       src/tour/ (tour player + pointer), src/goals/, src/help/ ("Stuck? Ask me", lesson detour)
   theory/      TheoryFlow; src/beats/ one file per beat; src/parts/ pieces a beat draws with
-  workspace/   AppWorkspace; src/editor/, src/preview/, src/project/ (drafts, files, hidden checks)
+  workspace/   AppWorkspace wires the pieces, with WorkspaceHeader and useCoachStrip beside it: src/editor/ (Monaco, hover rings, ids, tour landing),
+               src/preview/ (the iframe, its pane, live/stopped status, console), src/project/ (drafts, saved files, file edits),
+               src/review/ (hidden checks, feedback panel, celebration)
   data/        Supabase client, config, progress. /proxy is the server session refresh
 ```
+
+## Where each feature lives
+
+A feature often spans several packages because of the dependency order below. To find all of one feature, start here.
+
+| Feature                                                     | Files                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Course intro (the finished Ledgerline app, before Lesson 1) | script, mock app and targets in `content/src/projects/ledgerline/`, types in `content/src/types/intro.ts`; tools in `ai/src/courseIntroTools.ts`, model call in `ai/src/server/courseIntro*.ts`; player in `coach/src/courseIntro/`                                |
+| A project or lesson (content)                               | `content/src/projects/<topic-id>/`; registered in `projects/topics.ts`, its id and path in `projects/routes.ts`                                                                                                                                                    |
+| Tour (the coach builds the page step by step)               | steps in the project's own file, types in `content/src/types/tour.ts`, `filesAt` in `projects/tourFiles.ts`; player in `coach/src/tour/`; what it waits for in `sandbox/src/tourAwaits.ts`; voice from `apps/web/scripts/tour-voice.mjs` into `public/audio/tour/` |
+| Build and Submit                                            | `workspace/src/AppWorkspace.tsx` wires it; the preview in `workspace/src/preview/`, saving and file edits in `workspace/src/project/`; grading and its result in `workspace/src/review/`, with `sandbox/src/grading/`                                              |
+| Hints and starter repair                                    | `sandbox/src/hints/`                                                                                                                                                                                                                                               |
+| "Stuck? Ask me"                                             | `coach/src/help/`; `ai/src/server/coachHelp.ts` and `coachHelpPrompt.ts`; `apps/web/app/api/ai/[feature]/route.ts`                                                                                                                                                 |
+| The goal on the page (Task button)                          | `coach/src/goals/`                                                                                                                                                                                                                                                 |
+| The coach strip and header                                  | the strip's parts in `coach/src/shell/`; which moment it shows, and ⌘K, in `workspace/src/useCoachStrip.tsx`; the header in `workspace/src/WorkspaceHeader.tsx`; voice, face and the demo beat's narrator (`DemoNarrator`) in `coach-core`                         |
+| Theory lessons                                              | content in `content/src/lessons/`; player in `theory/src/TheoryFlow.tsx`, `beats/`, `parts/`                                                                                                                                                                       |
+| The learn page's flow                                       | `apps/web/app/learn/page.tsx`; what Submit does with the results in `useSubmitReview.ts`; when the course intro shows in `useLearnIntro.ts`                                                                                                                        |
+| Landing page                                                | `apps/web/app/_landing/`. Its hero walkthrough (`heroWalkthrough.ts`, `useHeroWalkthrough.ts`) is its own thing, not the lesson tour                                                                                                                               |
+| Sign-in and progress                                        | `apps/web/app/auth.ts`, `apps/web/proxy.ts`, `packages/data`                                                                                                                                                                                                       |
+
+Words that name one thing each, so a search finds all of it:
+
+- **course intro**: the finished Ledgerline app shown before Lesson 1 (`courseIntro`, `useCourseIntro`). Nothing else is called "intro".
+- **tour**: a scripted run of the coach in the workspace (`useTour`). Its kinds: `build` (the lesson's own tour), `help`, `bridge`, `courseIntro`.
+- **walkthrough**: the landing page's hero demo (`heroWalkthrough.ts`).
+- **demo**: the `demo` theory beat, narrated by `DemoNarrator`.
 
 Dependencies run one way, and a package never imports one to its right:
 `config` → `ui`, `sandbox`, `analytics` → `content` → `ai` → `coach-core` → `theory` → `coach` → `workspace` → `apps/web`. (`data` only needs `next` and Supabase.)
@@ -962,10 +992,10 @@ Dependencies run one way, and a package never imports one to its right:
 
 | You're adding                              | Put it here                                                                                                                                                                                                                                |
 | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| The invoice page, or a theory lesson       | `packages/content/src/projects` or `/lessons`                                                                                                                                                                                              |
+| A project, or a theory lesson              | `packages/content/src/projects/<topic-id>/` or `/lessons`                                                                                                                                                                                  |
 | A field on an exercise, beat, or tour step | `packages/content/src/types/exercise.ts`                                                                                                                                                                                                   |
 | A theory beat                              | its type in `content/src/types/beats.ts`, a component in `packages/theory/src/beats`, a case in `TheoryFlow.tsx`                                                                                                                           |
-| A piece of the editor                      | `packages/workspace/src`                                                                                                                                                                                                                   |
+| A piece of the editor                      | `packages/workspace/src/<editor, preview, project or review>/`, wired in `AppWorkspace.tsx`                                                                                                                                                |
 | Pure preview or grading logic (no React)   | `packages/sandbox/src`                                                                                                                                                                                                                     |
 | Coach UI                                   | `packages/coach/src` (voice, avatar, speech: `coach-core`)                                                                                                                                                                                 |
 | A button, icon, or animation constant      | `packages/ui/src`                                                                                                                                                                                                                          |
@@ -1123,7 +1153,7 @@ There is no banner and no recovery button. The error shows where a developer loo
 
 ## The code and the app must be visibly one thing
 
-Hover any line and the element it paints gets a ring — an HTML tag's own id, every element a CSS rule matches, and in JS the rows a variable eventually reaches. The map comes from the learner's own code (`workspace/codeMap.ts`), so nothing is authored per exercise and a rename still works.
+Hover any line and the element it paints gets a ring — an HTML tag's own id, every element a CSS rule matches, and in JS the rows a variable eventually reaches. The map comes from the learner's own code (`workspace/src/editor/codeMap.ts`), so nothing is authored per exercise and a rename still works.
 
 - **Unresolvable means silent.** Mapping is by name, not true scope. A selector built at runtime, or a file that doesn't parse mid-keystroke, rings nothing (the last good map is kept while they type).
 - **Hover rings, never fingers.** Hovering is "look here." The finger is reserved for "press here." Hover never scrolls the learner.
@@ -1140,7 +1170,7 @@ Related: a real DOM shows `21`, plain. It does not tell you the value is a strin
 
 # Coach Walkthroughs
 
-The invoice page opens with `appProject.tour`: the workspace loads with the app already running, the rest of the screen fades back, and the coach walks the learner through it. `useTour` plays the steps; `TourPointer` draws the pointer. A `demo` beat uses `CoachIntro` the same way, under the finished page, before the learner builds.
+The invoice page opens with `appProject.tour`: the workspace loads with the app already running, the rest of the screen fades back, and the coach walks the learner through it. `useTour` plays the steps; `TourPointer` draws the pointer. A `demo` beat uses `DemoNarrator` the same way, under the finished page, before the learner builds.
 
 ## Two jobs, one mechanic
 
@@ -1201,11 +1231,11 @@ Do not force unnecessary "Continue" screens. Every transition should earn itself
 
 # Code Execution
 
-The learner's page runs in a preview iframe. `workspace/previewRuntime.ts` is injected before their script: it forwards `console` output and errors, reports clicks, draws the coach's ring, and runs the check script against the real DOM.
+The learner's page runs in a preview iframe. `sandbox/src/preview/previewRuntime.ts` is injected before their script: it forwards `console` output and errors, reports clicks, draws the coach's ring, and runs the check script against the real DOM.
 
-`sandbox/src/ast.ts` swaps values into the learner's top-level declarations and leaves every other line untouched. `withInputs(code, facts, order)` finds them by the number the task gave them, so any variable name works, and Submit uses it to grade one page against several orders.
+`sandbox/src/grading/ast.ts` swaps values into the learner's top-level declarations and leaves every other line untouched. `withInputs(code, facts, order)` finds them by the number the task gave them, so any variable name works, and Submit uses it to grade one page against several orders.
 
-The grade is the check script, not a model. `checklist` is what that script reports. Failed checks become the issues shown beside the editor (`CoachingIssue` in `workspace/checks.ts`).
+The grade is the check script, not a model. `checklist` is what that script reports. Failed checks become the issues shown beside the editor (`CoachingIssue` in `sandbox/src/grading/checks.ts`).
 
 ---
 

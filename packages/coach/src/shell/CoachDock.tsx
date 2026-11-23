@@ -86,7 +86,7 @@ export function CoachDock({
             tour={tour!}
             captions={captions}
             onCaptions={onCaptions}
-            onShowApp={tour!.kind === 'showcase' ? undefined : onShowApp}
+            onShowApp={tour!.kind === 'courseIntro' ? undefined : onShowApp}
           />
         )}
         <Tooltip label="Put the coach away" align="end">
@@ -136,7 +136,7 @@ export function CoachDock({
               >
                 {formatContent(line)}
                 {/* Saving only means something on the learner's own page, not the finished app. */}
-                {handover && moment.tour.kind !== 'showcase' && (
+                {handover && moment.tour.kind !== 'courseIntro' && (
                   <button
                     type="button"
                     onClick={onSave}
@@ -216,7 +216,7 @@ function TourControls({
   const skip =
     tour.kind === 'help'
       ? 'Close the answer'
-      : tour.kind === 'showcase'
+      : tour.kind === 'courseIntro'
         ? 'Skip to lesson 1'
         : 'Skip the walkthrough';
   return (

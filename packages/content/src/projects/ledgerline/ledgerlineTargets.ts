@@ -1,4 +1,4 @@
-import type { IntroTarget, IntroView } from '../types';
+import type { IntroTarget, IntroView } from '../../types';
 
 export const INTRO_VIEWS = [
   'dashboard',

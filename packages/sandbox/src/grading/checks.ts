@@ -1,4 +1,4 @@
-import type { SourceFix } from './sourceHints';
+import type { SourceFix } from '../hints/sourceHints';
 
 export interface CoachingIssue {
   what: string;

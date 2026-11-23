@@ -164,7 +164,7 @@ Checked against the code. Legacy means the dark tokens `bg-background`, `text-te
 - **Theory beats and parts** (`packages/theory`: every beat in `src/beats`, `src/parts`, `TheoryFlow.tsx`, and the palette in `src/constants.ts`). This is nearly all of what is left, including most of the raw palette classes.
 - **The `/learn` page shell** (`apps/web/app/learn/page.tsx`: the `bg-background` / `text-text-high` wrapper and its loading state).
 - **Lesson detour** (`packages/coach/src/help/LessonDetour.tsx`: `bg-background`).
-- **Celebration overlay** (`packages/workspace/src/CelebrationMoment.tsx`: `bg-surface-stage`, `text-primary`, the `legacy-glass` button).
-- **Course intro button** (`packages/coach-core/src/CoachIntro.tsx`: `legacy-glass` button).
+- **Celebration overlay** (`packages/workspace/src/review/CelebrationMoment.tsx`: `bg-surface-stage`, `text-primary`, the `legacy-glass` button).
+- **Demo beat narrator button** (`packages/coach-core/src/DemoNarrator.tsx`: `legacy-glass` button).
 - **`DesktopOnlyNotice`** (`packages/ui`).
 - **`legacy-blue` and `legacy-glass` variants and the `legacy-cta` size** in `packages/ui/src/Button.tsx`, and the legacy dark variables in `globals.css`. Delete them only once nothing above uses them.

@@ -22,7 +22,7 @@ import { holdFor, speak } from '../tour/speak';
 import { SPEEDS } from '../shell/constants';
 import type { FrameBridge } from './frameBridge';
 import { SCREEN_DRAW_MS } from './constants';
-import type { useCourseIntro } from './useCourseIntro';
+import type { useIntroPlayer } from './useIntroPlayer';
 
 const RECENT = 12;
 const ALL_TARGETS = Object.keys(LEDGERLINE_TARGETS) as IntroTargetId[];
@@ -35,7 +35,7 @@ export type CallIntroTool = <N extends IntroToolName>(
 ) => Promise<IntroToolResult>;
 
 interface Deps {
-  intro: ReturnType<typeof useCourseIntro>;
+  intro: ReturnType<typeof useIntroPlayer>;
   bridge: FrameBridge;
   asking: boolean;
   /** Closes the question, which lets the tour play again. */
@@ -87,7 +87,7 @@ const toAppAction = (a: IntroToolAction): IntroAction => {
 };
 
 /** The executors behind the intro's tools. Each does its thing in the real app and reports what actually
- *  happened. They run in the browser whether the call came from the model or from a scripted fake of it. */
+ *  happened. They run in the browser, where the app is. */
 export function useIntroController(deps: Deps) {
   const latest = useRef(deps);
   useEffect(() => {

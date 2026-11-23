@@ -59,7 +59,7 @@ interface PlayerOptions {
    *  editor stays theirs the whole time.
    *  `bridge`: the coach adding the next goal's page. It starts at once, ends
    *  itself after the last line, and locks the editor like the intro. */
-  kind?: 'intro' | 'help' | 'bridge';
+  kind?: 'build' | 'help' | 'bridge';
   /** Files already on screen when this run starts. Back rebuilds from these. */
   seed?: PreviewFile[];
 }
@@ -68,9 +68,9 @@ export function useTour(
   steps: TourStep[] | undefined,
   active: boolean,
   cb: Callbacks,
-  { kind = 'intro', seed }: PlayerOptions = {},
+  { kind = 'build', seed }: PlayerOptions = {},
 ): { view: TourView | undefined; notify: (e: TourEvent) => void } {
-  const autoStart = kind !== 'intro';
+  const autoStart = kind !== 'build';
   const [started, setStarted] = useState(autoStart);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('main');

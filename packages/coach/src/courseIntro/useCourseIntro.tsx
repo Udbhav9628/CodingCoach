@@ -17,17 +17,12 @@ import { STRIP_LINK } from '../shell/constants';
 import { AppFrame } from './AppFrame';
 import { ScaledCanvas } from './ScaledCanvas';
 import { estimateStepMs } from './timing';
-import { useCourseIntro } from './useCourseIntro';
+import { useIntroPlayer } from './useIntroPlayer';
 import { FrameBridge } from './frameBridge';
 import { useIntroController } from './useIntroController';
-import { FAKE_SCENARIOS, findFakeScenario } from './fakeModel';
-
-// In development the coach's tools are driven by scripted scenarios instead of a model, so each one can be
-// watched on screen first. Typing a scenario's line (or picking it) plays it; anything else goes to the model.
-const DEV = process.env.NODE_ENV === 'development';
 
 /** The coach showing the finished app before lesson 1, inside the lesson's own workspace. */
-export interface Showcase {
+export interface CourseIntro {
   /** Drives the strip, the header's progress and the recap, like any walkthrough. */
   tour: TourView;
   /** The finished app, for the preview. */
@@ -52,11 +47,11 @@ const MINUTES = Math.max(
 /** Plays the course intro as a walkthrough of the finished Ledgerline app. It moves a step at a time and
  *  waits: a press in the app pauses it, a question holds it, and one step is the learner's own tap.
  *  `onDone(true)` is the way into lesson 1; `onDone(false)` is a skip. */
-export function useCourseShowcase({
+export function useCourseIntro({
   onDone,
 }: {
   onDone: (startLesson: boolean) => void;
-}): Showcase {
+}): CourseIntro {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -66,7 +61,7 @@ export function useCourseShowcase({
   const [acting, setActing] = useState(false);
   const [bridge] = useState(() => new FrameBridge());
 
-  const intro = useCourseIntro(COURSE_INTRO_STEPS, asking);
+  const intro = useIntroPlayer(COURSE_INTRO_STEPS, asking);
   const { step } = intro;
 
   useEffect(() => {
@@ -100,18 +95,6 @@ export function useCourseShowcase({
     setReply(null);
     coach.log('asked', text);
 
-    const scenario = DEV ? findFakeScenario(text) : undefined;
-    if (scenario) {
-      setHistory((h) => [...h, { role: 'user', content: scenario.learner }]);
-      const answer = await scenario.play(coach.call, await coach.context());
-      setBusy(false);
-      // A tool already moved the tour on, so the question has closed and there is nothing to say.
-      if (answer === null) return;
-      setHistory((h) => [...h, { role: 'assistant', content: answer }]);
-      setReply({ answer });
-      return;
-    }
-
     setHistory((h) => [...h, { role: 'user', content: text }]);
 
     const now = await coach.context();
@@ -132,20 +115,8 @@ export function useCourseShowcase({
     setReply(answer);
   };
 
-  useEffect(() => {
-    if (!DEV) return;
-    const w = window as unknown as { __coach?: object };
-    w.__coach = {
-      call: coach.call,
-      context: coach.context,
-      scenarios: FAKE_SCENARIOS.map((s) => `${s.id}: ${s.learner}`),
-      play: (id: string) => ask(id),
-    };
-    return () => void delete w.__coach;
-  });
-
   const tour: TourView = {
-    kind: 'showcase',
+    kind: 'courseIntro',
     started: intro.started,
     onStart: intro.start,
     minutes: MINUTES,
@@ -223,10 +194,7 @@ export function useCourseShowcase({
       ) : lastAnswer ? (
         <Exchange question={lastQuestion?.content} answer={formatContent(lastAnswer.content)} />
       ) : (
-        <SuggestedQuestions
-          questions={DEV ? FAKE_SCENARIOS.map((s) => s.learner) : COURSE_INTRO_QUESTIONS}
-          onAsk={(q) => void ask(q)}
-        />
+        <SuggestedQuestions questions={COURSE_INTRO_QUESTIONS} onAsk={(q) => void ask(q)} />
       )}
       {failed && (
         <p className="text-small text-warning">

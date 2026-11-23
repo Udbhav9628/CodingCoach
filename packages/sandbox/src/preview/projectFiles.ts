@@ -1,5 +1,5 @@
 import type { PreviewFile } from './previewRuntime';
-import { NAME_SHAPE } from './constants';
+import { NAME_SHAPE } from '../constants';
 
 // `buildSrcDoc` reads only `language`, so a file with no usable extension could never render: it is
 // refused rather than left dead in a tab.

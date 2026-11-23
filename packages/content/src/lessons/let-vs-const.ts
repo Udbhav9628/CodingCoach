@@ -1,4 +1,4 @@
-import type { LessonSource } from './types';
+import type { LessonSource } from '../types';
 
 export const letVsConstLessons: LessonSource[] = [
   {

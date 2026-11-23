@@ -55,7 +55,7 @@ for (const step of COURSE_INTRO_STEPS) {
 }
 
 // The landing page walkthrough's captions, played when a visitor turns sound on.
-const { HERO_CAPTIONS } = await jiti.import(path.join(root, 'app/_landing/heroTour.ts'));
+const { HERO_CAPTIONS } = await jiti.import(path.join(root, 'app/_landing/heroWalkthrough.ts'));
 for (const [id, voice] of Object.entries(HERO_CAPTIONS)) {
   clips.push({ id: `hero-${id}`, voice, cues: [] });
 }

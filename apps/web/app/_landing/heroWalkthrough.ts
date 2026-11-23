@@ -21,7 +21,7 @@ interface AuthoredStep {
   code: { file: FileName; match: string };
 }
 
-export interface HeroTourStep extends Omit<AuthoredStep, 'code'> {
+export interface HeroWalkthroughStep extends Omit<AuthoredStep, 'code'> {
   code: { file: FileName; line: number };
 }
 
@@ -107,10 +107,10 @@ const AUTHORED: AuthoredStep[] = [
   },
 ];
 
-export const HERO_TOUR: HeroTourStep[] = AUTHORED.map(({ code, ...step }) => ({
+export const HERO_WALKTHROUGH: HeroWalkthroughStep[] = AUTHORED.map(({ code, ...step }) => ({
   ...step,
   code: { file: code.file, line: FILE_LINES[code.file].findIndex((l) => l.includes(code.match)) },
 }));
 
 /** The coach's lines by id, for scripts/tour-voice.mjs to record as hero-<id>.mp3. */
-export const HERO_CAPTIONS = Object.fromEntries(HERO_TOUR.map((s) => [s.id, s.say]));
+export const HERO_CAPTIONS = Object.fromEntries(HERO_WALKTHROUGH.map((s) => [s.id, s.say]));

@@ -1,6 +1,6 @@
-import { INVOICE_TOPIC_ID } from './invoicePage';
-import type { ModuleTopic, TourStep } from '../types';
-import { filesAt } from './tourFiles';
+import { INVOICE_TOPIC_ID } from '../routes';
+import type { ModuleTopic, TourStep } from '../../types';
+import { filesAt } from '../tourFiles';
 
 // The page is built a goal at a time. The opening tour types only the rate.
 // When a goal passes, the coach types the next goal's HTML and CSS (`bring`),

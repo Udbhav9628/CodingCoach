@@ -1,6 +1,6 @@
-import type { PreviewFile } from './previewRuntime';
+import type { PreviewFile } from '../preview/previewRuntime';
 import type { SourceHint } from './sourceHints';
-import { VOID_TAGS, KNOWN_TAGS } from './constants';
+import { VOID_TAGS, KNOWN_TAGS } from '../constants';
 import { editDistance } from './editDistance';
 
 export interface AddHtmlLineSpec {

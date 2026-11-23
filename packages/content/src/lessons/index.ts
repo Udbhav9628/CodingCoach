@@ -1,11 +1,9 @@
-import type { Lesson, LessonSource } from './types';
+import type { Lesson, LessonSource } from '../types';
 import { consoleLogLessons } from './console-log';
 import { letVsConstLessons } from './let-vs-const';
 import { primitiveTypesLessons } from './primitive-types';
 import { operatorLessons } from './operators';
 import { onThePageLessons } from './on-the-page';
-
-export type { Lesson, LessonSource } from './types';
 
 function toLesson(source: LessonSource): Lesson {
   return {

@@ -2,10 +2,10 @@ import type { ReactNode } from 'react';
 import type { TourRegion, TourTarget } from '@coding-coach/content';
 
 export interface TourView {
-  /** `intro`: the cold open. `help`: a short answer the learner asked for.
-   *  `bridge`: the coach adding the next goal's page. `showcase`: the coach showing the finished app
+  /** `build`: the lesson's own tour, the coach building the page. `help`: a short answer the learner asked for.
+   *  `bridge`: the coach adding the next goal's page. `courseIntro`: the coach showing the finished app
    *  before lesson 1, in the preview. */
-  kind: 'intro' | 'help' | 'bridge' | 'showcase';
+  kind: 'build' | 'help' | 'bridge' | 'courseIntro';
   /** False until they press play: browsers only allow sound after a click. */
   started: boolean;
   onStart: () => void;

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { TourStep } from '@coding-coach/content';
-import { IntroShownSchema } from './introTools';
+import { IntroShownSchema } from './courseIntroTools';
 
 // The route validates the request. The browser only uses the types.
 

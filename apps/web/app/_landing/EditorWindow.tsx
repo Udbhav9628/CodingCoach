@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { CoachIcon, PlayIcon } from '@coding-coach/ui';
-import { FILE_LINES, type FileName } from './heroTour';
+import { FILE_LINES, type FileName } from './heroWalkthrough';
 import { TOKEN_CLASS, tokenize } from './highlight';
 
 /** The window's drawn height. The hero scales it, so everything inside is laid out at this size. */
