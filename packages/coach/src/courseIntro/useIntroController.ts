@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { COURSE_INTRO_STEPS, LEDGERLINE_TARGETS, type IntroTargetId } from '@coding-coach/content';
+import {
+  COURSE_INTRO_STEPS,
+  LEDGERLINE_TARGETS,
+  type IntroAction,
+  type IntroTarget,
+  type IntroTargetId,
+} from '@coding-coach/content';
 import {
   INTRO_TOOLS,
   IntroScreenSchema,
@@ -20,7 +26,10 @@ import type { useIntroPlayer } from './useIntroPlayer';
 
 const RECENT = 12;
 const ALL_TARGETS = Object.keys(LEDGERLINE_TARGETS) as IntroTargetId[];
-const ALL_SELECTORS = ALL_TARGETS.map((id) => LEDGERLINE_TARGETS[id].selector);
+// What is read off the screen with every question: everything but the targets the app's data already covers.
+const READ_SELECTORS = ALL_TARGETS.filter(
+  (id) => !(LEDGERLINE_TARGETS[id] as IntroTarget).skipRead,
+).map((id) => LEDGERLINE_TARGETS[id].selector);
 
 /** Runs one of the intro's tools by name, the way the model will call it. */
 type CallIntroTool = <N extends IntroToolName>(
@@ -35,6 +44,9 @@ interface Deps {
    *  it, for when the intro is ending anyway. */
   leaveAsk: (restore?: boolean) => void;
   onDone: (startLesson: boolean) => void;
+  watching: IntroContext['watching'];
+  /** A demo step's line, as the coach starts saying it, so it shows with the answer. */
+  onDemoLine: (line: string) => void;
 }
 
 /** What the learner and the tour did lately, newest last, for the model's context. */
@@ -56,6 +68,15 @@ class ActivityLog {
 }
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+type DemoStep = IntroToolArgs<'demo'>['steps'][number];
+
+/** A demo step as the app's cursor plays it. */
+const appAction = (step: DemoStep, selector: string): IntroAction => {
+  if (step.act === 'type') return { do: 'type', into: selector, text: step.text ?? '' };
+  if (step.act === 'choose') return { do: 'choose', on: selector, value: step.text ?? '' };
+  return { do: 'click', on: selector };
+};
 const targetOf = (id: IntroTargetId) => LEDGERLINE_TARGETS[id];
 const selectorToTarget = (selector: string) =>
   ALL_TARGETS.find((id) => LEDGERLINE_TARGETS[id].selector === selector) ?? selector;
@@ -68,6 +89,18 @@ const pressed = (message: Record<string, unknown>) => {
   return `${name}${text}${view}`;
 };
 
+/** An action as the activity log writes it, so the next question knows exactly what the coach did. */
+const describe = (name: IntroToolName, input: unknown) => {
+  if (name !== 'demo') {
+    const args = Object.values(input as Record<string, unknown>).filter((v) => v !== undefined);
+    return [name, ...args].join(' ');
+  }
+  const moves = (input as IntroToolArgs<'demo'>).steps
+    .filter((s) => s.act !== 'none')
+    .map((s) => [s.act, s.target, s.text && `"${s.text}"`].filter(Boolean).join(' '));
+  return `demo: ${moves.join(', ') || 'talk only'}`;
+};
+
 /** The executors behind the intro's tools. Each does its thing in the real app and reports what actually
  *  happened. They run in the browser, where the app is. */
 export function useIntroController(deps: Deps) {
@@ -76,13 +109,19 @@ export function useIntroController(deps: Deps) {
     latest.current = deps;
   });
   const [activity] = useState(() => new ActivityLog());
+  // Ends the demo playing now, if any: its voice, its cursor and the steps still to come.
+  const stopDemo = useRef(() => {});
   const { log } = activity;
 
   const { bridge, intro } = deps;
   useEffect(
     () =>
       bridge.on((message) => {
-        if (message.__intro === 'touch') activity.log('pressed_in_app', pressed(message));
+        if (message.__intro === 'touch') {
+          activity.log('pressed_in_app', pressed(message));
+          // They took the mouse, so the coach lets go of it.
+          stopDemo.current();
+        }
         if (message.__intro === 'tapped') activity.log('did_their_turn', pressed(message));
       }),
     [bridge, activity],
@@ -99,7 +138,7 @@ export function useIntroController(deps: Deps) {
   /** The app's state, and every named thing visible on it with what it says. Read in full every time, so
    *  the model is always told what is on screen and never needs a tool to look. */
   const screen = async () => {
-    const snap = await bridge.snapshot(ALL_SELECTORS);
+    const snap = await bridge.snapshot(READ_SELECTORS);
     const parsed = IntroScreenSchema.safeParse(snap?.state);
     const shown: IntroShown[] = (snap?.reads ?? [])
       .filter((r) => r.visible)
@@ -183,21 +222,54 @@ export function useIntroController(deps: Deps) {
       return { status: 'ok', note: `Playing "${stepId}" (step ${index + 1} of ${now.total}).` };
     },
 
-    setPlayback: async ({ speed, muted }) => {
-      const { intro: now } = latest.current;
-      const notes: string[] = [];
-      if (speed !== undefined) {
-        const nearest = SPEEDS.reduce((a, b) =>
-          Math.abs(b - speed) < Math.abs(a - speed) ? b : a,
-        );
-        now.setSpeed(nearest);
-        notes.push(`Speed is ${nearest}x.`);
+    demo: async ({ steps }) => {
+      let stopped = false;
+      let stopVoice = () => {};
+      let wake = () => {};
+      const halted = new Promise<void>((resolve) => (wake = resolve));
+      stopDemo.current = () => {
+        stopped = true;
+        stopVoice();
+        bridge.stop();
+        wake();
+      };
+      bridge.point(null);
+      const skipped: string[] = [];
+      let said = 0;
+      for (const step of steps) {
+        if (stopped) break;
+        const { intro: now } = latest.current;
+        let acted: Promise<unknown> = Promise.resolve();
+        if (step.act !== 'none' && step.target) {
+          const t = targetOf(step.target);
+          const up = step.act === 'click' && !t.tappable ? null : await bringUp(step.target);
+          if (up?.visible) acted = bridge.run([appAction(step, t.selector)], now.speed);
+          else skipped.push(`${step.act} ${step.target}`);
+        }
+        if (stopped) break;
+        latest.current.onDemoLine(step.say);
+        said += 1;
+        const voice = talk(step.say);
+        stopVoice = voice.stop;
+        await Promise.race([Promise.all([acted, voice.done]), halted]);
       }
-      if (muted !== undefined) {
-        now.setMuted(muted);
-        notes.push(muted ? 'Muted: captions only.' : 'Voice on.');
-      }
-      return { status: 'ok', note: notes.join(' ') };
+      stopDemo.current = () => {};
+      bridge.send({ __intro: 'hide' });
+      if (stopped)
+        return {
+          status: 'refused',
+          note: `Stopped after ${said} step(s): they took the mouse or left.`,
+        };
+      return {
+        status: 'ok',
+        note: skipped.length ? `Not on screen, skipped: ${skipped.join(', ')}.` : undefined,
+      };
+    },
+
+    setSpeed: async ({ speed }) => {
+      const nearest = SPEEDS.reduce((a, b) => (Math.abs(b - speed) < Math.abs(a - speed) ? b : a));
+      latest.current.intro.setSpeed(nearest);
+      return { status: 'ok', note: `Speed is ${nearest}x.` };
     },
 
     startLesson: async () => {
@@ -241,9 +313,11 @@ export function useIntroController(deps: Deps) {
           .join('; '),
       };
     }
-    log('tool', name);
     const run = executors[name] as (args: unknown) => Promise<IntroToolResult>;
     const result = await run(parsed.data);
+    const did = describe(name, parsed.data);
+    if (result.status === 'ok') log('tool', result.note ? `${did} (${result.note})` : did);
+    else log('tool_failed', `${did}: ${result.note ?? result.status}`);
     if (process.env.NODE_ENV === 'development')
       console.info('[coach tool]', name, parsed.data, result);
     return result;
@@ -263,11 +337,11 @@ export function useIntroController(deps: Deps) {
       step: {
         id: now.step.id,
         chapter: now.step.chapter,
-        voice: now.step.voice,
         index: now.index,
         total: now.total,
         learnerTurn: now.step.await?.tap ?? null,
       },
+      watching: latest.current.watching,
       state,
       speed: now.speed,
       muted: now.muted,
@@ -277,5 +351,5 @@ export function useIntroController(deps: Deps) {
     };
   };
 
-  return { call, context, talk };
+  return { call, context, talk, stopDemo: () => stopDemo.current() };
 }

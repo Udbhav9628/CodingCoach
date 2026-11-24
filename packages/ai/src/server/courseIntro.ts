@@ -25,10 +25,14 @@ const ReplySchema = z.object({
 const withoutNulls = (input: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(input).filter(([, v]) => v !== null));
 
-/** The action rules the schema can't hold: at most one closing action, last, and three actions in all. */
+/** The action rules the schema can't hold: at most one demo, at most one closing action, last, and three
+ *  actions in all. */
 function tidyActions(actions: IntroActionCall[]): IntroActionCall[] {
   const closing = actions.filter((a) => CLOSING_ACTIONS.includes(a.name));
-  const onScreen = actions.filter((a) => !CLOSING_ACTIONS.includes(a.name));
+  const demo = actions.find((a) => a.name === 'demo');
+  const onScreen = actions.filter(
+    (a) => !CLOSING_ACTIONS.includes(a.name) && (a.name !== 'demo' || a === demo),
+  );
   const tidy = [
     ...onScreen.slice(0, MAX_INTRO_ACTIONS - (closing.length ? 1 : 0)),
     ...closing.slice(0, 1),
@@ -58,11 +62,18 @@ const DID = {
   pressed_in_app: 'pressed in the app',
   did_their_turn: 'pressed what the step asked them to',
   tool: 'you did',
+  tool_failed: "you tried, and it didn't happen",
+} as const;
+
+const WATCHING = {
+  first_time: 'This is their first time watching the tour.',
+  again: 'They have watched the tour before.',
+  again_during_lesson: 'They have watched the tour before and have started lesson 1.',
 } as const;
 
 /** Where the learner is in the tour, so the model knows what has already been explained. */
-function whereTheyAre({ step, state, speed, muted }: IntroContext) {
-  const lines: string[] = [STATE[state]];
+function whereTheyAre({ step, state, speed, muted, watching }: IntroContext) {
+  const lines: string[] = [WATCHING[watching], STATE[state]];
   if (state !== 'not_started')
     lines.push(`It is on step ${step.index + 1} of ${step.total}, [${step.id}] ${step.chapter}.`);
   if (step.learnerTurn) lines.push('This step waits for them to press something in the app.');
@@ -70,22 +81,25 @@ function whereTheyAre({ step, state, speed, muted }: IntroContext) {
   return lines.join(' ');
 }
 
-/** The app's own state, which the screen alone doesn't show (the filter, the draft, form messages). */
+/** The app's own data and state, complete, so an answer never depends on what happens to be on screen. */
 function appState(screen: IntroContext['screen']) {
   if (!screen) return 'The app could not be read this time.';
-  const { openInvoice: open, draft } = screen;
+  const { draft } = screen;
+  const invoices = screen.invoices.map(
+    (i) =>
+      `- ${i.id}, ${i.client}: ${i.work}. GST ${i.gst}%, total ${i.total}, due ${i.due}, ${i.status}.`,
+  );
   return [
-    `They are looking at the ${screen.view} screen.`,
-    `Invoice filter: ${screen.filter}.`,
-    `Open invoice: ${open.id}, ${open.client}, ${open.status}.`,
-    `${screen.invoiceCount} invoices, ${screen.clientCount} clients.`,
+    `They are looking at the ${screen.view} screen. Invoice filter: ${screen.filter}. Open invoice: ${screen.openInvoice}.`,
+    `The invoices (newest first):\n${invoices.join('\n')}`,
+    `The clients: ${screen.clients.join(', ')}.`,
     `Invoice being drafted: ${draft.client || 'no client yet'}, ${draft.lines} line(s), total ${draft.total}.`,
     screen.editorError && `The invoice editor shows an error: "${screen.editorError}".`,
     screen.clientError && `The add-client form shows an error: "${screen.clientError}".`,
     screen.clientOk && `The add-client form says: "${screen.clientOk}".`,
   ]
     .filter(Boolean)
-    .join(' ');
+    .join('\n');
 }
 
 /** What the screen says right now, one named thing per line, so the answer can quote the real screen. */

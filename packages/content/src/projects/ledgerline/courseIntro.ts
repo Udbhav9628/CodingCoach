@@ -176,6 +176,6 @@ export const COURSE_INTRO_RECAP = [
 /** The questions offered as one tap, before the learner has thought of their own. */
 export const COURSE_INTRO_QUESTIONS = [
   'Do I need to know any coding?',
-  'How long will this take?',
+  'What will I build in lesson 1?',
   'What will I be able to do at the end?',
 ];

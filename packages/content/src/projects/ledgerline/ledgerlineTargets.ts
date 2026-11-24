@@ -42,6 +42,7 @@ export const LEDGERLINE_TARGETS = {
     view: null,
     what: 'The dark sidebar (an example of CSS)',
     tappable: false,
+    skipRead: true,
   },
 
   statCards: {
@@ -49,11 +50,12 @@ export const LEDGERLINE_TARGETS = {
     view: 'dashboard',
     what: 'The row of four summary cards',
     tappable: false,
+    skipRead: true,
   },
   outstandingCard: {
     selector: '#outstanding',
     view: 'dashboard',
-    what: 'Outstanding: money not paid yet',
+    what: 'Outstanding: everything not paid yet, overdue included',
     tappable: false,
   },
   overdueCard: {
@@ -79,6 +81,7 @@ export const LEDGERLINE_TARGETS = {
     view: 'dashboard',
     what: 'Recent invoices table on the dashboard',
     tappable: false,
+    skipRead: true,
   },
 
   filterAll: {
@@ -110,6 +113,7 @@ export const LEDGERLINE_TARGETS = {
     view: 'invoices',
     what: 'The table of all invoices',
     tappable: false,
+    skipRead: true,
   },
   overdueInvoiceRow: {
     selector: '#invoiceRows tr[data-id="INV-1042"]',
@@ -191,11 +195,18 @@ export const LEDGERLINE_TARGETS = {
     what: 'The open invoice heading',
     tappable: false,
   },
+  invoiceClient: {
+    selector: '#docClient',
+    view: 'invoice',
+    what: 'Who the open invoice is billed to, and when it is due',
+    tappable: false,
+  },
   invoiceLines: {
     selector: '#invoiceDoc table',
     view: 'invoice',
     what: 'The work lines on the open invoice',
     tappable: false,
+    skipRead: true,
   },
   invoiceSubtotal: {
     selector: '#docSubtotal',
@@ -233,6 +244,7 @@ export const LEDGERLINE_TARGETS = {
     view: 'clients',
     what: 'The list of clients',
     tappable: false,
+    skipRead: true,
   },
   clientName: {
     selector: '#clientName',

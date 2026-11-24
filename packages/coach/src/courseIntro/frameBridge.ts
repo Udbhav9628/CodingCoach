@@ -1,4 +1,5 @@
-import { SNAPSHOT_WAIT_MS } from './constants';
+import type { IntroAction } from '@coding-coach/content';
+import { ACTIONS_GIVE_UP_MS, SNAPSHOT_WAIT_MS } from './constants';
 
 interface FrameMessage {
   __intro: string;
@@ -44,6 +45,30 @@ export class FrameBridge {
     // The tour's cursor is left wherever its last step was; pointing elsewhere with it still there reads as two hands.
     if (selector) this.send({ __intro: 'hide' });
     this.send({ __coachCmd: true, type: 'point', selector, finger });
+  }
+
+  /** Plays actions with the coach's cursor, the way a tour step does. Resolves true once the app reports
+   *  them done, false if it never does. */
+  run(actions: IntroAction[], speed: number): Promise<boolean> {
+    const key = `coach:${++this.seq}`;
+    return new Promise((resolve) => {
+      const done = (value: boolean) => {
+        off();
+        clearTimeout(timer);
+        resolve(value);
+      };
+      const off = this.on((message) => {
+        if (message.__intro === 'done' && message.key === key) done(true);
+      });
+      const timer = setTimeout(() => done(false), ACTIONS_GIVE_UP_MS / speed);
+      if (!this.send({ __intro: 'run', key, speed, actions })) done(false);
+    });
+  }
+
+  /** Stops whatever the cursor is doing. */
+  stop() {
+    this.send({ __intro: 'stop' });
+    this.send({ __intro: 'hide' });
   }
 
   /** The app's state and what the given selectors show. Null if the app doesn't answer in time. */

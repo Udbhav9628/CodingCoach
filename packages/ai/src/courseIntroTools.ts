@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { COURSE_INTRO_STEPS, INTRO_TARGET_IDS, INTRO_VIEWS } from '@coding-coach/content';
+import {
+  COURSE_INTRO_STEPS,
+  INTRO_TARGET_IDS,
+  INTRO_VIEWS,
+  LEDGERLINE_CLIENTS,
+} from '@coding-coach/content';
 
 // What the coach can do in the app while it answers a question during the course intro. Each tool's
 // description is its line in the intro prompt, and its input schema is what the model fills in the reply
@@ -10,6 +15,24 @@ const STEP_IDS = COURSE_INTRO_STEPS.map((s) => s.id) as [string, ...string[]];
 
 const view = z.enum(INTRO_VIEWS);
 const target = z.enum(INTRO_TARGET_IDS);
+
+const CLIENT_NAMES = LEDGERLINE_CLIENTS.map((c) => c.name).join(', ');
+
+// One step of a demo. Every field is required and nullable, and the rules are refinements, because OpenAI's
+// strict mode accepts neither optional fields nor string length limits inside an array.
+const demoStep = z
+  .object({
+    say: z.string(),
+    act: z.enum(['click', 'type', 'choose', 'none']),
+    target: target.nullable(),
+    text: z.string().nullable(),
+  })
+  .refine((s) => s.say.trim().length > 0, 'Every step says something.')
+  .refine((s) => s.act === 'none' || s.target !== null, 'click, type and choose need a target.')
+  .refine(
+    (s) => (s.act !== 'type' && s.act !== 'choose') || s.text !== null,
+    'type and choose need text.',
+  );
 
 // Each description continues the sentence "- name {fields}:" in the prompt, so it starts lowercase.
 export const INTRO_TOOLS = {
@@ -23,12 +46,14 @@ export const INTRO_TOOLS = {
       'point at one thing while you talk about it. "ring" means look here. "finger" means press here: only on something that can be pressed, never on a number, a card or a table.',
     inputSchema: z.object({ target, style: z.enum(['ring', 'finger']).default('ring') }),
   },
-  setPlayback: {
+  demo: {
+    description: `do it in the app while you explain, one short step at a time. Each step is {say, act, target, text}. "say" is one short sentence, spoken while the step happens, about what you do and what to look at. "act" is click, type, choose, or none (only talk, for a step that looks at a result; then target and text are null). "target" is a name from the list below: click only what can be pressed, type into a field, choose in a dropdown. "text" is what to type, or the option to choose: a client (${CLIENT_NAMES}) or the GST rate (0, 5 or 18). Start from the screen on show: to go to another screen, click its sidebar link or the New invoice button first.`,
+    inputSchema: z.object({ steps: z.array(demoStep).refine((a) => a.length > 0, 'Give steps.') }),
+  },
+  setSpeed: {
     description:
-      "when they ask you to go slower or faster (0.75 is the slowest, 1 is normal, 2 the fastest), or to turn your voice off or on. Give null for the one you don't change.",
-    inputSchema: z
-      .object({ speed: z.number().min(0.75).max(2).optional(), muted: z.boolean().optional() })
-      .refine((p) => p.speed !== undefined || p.muted !== undefined, 'Give speed, muted or both.'),
+      'when they ask you to go slower or faster: 0.75 is the slowest, 1 is normal, 2 the fastest.',
+    inputSchema: z.object({ speed: z.number().min(0.75).max(2) }),
   },
   continueTour: {
     description:
@@ -92,9 +117,23 @@ export type IntroToolArgs<N extends IntroToolName> = z.output<
 export const IntroScreenSchema = z.object({
   view,
   filter: z.string(),
-  openInvoice: z.object({ id: z.string(), client: z.string(), status: z.string() }),
-  invoiceCount: z.number(),
-  clientCount: z.number(),
+  /** The id of the invoice the invoice screen shows. */
+  openInvoice: z.string(),
+  invoices: z
+    .array(
+      z.object({
+        id: z.string(),
+        client: z.string(),
+        due: z.string(),
+        status: z.string(),
+        /** Each line as "description, hours h at rate". */
+        work: z.string().max(400),
+        gst: z.number(),
+        total: z.string(),
+      }),
+    )
+    .max(40),
+  clients: z.array(z.string().max(100)).max(40),
   draft: z.object({ client: z.string(), lines: z.number(), total: z.string() }),
   editorError: z.string().nullable(),
   clientError: z.string().nullable(),
@@ -105,7 +144,15 @@ export const IntroScreenSchema = z.object({
 const IntroActivitySchema = z.object({
   /** How long before the question it happened. */
   secondsAgo: z.number(),
-  what: z.enum(['step_started', 'paused', 'resumed', 'pressed_in_app', 'did_their_turn', 'tool']),
+  what: z.enum([
+    'step_started',
+    'paused',
+    'resumed',
+    'pressed_in_app',
+    'did_their_turn',
+    'tool',
+    'tool_failed',
+  ]),
   detail: z.string().max(200).optional(),
 });
 export type IntroActivity = z.infer<typeof IntroActivitySchema>;
@@ -119,12 +166,13 @@ export const IntroContextSchema = z.object({
   step: z.object({
     id: z.string(),
     chapter: z.string(),
-    voice: z.string(),
     index: z.number(),
     total: z.number(),
     /** The step waits for the learner to press something. */
     learnerTurn: z.string().nullable(),
   }),
+  /** Whether they have watched the intro before, and whether lesson 1 has started. */
+  watching: z.enum(['first_time', 'again', 'again_during_lesson']),
   /** What the tour was doing when they asked. Asking holds it still, so this is the state underneath. */
   state: z.enum(['not_started', 'playing', 'paused', 'finished']),
   speed: z.number(),

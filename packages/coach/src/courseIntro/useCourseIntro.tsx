@@ -6,7 +6,12 @@ import {
   COURSE_INTRO_RECAP,
   COURSE_INTRO_STEPS,
 } from '@coding-coach/content';
-import { CLOSING_ACTIONS, askCourseIntro, type IntroActionCall } from '@coding-coach/ai';
+import {
+  CLOSING_ACTIONS,
+  askCourseIntro,
+  type IntroActionCall,
+  type IntroContext,
+} from '@coding-coach/ai';
 import { track } from '@coding-coach/analytics';
 import { formatContent } from '@coding-coach/coach-core';
 import type { TourView } from '../tour/types';
@@ -41,14 +46,19 @@ export interface CourseIntro {
 
 const DEV = process.env.NODE_ENV === 'development';
 
-// What the coach did in the app is kept in its turn of the history, in a fixed format, so the model knows
-// next time. The learner never sees it.
-const DID = /\s*\[did: [^\]]*\]$/;
-const didNote = (done: IntroActionCall[]) =>
-  done.length
-    ? ` [did: ${done.map((a) => [a.name, ...Object.values(a.input)].join(' ')).join('; ')}]`
-    : '';
-const said = (content: string) => content.replace(DID, '');
+interface Turn {
+  role: 'user' | 'assistant';
+  content: string;
+  /** For a question: where the tour and the app were when it was asked. */
+  at?: string;
+}
+
+/** The conversation as the model reads it. A question carries where it was asked, so "that number" can be
+ *  read against the screen it was asked on; a question that never got an answer is left out. */
+const forModel = (history: Turn[]) =>
+  history
+    .filter((t, i) => t.role === 'assistant' || history[i + 1]?.role === 'assistant')
+    .map(({ role, content, at }) => ({ role, content: at ? `(${at}) ${content}` : content }));
 
 const MINUTES = Math.max(
   2,
@@ -60,19 +70,26 @@ const MINUTES = Math.max(
  *  `onDone(true)` is the way into lesson 1; `onDone(false)` is a skip. */
 export function useCourseIntro({
   onDone,
+  watching,
 }: {
   onDone: (startLesson: boolean) => void;
+  /** Whether they have seen the intro before, and whether lesson 1 has started. */
+  watching: IntroContext['watching'];
 }): CourseIntro {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [history, setHistory] = useState<{ role: 'user' | 'assistant'; content: string }[]>([]);
+  const [history, setHistory] = useState<Turn[]>([]);
   const [bridge] = useState(() => new FrameBridge());
   // Bumped when a question opens or closes, so an answer still speaking can tell it was left.
   const answerRun = useRef(0);
   const stopVoice = useRef<() => void>(() => {});
   // The coach moved the screen or pointed while answering, so closing the question puts the step back.
   const moved = useRef(false);
+  // A demo changed the sample data, so closing the question resets it as well.
+  const demoed = useRef(false);
+  // Where the answer being said sits in the history, so a demo's lines can join it as they are spoken.
+  const answerAt = useRef(-1);
 
   const intro = useIntroPlayer(COURSE_INTRO_STEPS, asking);
   const { step } = intro;
@@ -80,12 +97,14 @@ export function useCourseIntro({
   const leaveAsk = (restore = true) => {
     answerRun.current += 1;
     stopVoice.current();
+    coach.stopDemo();
     // The step's own screen and marks come back, as they did when an answer could only change the screen.
-    if (restore && moved.current) {
+    if (restore && (moved.current || demoed.current)) {
       bridge.point(null);
-      bridge.send({ __intro: 'view', view: step.view });
+      bridge.send({ __intro: demoed.current ? 'reset' : 'view', view: step.view });
     }
     moved.current = false;
+    demoed.current = false;
     setAsking(false);
     setFailed(false);
   };
@@ -95,46 +114,59 @@ export function useCourseIntro({
     bridge,
     leaveAsk,
     onDone,
+    watching,
+    onDemoLine: (line) => appendToAnswer(` ${line}`),
   });
+
+  const appendToAnswer = (text: string) => {
+    const at = answerAt.current;
+    setHistory((h) => h.map((m, i) => (i === at ? { ...m, content: m.content + text } : m)));
+  };
 
   const ask = async (question: string) => {
     const text = question.trim();
     if (!text || busy) return;
+    // A new question cuts off whatever the coach was still saying or showing.
+    stopVoice.current();
+    coach.stopDemo();
     setAsking(true);
     setBusy(true);
     setFailed(false);
     const run = ++answerRun.current;
 
+    const questionAt = history.length;
     setHistory((h) => [...h, { role: 'user', content: text }]);
 
-    const answer = await askCourseIntro({
-      question: text,
-      history,
-      context: await coach.context(),
-    });
+    const context = await coach.context();
+    const at = `asked at ${context.step.id}${context.screen ? `, on the ${context.screen.view} screen` : ''}`;
+    setHistory((h) => h.map((t, i) => (i === questionAt ? { ...t, at } : t)));
+    const answer = await askCourseIntro({ question: text, history: forModel(history), context });
     setBusy(false);
     if (run !== answerRun.current) return;
     if (!answer) {
       setFailed(true);
       return;
     }
-    const turn = { role: 'assistant' as const, content: answer.answer };
-    setHistory((h) => [...h, turn]);
+    answerAt.current = questionAt + 1;
+    setHistory((h) => [...h, { role: 'assistant', content: answer.answer }]);
 
-    // Screen actions run as the answer starts; a closing one waits until it has been said.
+    // Screen actions run as the answer starts. A demo plays once it has been said, and a closing action
+    // waits for both.
     const closing = answer.actions.find((a) => CLOSING_ACTIONS.includes(a.name));
+    const demo = answer.actions.find((a) => a.name === 'demo');
     const voice = coach.talk(answer.answer);
     stopVoice.current = voice.stop;
-    const done: IntroActionCall[] = [];
-    for (const action of answer.actions.filter((a) => a !== closing)) {
+    for (const action of answer.actions.filter((a) => a !== closing && a !== demo)) {
       if (run !== answerRun.current) break;
-      if (await act(action)) done.push(action);
+      await act(action);
     }
     await voice.done;
-    if (closing && run === answerRun.current && (await act(closing))) done.push(closing);
-    const note = didNote(done);
-    if (note)
-      setHistory((h) => h.map((m) => (m === turn ? { ...m, content: m.content + note } : m)));
+    if (demo && run === answerRun.current) {
+      // Set before it plays: even a demo cut short has changed the sample data.
+      demoed.current = true;
+      await act(demo);
+    }
+    if (closing && run === answerRun.current) await act(closing);
   };
 
   /** Runs one action of an answer. Anything but ok is skipped quietly: the learner sees no error. */
@@ -143,10 +175,9 @@ export function useCourseIntro({
     track('intro_action_run', { name: action.name, status: result.status });
     if (result.status !== 'ok') {
       if (DEV) console.info('[coach action] skipped', action.name, result);
-      return false;
+      return;
     }
     if (action.name === 'showScreen' || action.name === 'pointAt') moved.current = true;
-    return true;
   };
 
   const tour: TourView = {
@@ -224,10 +255,7 @@ export function useCourseIntro({
           answer={<span className="text-code-text-muted">Let me think about that…</span>}
         />
       ) : lastAnswer ? (
-        <Exchange
-          question={lastQuestion?.content}
-          answer={formatContent(said(lastAnswer.content))}
-        />
+        <Exchange question={lastQuestion?.content} answer={formatContent(lastAnswer.content)} />
       ) : (
         <SuggestedQuestions questions={COURSE_INTRO_QUESTIONS} onAsk={(q) => void ask(q)} />
       )}

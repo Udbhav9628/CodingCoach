@@ -213,11 +213,12 @@ function TourControls({
   onShowApp?: () => void;
 }) {
   const stepped = tour.total > 1 && tour.kind !== 'help';
+  // The course intro's way out is in the header, so it isn't mistaken for the next-step button here.
   const skip =
-    tour.kind === 'help'
-      ? 'Close the answer'
-      : tour.kind === 'courseIntro'
-        ? 'Skip to lesson 1'
+    tour.kind === 'courseIntro'
+      ? null
+      : tour.kind === 'help'
+        ? 'Close the answer'
         : 'Skip the walkthrough';
   return (
     <div className="flex shrink-0 items-center">
@@ -250,9 +251,11 @@ function TourControls({
           <AppWindowIcon className="size-4" />
         </IconButton>
       )}
-      <IconButton label={skip} onClick={tour.onSkip}>
-        <FastForwardIcon className="size-4" />
-      </IconButton>
+      {skip && (
+        <IconButton label={skip} onClick={tour.onSkip}>
+          <FastForwardIcon className="size-4" />
+        </IconButton>
+      )}
     </div>
   );
 }

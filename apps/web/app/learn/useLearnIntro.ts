@@ -52,7 +52,10 @@ export function useLearnIntro({ topicId, isMobile, replayAsked, lesson }: Args) 
     if (!lesson.started) lesson.onStart();
     else if (lesson.paused) lesson.onPause();
   };
-  const courseIntro = useCourseIntro({ onDone: leaveIntro });
+  const courseIntro = useCourseIntro({
+    onDone: leaveIntro,
+    watching: !introSeen ? 'first_time' : lesson?.started ? 'again_during_lesson' : 'again',
+  });
   const showAppAgain = () => {
     if (lesson?.started && !lesson.paused) lesson.onHardPause();
     setIntroAgain(true);

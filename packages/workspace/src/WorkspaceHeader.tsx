@@ -1,6 +1,6 @@
 'use client';
 
-import { Button, Tooltip } from '@coding-coach/ui';
+import { Button, FOCUS_RING, Tooltip } from '@coding-coach/ui';
 import {
   CoachHeaderButton,
   GoalList,
@@ -97,22 +97,47 @@ export function WorkspaceHeader({
       }
       actions={
         <>
+          {/* A quiet way out of the course intro: there for whoever needs it, never inviting. Kept out of the
+              coach strip, where it read as one more "next step" control. */}
           <CoachHeaderButton
             state={coach.state}
             shortcut={coach.shortcut}
             onClick={coach.onClick}
           />
-          <span data-tour="submit" className={submit.className}>
+          {courseIntro && (
             <Tooltip
-              label={tour || courseIntro ? 'Available after the walkthrough' : 'Check your page'}
+              label="Skip this tour of the finished app and start Lesson 1"
               side="bottom"
               align="end"
             >
-              <Button size="sm" className="h-8" onClick={submit.onClick} disabled={submit.disabled}>
-                {submit.checking ? 'Checking…' : 'Submit for review'}
-              </Button>
+              <button
+                type="button"
+                onClick={courseIntro.tour.onSkip}
+                className={`h-8 rounded-input px-2 text-small text-muted transition-colors hover:text-ink ${FOCUS_RING}`}
+              >
+                Skip
+              </button>
             </Tooltip>
-          </span>
+          )}
+          {/* The finished app isn't the learner's page, so there is nothing to submit yet. */}
+          {!courseIntro && (
+            <span data-tour="submit" className={submit.className}>
+              <Tooltip
+                label={tour ? 'Available after the walkthrough' : 'Check your page'}
+                side="bottom"
+                align="end"
+              >
+                <Button
+                  size="sm"
+                  className="h-8"
+                  onClick={submit.onClick}
+                  disabled={submit.disabled}
+                >
+                  {submit.checking ? 'Checking…' : 'Submit for review'}
+                </Button>
+              </Tooltip>
+            </span>
+          )}
         </>
       }
     />

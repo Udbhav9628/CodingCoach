@@ -19,6 +19,9 @@ export interface IntroTarget {
   what: string;
   /** It can be pressed or typed into, so a finger may point at it. */
   tappable: boolean;
+  /** Its text isn't sent with a question: it repeats the app's own data (the invoice and client lists) or
+   *  other targets. It can still be pointed at. */
+  skipRead?: true;
 }
 
 /** One spoken beat of the course intro. `view` is the screen it starts on, with the app reset to its sample data, so any step can be jumped to without replaying the ones before it. */

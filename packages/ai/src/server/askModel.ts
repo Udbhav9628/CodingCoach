@@ -1,11 +1,11 @@
 import { flushServerEvents, trackServer } from '@coding-coach/analytics/server';
-import { OPENAI_URL } from './constants';
+import { DEFAULT_MODEL, OPENAI_URL } from './constants';
 import { MASTER_PROMPT } from './masterPrompt';
 
 // Server only. The system prompt is added here, never by the browser: the shared master, then the calling feature's mode block.
 
 const apiKey = process.env.LLM_KEY;
-const model = process.env.MODEL_NAME || 'gpt-4o';
+const model = process.env.MODEL_NAME || DEFAULT_MODEL;
 // Only for reasoning models: a model that doesn't take it rejects the request, so it is sent only when set.
 // No sampling temperature is sent either: reasoning models accept only their default.
 const reasoningEffort = process.env.MODEL_REASONING_EFFORT;

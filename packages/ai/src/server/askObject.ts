@@ -10,13 +10,13 @@ import { createOpenAI, type OpenAILanguageModelResponsesOptions } from '@ai-sdk/
 import type { z } from 'zod';
 import type { AnalyticsEvents } from '@coding-coach/analytics';
 import { flushServerEvents, trackServer } from '@coding-coach/analytics/server';
-import { MODEL_MAX_RETRIES, MODEL_TIMEOUT_MS } from './constants';
+import { DEFAULT_MODEL, MODEL_MAX_RETRIES, MODEL_TIMEOUT_MS } from './constants';
 import { MASTER_PROMPT } from './masterPrompt';
 
 // Server only. A model call whose reply is one object, through the AI SDK. The system prompt is the shared
 // master then the feature's mode block, exactly as askModel sends it, so the cached prefix is the same.
 
-const model = process.env.MODEL_NAME;
+const model = process.env.MODEL_NAME || DEFAULT_MODEL;
 // Sent only when set: a model that doesn't reason rejects it.
 const reasoningEffort = process.env.MODEL_REASONING_EFFORT;
 

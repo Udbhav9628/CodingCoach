@@ -38,3 +38,6 @@ export const REPEAT_SLIP = {
   say: 'Same kind of slip as before. Slow down and read it carefully.',
   voice: 'This is the same kind of slip as before. Slow down and read it carefully.',
 };
+
+/** The model used when MODEL_NAME isn't set. */
+export const DEFAULT_MODEL = 'gpt-6-luna';

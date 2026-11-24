@@ -4,6 +4,24 @@
 
 import { LEDGERLINE_TARGETS } from './ledgerlineTargets';
 
+/** How the app behaves, in the words the coach reads, kept beside the code it describes. Overdue is fixed in
+ *  the sample data rather than worked out from a date, so "today" here is the date that data agrees with. */
+export const LEDGERLINE_RULES = [
+  'Today, in the sample, is 10 Mar.',
+  "A line's amount is hours times the rate. The subtotal adds the lines, GST (0%, 5% or 18%) is that percent of the subtotal, and the total due is the subtotal plus GST.",
+  'Sent means waiting for payment, overdue means unpaid after the due date, paid means the money came in. Outstanding is everything not paid, overdue included.',
+  'Create invoice needs a client and at least one line with a description, hours and a rate. The new invoice starts as sent, due 30 Mar. Mark as paid makes an invoice paid, and the dashboard totals move with it.',
+  'Add client needs a name and an email like name@company.com.',
+];
+
+/** The sample clients, also named to the coach so a demo can choose one exactly as the app lists it. */
+export const LEDGERLINE_CLIENTS = [
+  { name: 'Sharma Logistics', email: 'accounts@sharmalogistics.example' },
+  { name: 'Bright Smile Dental', email: 'office@brightsmile.example' },
+  { name: 'Vedant Capital', email: 'ap@vedantcapital.example' },
+  { name: 'Urban Print & Pack', email: 'finance@urbanprint.example' },
+];
+
 const HTML = `<!DOCTYPE html>
 <html>
   <head>
@@ -225,12 +243,7 @@ const JS = `const money = (n) => "₹" + n.toLocaleString("en-IN", { maximumFrac
 const line = (desc, hours, rate) => ({ desc, hours, rate });
 
 const seed = () => ({
-  clients: [
-    { name: "Sharma Logistics", email: "accounts@sharmalogistics.example" },
-    { name: "Bright Smile Dental", email: "office@brightsmile.example" },
-    { name: "Vedant Capital", email: "ap@vedantcapital.example" },
-    { name: "Urban Print & Pack", email: "finance@urbanprint.example" },
-  ],
+  clients: ${JSON.stringify(LEDGERLINE_CLIENTS)},
   invoices: [
     { id: "INV-1042", client: "Sharma Logistics", due: "26 Feb", status: "overdue", tax: 18, lines: [line("Brand identity design", 18, 1500)] },
     { id: "INV-1041", client: "Bright Smile Dental", due: "14 Feb", status: "paid", tax: 18, lines: [line("Website redesign", 24, 1800)] },
@@ -483,9 +496,17 @@ const shownText = (id) => ($(id).hidden ? null : $(id).textContent);
 const snapshot = () => ({
   view: draw[location.hash.slice(1)] ? location.hash.slice(1) : "dashboard",
   filter,
-  openInvoice: { id: current.id, client: current.client, status: current.status },
-  invoiceCount: invoices.length,
-  clientCount: clients.length,
+  openInvoice: current.id,
+  invoices: invoices.map((i) => ({
+    id: i.id,
+    client: i.client,
+    due: i.due,
+    status: i.status,
+    work: i.lines.map((l) => (l.desc || "untitled") + ", " + l.hours + " h at " + money(l.rate)).join("; "),
+    gst: i.tax,
+    total: money(total(i)),
+  })),
+  clients: clients.map((c) => c.name),
   draft: { client: draft.client, lines: draft.lines.length, total: money(total({ lines: draft.lines, tax: draft.tax })) },
   editorError: shownText("editorError"),
   clientError: shownText("clientError"),
@@ -496,7 +517,7 @@ const read = (selector) => {
   try { el = document.querySelector(selector); } catch (e) {}
   if (!el) return { selector, visible: false, text: "" };
   const visible = el.getClientRects().length > 0 && !el.closest("[hidden]");
-  return { selector, visible, text: (el.value !== undefined && el.tagName !== "BUTTON" ? el.value : el.textContent).trim().replace(/\s+/g, " ").slice(0, 200) };
+  return { selector, visible, text: (el.value !== undefined && el.tagName !== "BUTTON" ? el.value : el.textContent).trim().replace(/\\s+/g, " ").slice(0, 200) };
 };
 // The coach's names for things, so a press can be reported as the thing the learner pressed.
 const TARGETS = Object.entries(${JSON.stringify(Object.fromEntries(Object.entries(LEDGERLINE_TARGETS).map(([id, t]) => [id, t.selector])))});
@@ -510,7 +531,7 @@ const named = (el) => {
 const labelOf = (el) => {
   const n = el.closest("button, a, input, select, textarea, tr, .stat, li") || el;
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)) return (n.getAttribute("placeholder") || n.name || n.id || n.tagName.toLowerCase()) + " field";
-  return (n.innerText || n.textContent).trim().replace(/\s+/g, " ").slice(0, 80);
+  return (n.innerText || n.textContent).trim().replace(/\\s+/g, " ").slice(0, 80);
 };
 // A real press (a scripted click never fires pointerdown) means the viewer took the mouse, or did what the coach asked.
 document.addEventListener("pointerdown", (e) => {

@@ -139,7 +139,6 @@ export function useIntroPlayer(steps: IntroStep[], holdOff: boolean) {
     resume: () => setPaused(false),
     togglePause: () => setPaused((p) => !p),
     toggleMute: () => setMuted((m) => !m),
-    setMuted,
     setSpeed,
     actionsFinished: (key: string) => setActionsDone(key),
     /** The learner pressed what the step asked for. Early is fine: they did it before being told. */
