@@ -26,11 +26,6 @@ export const MODEL_MAX_RETRIES = 1;
  *  giving up first. */
 export const MODEL_TIMEOUT_MS = 15_000;
 
-export const MAX_INTRO_ANSWER = 600;
-
-/** Actions the coach may take in one intro answer, a closing one included. */
-export const MAX_INTRO_ACTIONS = 3;
-
 export const PRODUCT_NAME = 'Coding Coach';
 
 /** What the coach says first when a new problem is a slip it already pointed out. */

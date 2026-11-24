@@ -79,6 +79,9 @@ export async function askObject<W, R>({
 
   const signal = AbortSignal.timeout(MODEL_TIMEOUT_MS);
   const started = Date.now();
+  console.info(`Master Prompt = ${MASTER_PROMPT}`);
+  console.info(`Mode = ${mode}`);
+  console.info(`Messages = ${messages}`);
   try {
     const reply = await generateText({
       model: provider(model),

@@ -1,5 +1,5 @@
 import type { IntroAction } from '@coding-coach/content';
-import { ACTIONS_GIVE_UP_MS, SNAPSHOT_WAIT_MS } from './constants';
+import { SNAPSHOT_WAIT_MS } from './constants';
 
 interface FrameMessage {
   __intro: string;
@@ -48,21 +48,24 @@ export class FrameBridge {
   }
 
   /** Plays actions with the coach's cursor, the way a tour step does. Resolves true once the app reports
-   *  them done, false if it never does. */
+   *  them done, however long they take, and false if the app isn't there. */
   run(actions: IntroAction[], speed: number): Promise<boolean> {
     const key = `coach:${++this.seq}`;
     return new Promise((resolve) => {
       const done = (value: boolean) => {
         off();
-        clearTimeout(timer);
         resolve(value);
       };
       const off = this.on((message) => {
         if (message.__intro === 'done' && message.key === key) done(true);
       });
-      const timer = setTimeout(() => done(false), ACTIONS_GIVE_UP_MS / speed);
       if (!this.send({ __intro: 'run', key, speed, actions })) done(false);
     });
+  }
+
+  /** Switches the app's stylesheet on or off, to show what CSS does by taking it away. */
+  css(on: boolean) {
+    this.send({ __intro: 'css', on });
   }
 
   /** Stops whatever the cursor is doing. */

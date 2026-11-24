@@ -24,7 +24,6 @@ import type { FrameBridge } from './frameBridge';
 import { SCREEN_DRAW_MS } from './constants';
 import type { useIntroPlayer } from './useIntroPlayer';
 
-const RECENT = 12;
 const ALL_TARGETS = Object.keys(LEDGERLINE_TARGETS) as IntroTargetId[];
 // What is read off the screen with every question: everything but the targets the app's data already covers.
 const READ_SELECTORS = ALL_TARGETS.filter(
@@ -49,14 +48,12 @@ interface Deps {
   onDemoLine: (line: string) => void;
 }
 
-/** What the learner and the tour did lately, newest last, for the model's context. */
+/** What the learner and the tour did in this intro, newest last, for the model's context. */
 class ActivityLog {
   private items: (Omit<IntroActivity, 'secondsAgo'> & { at: number })[] = [];
 
   log = (what: IntroActivity['what'], detail?: string) => {
-    this.items = [...this.items, { at: Date.now(), what, detail: detail?.slice(0, 200) }].slice(
-      -RECENT,
-    );
+    this.items = [...this.items, { at: Date.now(), what, detail }];
   };
 
   /** Timed from now, so the server needs no clock of its own. */
@@ -97,7 +94,7 @@ const describe = (name: IntroToolName, input: unknown) => {
   }
   const moves = (input as IntroToolArgs<'demo'>).steps
     .filter((s) => s.act !== 'none')
-    .map((s) => [s.act, s.target, s.text && `"${s.text}"`].filter(Boolean).join(' '));
+    .map((s) => [s.act, s.target, s.text && `"${s.text}"`, s.layer].filter(Boolean).join(' '));
   return `demo: ${moves.join(', ') || 'talk only'}`;
 };
 
@@ -240,11 +237,15 @@ export function useIntroController(deps: Deps) {
         if (stopped) break;
         const { intro: now } = latest.current;
         let acted: Promise<unknown> = Promise.resolve();
-        if (step.act !== 'none' && step.target) {
+        // A ring lasts for the line it was drawn for.
+        bridge.point(null);
+        if (step.act === 'strip' || step.act === 'restore') bridge.css(step.act === 'restore');
+        else if (step.act !== 'none' && step.target) {
           const t = targetOf(step.target);
-          const up = step.act === 'click' && !t.tappable ? null : await bringUp(step.target);
-          if (up?.visible) acted = bridge.run([appAction(step, t.selector)], now.speed);
-          else skipped.push(`${step.act} ${step.target}`);
+          const up = await bringUp(step.target);
+          if (!up?.visible) skipped.push(`${step.act} ${step.target}`);
+          else if (step.act === 'look') bridge.point(t.selector);
+          else acted = bridge.run([appAction(step, t.selector)], now.speed);
         }
         if (stopped) break;
         latest.current.onDemoLine(step.say);
@@ -255,6 +256,8 @@ export function useIntroController(deps: Deps) {
       }
       stopDemo.current = () => {};
       bridge.send({ __intro: 'hide' });
+      // The last ring stays: when the coach asks "this one?", it is what the learner answers about.
+      bridge.css(true);
       if (stopped)
         return {
           status: 'refused',
@@ -277,27 +280,6 @@ export function useIntroController(deps: Deps) {
       release(false);
       latest.current.onDone(true);
       return { status: 'ok', note: 'The intro is over and lesson 1 is starting.' };
-    },
-
-    showScreen: async ({ view }) => {
-      bridge.point(null);
-      bridge.send({ __intro: 'view', view });
-      await sleep(SCREEN_DRAW_MS);
-      return { status: 'ok' };
-    },
-
-    pointAt: async ({ target, style }) => {
-      const t = targetOf(target);
-      if (style === 'finger' && !t.tappable) {
-        return {
-          status: 'refused',
-          note: `${target} can't be pressed, so it gets a ring, not a finger.`,
-        };
-      }
-      const up = await bringUp(target);
-      if (!up.visible) return { status: 'not_found', note: `${target} isn't on screen.` };
-      bridge.point(t.selector, style === 'finger');
-      return { status: 'ok', note: up.note };
     },
   };
 

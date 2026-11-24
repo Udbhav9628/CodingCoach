@@ -51,14 +51,21 @@ interface Turn {
   content: string;
   /** For a question: where the tour and the app were when it was asked. */
   at?: string;
+  /** For an answer: the reply as the model wrote it, actions and all. */
+  sent?: string;
 }
 
 /** The conversation as the model reads it. A question carries where it was asked, so "that number" can be
- *  read against the screen it was asked on; a question that never got an answer is left out. */
+ *  read against the screen it was asked on; a question that never got an answer is left out. An answer is
+ *  its reply as written, so the model sees what it showed and not only the words: given words alone, it
+ *  took its own past answers as the pattern and stopped showing. */
 const forModel = (history: Turn[]) =>
   history
     .filter((t, i) => t.role === 'assistant' || history[i + 1]?.role === 'assistant')
-    .map(({ role, content, at }) => ({ role, content: at ? `(${at}) ${content}` : content }));
+    .map(({ role, content, at, sent }) => ({
+      role,
+      content: sent ?? (at ? `(${at}) ${content}` : content),
+    }));
 
 const MINUTES = Math.max(
   2,
@@ -84,8 +91,6 @@ export function useCourseIntro({
   // Bumped when a question opens or closes, so an answer still speaking can tell it was left.
   const answerRun = useRef(0);
   const stopVoice = useRef<() => void>(() => {});
-  // The coach moved the screen or pointed while answering, so closing the question puts the step back.
-  const moved = useRef(false);
   // A demo changed the sample data, so closing the question resets it as well.
   const demoed = useRef(false);
   // Where the answer being said sits in the history, so a demo's lines can join it as they are spoken.
@@ -99,11 +104,10 @@ export function useCourseIntro({
     stopVoice.current();
     coach.stopDemo();
     // The step's own screen and marks come back, as they did when an answer could only change the screen.
-    if (restore && (moved.current || demoed.current)) {
+    if (restore && demoed.current) {
       bridge.point(null);
-      bridge.send({ __intro: demoed.current ? 'reset' : 'view', view: step.view });
+      bridge.send({ __intro: 'reset', view: step.view });
     }
-    moved.current = false;
     demoed.current = false;
     setAsking(false);
     setFailed(false);
@@ -126,9 +130,10 @@ export function useCourseIntro({
   const ask = async (question: string) => {
     const text = question.trim();
     if (!text || busy) return;
-    // A new question cuts off whatever the coach was still saying or showing.
+    // A new question cuts off whatever the coach was still saying or showing, and its ring.
     stopVoice.current();
     coach.stopDemo();
+    bridge.point(null);
     setAsking(true);
     setBusy(true);
     setFailed(false);
@@ -148,10 +153,11 @@ export function useCourseIntro({
       return;
     }
     answerAt.current = questionAt + 1;
-    setHistory((h) => [...h, { role: 'assistant', content: answer.answer }]);
+    const sent = JSON.stringify({ actions: answer.actions, answer: answer.answer });
+    setHistory((h) => [...h, { role: 'assistant', content: answer.answer, sent }]);
 
-    // Screen actions run as the answer starts. A demo plays once it has been said, and a closing action
-    // waits for both.
+    // Speed changes as the answer starts. A demo plays once it has been said, and a closing action waits
+    // for both.
     const closing = answer.actions.find((a) => CLOSING_ACTIONS.includes(a.name));
     const demo = answer.actions.find((a) => a.name === 'demo');
     const voice = coach.talk(answer.answer);
@@ -173,11 +179,7 @@ export function useCourseIntro({
   const act = async (action: IntroActionCall) => {
     const result = await coach.call(action.name, action.input);
     track('intro_action_run', { name: action.name, status: result.status });
-    if (result.status !== 'ok') {
-      if (DEV) console.info('[coach action] skipped', action.name, result);
-      return;
-    }
-    if (action.name === 'showScreen' || action.name === 'pointAt') moved.current = true;
+    if (result.status !== 'ok' && DEV) console.info('[coach action] skipped', action.name, result);
   };
 
   const tour: TourView = {

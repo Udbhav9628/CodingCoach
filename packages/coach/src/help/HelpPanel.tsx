@@ -112,6 +112,7 @@ export function HelpPanel({
       )}
 
       <AskBox
+        maxLength={500}
         autoFocus
         busy={!!pending}
         value={question}

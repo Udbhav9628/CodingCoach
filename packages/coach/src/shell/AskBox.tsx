@@ -15,6 +15,8 @@ interface Props {
   /** Controlled, so a question that failed can be put back for another try. */
   value?: string;
   onChange?: (text: string) => void;
+  /** The longest question it takes; left out, there is no limit. */
+  maxLength?: number;
 }
 
 /** One line to say something to the coach, inside the strip. */
@@ -27,6 +29,7 @@ export function AskBox({
   onEscape,
   value,
   onChange,
+  maxLength,
 }: Props) {
   const [own, setOwn] = useState('');
   const draft = value ?? own;
@@ -53,7 +56,7 @@ export function AskBox({
         onKeyDown={(e) => {
           if (e.key === 'Escape') onEscape?.();
         }}
-        maxLength={500}
+        maxLength={maxLength}
         placeholder={placeholder}
         aria-label="Say something to the coach"
         className={STRIP_INPUT}

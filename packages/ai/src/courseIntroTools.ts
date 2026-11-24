@@ -19,55 +19,71 @@ const target = z.enum(INTRO_TARGET_IDS);
 const CLIENT_NAMES = LEDGERLINE_CLIENTS.map((c) => c.name).join(', ');
 
 // One step of a demo. Every field is required and nullable, and the rules are refinements, because OpenAI's
-// strict mode accepts neither optional fields nor string length limits inside an array.
-const demoStep = z
+// strict mode accepts neither optional fields nor string length limits inside an array. Only CSS can be
+// switched off for now, so "layer" has the one value.
+export const demoStep = z
   .object({
     say: z.string(),
-    act: z.enum(['click', 'type', 'choose', 'none']),
+    act: z.enum(['click', 'type', 'choose', 'look', 'strip', 'restore', 'none']),
     target: target.nullable(),
     text: z.string().nullable(),
+    layer: z.enum(['css']).nullable(),
   })
-  .refine((s) => s.say.trim().length > 0, 'Every step says something.')
-  .refine((s) => s.act === 'none' || s.target !== null, 'click, type and choose need a target.')
-  .refine(
-    (s) => (s.act !== 'type' && s.act !== 'choose') || s.text !== null,
-    'type and choose need text.',
-  );
+  .superRefine((s, ctx) => {
+    const need = (ok: unknown, message: string) => {
+      if (!ok) ctx.addIssue({ code: 'custom', message });
+    };
+    need(s.say.trim().length > 0, 'Every step says something.');
+    switch (s.act) {
+      case 'click':
+      case 'look':
+        need(s.target, `${s.act} needs a target.`);
+        break;
+      case 'type':
+      case 'choose':
+        need(s.target && s.text, `${s.act} needs a target and text.`);
+        break;
+      case 'strip':
+      case 'restore':
+        need(s.layer === 'css', `${s.act} needs layer css.`);
+        break;
+    }
+  });
 
-// Each description continues the sentence "- name {fields}:" in the prompt, so it starts lowercase.
+// Each description is the tool's line in the prompt, after "- name {fields}:".
 export const INTRO_TOOLS = {
-  showScreen: {
-    description:
-      "switch the app to another screen, when your answer is about something on a screen that isn't on show.",
-    inputSchema: z.object({ view }),
-  },
-  pointAt: {
-    description:
-      'point at one thing while you talk about it. "ring" means look here. "finger" means press here: only on something that can be pressed, never on a number, a card or a table.',
-    inputSchema: z.object({ target, style: z.enum(['ring', 'finger']).default('ring') }),
-  },
   demo: {
-    description: `do it in the app while you explain, one short step at a time. Each step is {say, act, target, text}. "say" is one short sentence, spoken while the step happens, about what you do and what to look at. "act" is click, type, choose, or none (only talk, for a step that looks at a result; then target and text are null). "target" is a name from the list below: click only what can be pressed, type into a field, choose in a dropdown. "text" is what to type, or the option to choose: a client (${CLIENT_NAMES}) or the GST rate (0, 5 or 18). Start from the screen on show: to go to another screen, click its sidebar link or the New invoice button first.`,
+    description: `YOUR MAIN TOOL. Use it for every question about the app, about what is on screen, or about what HTML, CSS or JavaScript does. Show it the way a teacher does in a YouTube coding tutorial: do it on screen and talk while you do it, one short step at a time, ending on the result. Don't use it for plain facts (the deadline, the course, jobs): say those in words.
+Each step is {say, act, target, text, layer}. Set every field a step doesn't use to null.
+"say": one short line, spoken while the step happens. Say what you are doing or what to look at right now ("See this heading?", "Now watch the total."), never a definition.
+"act", pick the one that shows it best:
+- click: press a target that can be pressed. Use it to go to another screen (its sidebar link, or the New invoice button) and to show what a button does. Start from the screen on show.
+- type: type "text" into a field. It replaces what is there. Use it to change hours or a rate and let them watch the totals move, or to type a wrong email and show the form catching it.
+- choose: choose "text" in a dropdown: a client (${CLIENT_NAMES}) or the GST rate (0, 5 or 18).
+- look: ring a target while you talk about it. Use it on anything you name: a card, a number, a heading, a table.
+- strip: switch the CSS off for the whole page, with "layer" css. Use it to show what CSS does by taking it away: no colours, no neat rows, no dark sidebar. It comes back by itself when the demo ends.
+- restore: switch the CSS back on during the demo, with "layer" css, for a before-and-after they can see.
+- none: only talk, about what is on screen now. Use it for the last step, to say what they just saw and name it.`,
     inputSchema: z.object({ steps: z.array(demoStep).refine((a) => a.length > 0, 'Give steps.') }),
   },
   setSpeed: {
     description:
-      'when they ask you to go slower or faster: 0.75 is the slowest, 1 is normal, 2 the fastest.',
-    inputSchema: z.object({ speed: z.number().min(0.75).max(2) }),
+      'Use when they ask you to go slower or faster, or say the tour is too fast or too slow. 0.75 is the slowest, 1 is normal, 2 the fastest.',
+    inputSchema: z.object({ speed: z.number() }),
   },
   continueTour: {
     description:
-      'when they are ready to go on ("ok", "got it", "carry on"). On a step where the tour waits for them to press something, it skips their turn: use it when they ask you to do it for them.',
+      'Use when they are ready to go on ("ok", "got it", "carry on", "next"). On a step where the tour waits for them to press something, it skips their turn: use it when they ask you to do it for them. Don\'t use it after a demo unless they said they want to go on. It happens after everything else you do.',
     inputSchema: z.object({}),
   },
   goToStep: {
     description:
-      'play a step of the tour from its start: the one they stopped on to hear it again, an earlier one to go back, a later one to skip ahead.',
+      'Play a tour step from its start. Use it only when they ask for it: to hear a step again ("play that again"), to go back to an earlier one, or to see a later one now. Don\'t use it to answer a question about something the tour already showed: that did not land, so show it a new way with demo instead. It happens after everything else you do.',
     inputSchema: z.object({ stepId: z.enum(STEP_IDS) }),
   },
   startLesson: {
     description:
-      'end the tour and start lesson 1. Only when they clearly ask to start the lesson or start coding.',
+      'End the tour and start lesson 1. Use it only when they clearly ask to start the lesson or start coding. It happens after everything else you do.',
     inputSchema: z.object({}),
   },
 } satisfies Record<string, { description: string; inputSchema: z.ZodObject }>;
@@ -119,21 +135,19 @@ export const IntroScreenSchema = z.object({
   filter: z.string(),
   /** The id of the invoice the invoice screen shows. */
   openInvoice: z.string(),
-  invoices: z
-    .array(
-      z.object({
-        id: z.string(),
-        client: z.string(),
-        due: z.string(),
-        status: z.string(),
-        /** Each line as "description, hours h at rate". */
-        work: z.string().max(400),
-        gst: z.number(),
-        total: z.string(),
-      }),
-    )
-    .max(40),
-  clients: z.array(z.string().max(100)).max(40),
+  invoices: z.array(
+    z.object({
+      id: z.string(),
+      client: z.string(),
+      due: z.string(),
+      status: z.string(),
+      /** Each line as "description, hours h at rate". */
+      work: z.string(),
+      gst: z.number(),
+      total: z.string(),
+    }),
+  ),
+  clients: z.array(z.string()),
   draft: z.object({ client: z.string(), lines: z.number(), total: z.string() }),
   editorError: z.string().nullable(),
   clientError: z.string().nullable(),
@@ -153,12 +167,12 @@ const IntroActivitySchema = z.object({
     'tool',
     'tool_failed',
   ]),
-  detail: z.string().max(200).optional(),
+  detail: z.string().optional(),
 });
 export type IntroActivity = z.infer<typeof IntroActivitySchema>;
 
 /** One named thing that is on screen right now, and what it says (an input's value, otherwise its text). */
-const IntroShownSchema = z.object({ target: z.string(), text: z.string().max(200) });
+const IntroShownSchema = z.object({ target: z.string(), text: z.string() });
 export type IntroShown = z.infer<typeof IntroShownSchema>;
 
 /** The moment they asked, sent with every question: where the tour is, the app, and what just happened. */
@@ -179,8 +193,8 @@ export const IntroContextSchema = z.object({
   muted: z.boolean(),
   screen: IntroScreenSchema.nullable(),
   /** Every target visible on the screen and what it says, so the model never has to ask. */
-  shown: z.array(IntroShownSchema).max(60),
-  recent: z.array(IntroActivitySchema).max(12),
+  shown: z.array(IntroShownSchema),
+  recent: z.array(IntroActivitySchema),
 });
 export type IntroContext = z.infer<typeof IntroContextSchema>;
 

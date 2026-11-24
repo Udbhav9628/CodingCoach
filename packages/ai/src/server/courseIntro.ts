@@ -2,50 +2,40 @@ import { z } from 'zod';
 import { LEDGERLINE_TARGETS, type IntroTargetId } from '@coding-coach/content';
 import type { CourseIntroAskRequest, CourseIntroAskResponse } from '../types';
 import {
-  CLOSING_ACTIONS,
   IntroActionWireSchema,
+  demoStep,
   type IntroActionCall,
   type IntroContext,
   type IntroToolName,
 } from '../courseIntroTools';
 import { askObject } from './askObject';
 import { COURSE_INTRO_MODE } from './courseIntroPrompt';
-import { MAX_INTRO_ACTIONS, MAX_INTRO_ANSWER } from './constants';
 
 // What OpenAI's strict mode is asked for: every field required, and no length limits, which strict mode
-// may refuse. ReplySchema then applies the real rules.
-const WireSchema = z.object({ answer: z.string(), actions: z.array(IntroActionWireSchema) });
+// may refuse. ReplySchema then applies the real rules. The actions come first: the model writes in field
+// order, so it decides what to show before it writes any words, and the answer is left to lead into it.
+const WireSchema = z.object({ actions: z.array(IntroActionWireSchema), answer: z.string() });
 
 const ReplySchema = z.object({
-  answer: z.string().trim().min(1).max(MAX_INTRO_ANSWER),
   actions: z.array(IntroActionWireSchema),
+  answer: z.string().trim().min(1),
 });
 
 /** A field sent as null means "not given": drop it, so the tool's own schema applies its default. */
 const withoutNulls = (input: Record<string, unknown>) =>
   Object.fromEntries(Object.entries(input).filter(([, v]) => v !== null));
 
-/** The action rules the schema can't hold: at most one demo, at most one closing action, last, and three
- *  actions in all. */
-function tidyActions(actions: IntroActionCall[]): IntroActionCall[] {
-  const closing = actions.filter((a) => CLOSING_ACTIONS.includes(a.name));
-  const demo = actions.find((a) => a.name === 'demo');
-  const onScreen = actions.filter(
-    (a) => !CLOSING_ACTIONS.includes(a.name) && (a.name !== 'demo' || a === demo),
-  );
-  const tidy = [
-    ...onScreen.slice(0, MAX_INTRO_ACTIONS - (closing.length ? 1 : 0)),
-    ...closing.slice(0, 1),
-  ];
-  const changed = tidy.length !== actions.length || tidy.some((a, i) => a !== actions[i]);
-  if (changed && process.env.NODE_ENV === 'development')
-    console.info(
-      '[course-intro] actions tidied:',
-      actions.map((a) => a.name),
-      '→',
-      tidy.map((a) => a.name),
-    );
-  return tidy;
+/** A demo keeps the steps that follow the rules. One broken step would otherwise fail the whole demo in the
+ *  browser, and the learner would get the words with nothing shown. */
+function playable(action: IntroActionCall): IntroActionCall | null {
+  if (action.name !== 'demo') return action;
+  const steps = (action.input.steps as unknown[]).filter((step) => {
+    const ok = demoStep.safeParse(step);
+    if (!ok.success)
+      console.warn('[course-intro] dropped a demo step:', ok.error.issues[0]?.message);
+    return ok.success;
+  });
+  return steps.length ? { ...action, input: { ...action.input, steps } } : null;
 }
 
 const STATE = {
@@ -148,9 +138,13 @@ export async function courseIntroAsk(
     distinctId,
   });
   if (!reply) return null;
-  const actions = reply.actions.map((a) => ({
-    name: a.name as IntroToolName,
-    input: withoutNulls(a.input as Record<string, unknown>),
-  }));
-  return { answer: reply.answer, actions: tidyActions(actions) };
+  const actions = reply.actions
+    .map((a) =>
+      playable({
+        name: a.name as IntroToolName,
+        input: withoutNulls(a.input as Record<string, unknown>),
+      }),
+    )
+    .filter((a): a is IntroActionCall => a !== null);
+  return { answer: reply.answer, actions };
 }

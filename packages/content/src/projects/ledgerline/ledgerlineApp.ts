@@ -222,12 +222,6 @@ td input.n { text-align: right; max-width: 78px; margin-left: auto; }
 .doc__head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
 .studio { margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .14em; color: var(--accent); }
 .doc table { border: 0; margin-bottom: 10px; }
-#__cursor { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; opacity: 0; margin: -2px 0 0 -3px; transition: transform .55s cubic-bezier(.4, 0, .2, 1), opacity .2s; filter: drop-shadow(0 2px 3px rgba(32,32,32,.35)); }
-#__cursor::before { content: ""; position: absolute; left: -13px; top: -13px; width: 28px; height: 28px; border-radius: 50%; background: rgba(214,173,69,.35); animation: __halo 1.6s ease-in-out infinite; }
-@keyframes __halo { 50% { transform: scale(1.6); opacity: .15; } }
-.__ripple { position: fixed; z-index: 2147483646; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 2px solid #d6ad45; border-radius: 50%; pointer-events: none; animation: __rip .5s ease-out forwards; }
-@keyframes __rip { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
-.__active { outline: 2px solid var(--accent) !important; outline-offset: -1px; }
 @media (max-width: 760px) {
   .shell { grid-template-columns: 1fr; align-content: start; }
   .side { position: static; height: auto; flex-direction: row; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
@@ -404,6 +398,19 @@ route();
 // The course intro drives this app from outside: it resets the sample data, shows a screen, and runs a list of
 // actions with a visible cursor. A real click by the viewer is reported so the intro can step aside.
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// The coach's own styles live here, not in styles.css, so they stay when the coach switches the app's CSS off.
+const coachStyle = document.createElement("style");
+coachStyle.textContent = [
+  '#__cursor { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; opacity: 0; margin: -2px 0 0 -3px; transition: transform .55s cubic-bezier(.4, 0, .2, 1), opacity .2s; filter: drop-shadow(0 2px 3px rgba(32,32,32,.35)); }',
+  '#__cursor::before { content: ""; position: absolute; left: -13px; top: -13px; width: 28px; height: 28px; border-radius: 50%; background: rgba(214,173,69,.35); animation: __halo 1.6s ease-in-out infinite; }',
+  '@keyframes __halo { 50% { transform: scale(1.6); opacity: .15; } }',
+  '.__ripple { position: fixed; z-index: 2147483646; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 2px solid #d6ad45; border-radius: 50%; pointer-events: none; animation: __rip .5s ease-out forwards; }',
+  '@keyframes __rip { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }',
+  '.__active { outline: 2px solid #0f766e !important; outline-offset: -1px; }',
+].join("\\n");
+document.head.appendChild(coachStyle);
+const appCss = () => document.querySelector('style[data-file="styles.css"]');
+const setCss = (on) => { const el = appCss(); if (el && el.sheet) el.sheet.disabled = !on; };
 const cursor = document.createElement("div");
 cursor.id = "__cursor";
 // The coach's hand, the same one that points in the editor, so it never reads as the viewer's own mouse.
@@ -459,6 +466,7 @@ const perform = async (a, speed, id) => {
 
 const reset = (view) => {
   runId++;
+  setCss(true);
   cursor.style.opacity = "0";
   ({ clients, invoices } = seed());
   current = invoices[0];
@@ -479,6 +487,7 @@ window.addEventListener("message", async (e) => {
   if (d.__intro === "view") { location.hash = d.view; route(); }
   if (d.__intro === "stop") runId++;
   if (d.__intro === "hide") cursor.style.opacity = "0";
+  if (d.__intro === "css") setCss(!!d.on);
   if (d.__intro === "await") awaitSel = d.selector || null;
   if (d.__intro === "run") {
     const id = ++runId;
@@ -517,7 +526,7 @@ const read = (selector) => {
   try { el = document.querySelector(selector); } catch (e) {}
   if (!el) return { selector, visible: false, text: "" };
   const visible = el.getClientRects().length > 0 && !el.closest("[hidden]");
-  return { selector, visible, text: (el.value !== undefined && el.tagName !== "BUTTON" ? el.value : el.textContent).trim().replace(/\\s+/g, " ").slice(0, 200) };
+  return { selector, visible, text: (el.value !== undefined && el.tagName !== "BUTTON" ? el.value : el.textContent).trim().replace(/\\s+/g, " ") };
 };
 // The coach's names for things, so a press can be reported as the thing the learner pressed.
 const TARGETS = Object.entries(${JSON.stringify(Object.fromEntries(Object.entries(LEDGERLINE_TARGETS).map(([id, t]) => [id, t.selector])))});
@@ -531,7 +540,7 @@ const named = (el) => {
 const labelOf = (el) => {
   const n = el.closest("button, a, input, select, textarea, tr, .stat, li") || el;
   if (/^(INPUT|SELECT|TEXTAREA)$/.test(n.tagName)) return (n.getAttribute("placeholder") || n.name || n.id || n.tagName.toLowerCase()) + " field";
-  return (n.innerText || n.textContent).trim().replace(/\\s+/g, " ").slice(0, 80);
+  return (n.innerText || n.textContent).trim().replace(/\\s+/g, " ");
 };
 // A real press (a scripted click never fires pointerdown) means the viewer took the mouse, or did what the coach asked.
 document.addEventListener("pointerdown", (e) => {

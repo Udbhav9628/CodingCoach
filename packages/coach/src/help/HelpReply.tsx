@@ -54,6 +54,7 @@ export function HelpReply({ asked, ask, lesson, onLesson, onSend, onDone }: Prop
       )}
 
       <AskBox
+        maxLength={500}
         busy={false}
         label="Send"
         autoFocus={asked && !ask}

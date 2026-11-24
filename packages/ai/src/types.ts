@@ -165,12 +165,10 @@ export interface CoachHelpResponse {
 
 /** Ask-me during the course intro. No learner code exists yet, so the request is the conversation and the moment they asked. */
 export const CourseIntroAskRequestSchema = z.object({
-  question: text(500),
+  question: z.string(),
   /** Every question and answer so far in the intro, oldest first: "I don't get it" only makes sense
-   *  against what was said before. The cap only guards against abuse. */
-  history: z
-    .array(z.object({ role: z.enum(['user', 'assistant']), content: text(1_000) }))
-    .max(100),
+   *  against what was said before. */
+  history: z.array(z.object({ role: z.enum(['user', 'assistant']), content: z.string() })),
   /** The moment they asked: the tour step and how it is playing, the app's state, what is on screen and
    *  what they did lately. The server has the whole script, so the step tells it what has been explained. */
   context: IntroContextSchema,
