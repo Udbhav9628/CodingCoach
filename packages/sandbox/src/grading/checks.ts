@@ -21,6 +21,7 @@ export interface CheckResult {
 export interface OrderSpec {
   file: string;
   list: Record<string, string | number | boolean>[];
+  label: string;
   missing: string;
 }
 

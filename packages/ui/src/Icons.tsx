@@ -17,6 +17,7 @@ export {
   Headphones as HeadphonesIcon,
   House as HomeIcon,
   Info as InfoIcon,
+  Laptop as LaptopIcon,
   Layers as LayersIcon,
   Lightbulb as LightbulbIcon,
   Lock as LockIcon,

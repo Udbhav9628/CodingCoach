@@ -1,14 +1,14 @@
-import { LEDGERLINE_APP_FILES, type IntroAction, type IntroView } from '@coding-coach/content';
+import { QUIZME_APP_FILES, type IntroAction, type IntroView } from '@coding-coach/content';
 
-// The landing page's walkthrough of the finished Ledgerline app. The coach drives the real app in
+// The landing page's walkthrough of the finished QuizMe app. The coach drives the real app in
 // its frame while the code pane shows the line of the app's own source that does what is on
 // screen, so a visitor sees code and result as one thing. Each step resets the app to its sample
 // data on `view`, so any step can be jumped to.
 
-export type FileName = (typeof LEDGERLINE_APP_FILES)[number]['name'];
+export type FileName = (typeof QUIZME_APP_FILES)[number]['name'];
 
 export const FILE_LINES = Object.fromEntries(
-  LEDGERLINE_APP_FILES.map((f) => [f.name, f.content.split('\n')]),
+  QUIZME_APP_FILES.map((f) => [f.name, f.content.split('\n')]),
 ) as Record<FileName, string[]>;
 
 interface AuthoredStep {
@@ -27,83 +27,61 @@ export interface HeroWalkthroughStep extends Omit<AuthoredStep, 'code'> {
 
 const AUTHORED: AuthoredStep[] = [
   {
-    id: 'dashboard',
-    label: 'Dashboard',
-    say: "This is Ledgerline, the invoicing app you'll build. The dashboard adds up what clients owe you, what's late, and what's been paid.",
-    view: 'dashboard',
+    id: 'home',
+    label: 'QuizMe',
+    say: "This is QuizMe, the app you'll build. Paste your notes, get a quiz, and send one link to your class group.",
+    view: 'home',
     actions: [
-      { do: 'hover', on: '#outstanding' },
+      { do: 'hover', on: '#hero' },
       { do: 'wait', ms: 1200 },
-      { do: 'hover', on: '#overdueTotal' },
-      { do: 'wait', ms: 1200 },
-      { do: 'hover', on: '#paidTotal' },
+      { do: 'hover', on: '#howItWorks' },
     ],
-    code: { file: 'index.html', match: 'id="cards"' },
+    code: { file: 'index.html', match: 'class="hero__title"' },
   },
   {
-    id: 'filters',
-    label: 'Filters',
-    say: 'Each filter is one line of JavaScript: keep the invoices whose status matches the button you pressed.',
-    view: 'dashboard',
+    id: 'make',
+    label: 'Make a quiz',
+    say: 'Give it a title, paste a unit of notes, and press Generate. The form checks everything before it writes a single question.',
+    view: 'home',
     actions: [
-      { do: 'click', on: '[data-nav="invoices"]' },
-      { do: 'wait', ms: 900 },
-      { do: 'click', on: '[data-filter="overdue"]' },
-      { do: 'wait', ms: 1200 },
-      { do: 'click', on: '[data-filter="paid"]' },
-      { do: 'wait', ms: 1200 },
-      { do: 'click', on: '[data-filter="all"]' },
-    ],
-    code: { file: 'script.js', match: 'i.status === filter' },
-  },
-  {
-    id: 'new-invoice',
-    label: 'New invoice',
-    say: "A new invoice. As the hours and the rate go in, the total works itself out. You'll write the code that does that.",
-    view: 'invoices',
-    actions: [
-      { do: 'click', on: '#nav .btn' },
+      { do: 'click', on: '#heroMake' },
       { do: 'wait', ms: 600 },
-      { do: 'choose', on: '#client', value: 'Vedant Capital' },
-      { do: 'type', into: '#lineRows tr:first-child [data-f="desc"]', text: 'Brand guidelines' },
-      { do: 'type', into: '#lineRows tr:first-child [data-f="hours"]', text: '12' },
-      { do: 'type', into: '#lineRows tr:first-child [data-f="rate"]', text: '1500' },
-      { do: 'hover', on: '#editorTotal' },
+      { do: 'type', into: '#quizTitle', text: 'DBMS Unit 3' },
+      { do: 'hover', on: '#charCount' },
+      { do: 'click', on: '#generateBtn' },
+      { do: 'wait', ms: 1500 },
+      { do: 'hover', on: '#questionList article:first-child' },
     ],
-    code: { file: 'script.js', match: 'const total = (inv)' },
+    code: { file: 'script.js', match: 'Give your quiz a title.' },
   },
   {
-    id: 'mark-paid',
-    label: 'Mark as paid',
-    say: 'Sharma Logistics has paid. One click on Mark as paid, and the status changes.',
-    view: 'invoices',
+    id: 'play',
+    label: 'Play',
+    say: 'Your friends open the link on their phones and answer one question at a time. Next only works once they pick.',
+    view: 'question',
     actions: [
-      { do: 'click', on: '#invoiceRows tr[data-id="INV-1042"]' },
-      { do: 'wait', ms: 1200 },
-      { do: 'hover', on: '#docTotal' },
-      { do: 'wait', ms: 800 },
-      { do: 'click', on: '#markPaid' },
-      { do: 'hover', on: '#statusPill' },
-    ],
-    code: { file: 'script.js', match: '$("markPaid").addEventListener' },
-  },
-  {
-    id: 'clients',
-    label: 'Clients',
-    say: 'The client form checks the email before it saves anything. You start with one HTML tag, and you end up building all of this.',
-    view: 'dashboard',
-    actions: [
-      { do: 'click', on: '[data-nav="clients"]' },
+      { do: 'click', on: '[data-option="1"]' },
       { do: 'wait', ms: 600 },
-      { do: 'type', into: '#clientName', text: 'Sunrise Clinic' },
-      { do: 'type', into: '#clientEmail', text: 'billing' },
-      { do: 'click', on: '#addClient' },
-      { do: 'wait', ms: 1400 },
-      { do: 'type', into: '#clientEmail', text: 'accounts@sunrise.example' },
-      { do: 'click', on: '#addClient' },
-      { do: 'hover', on: '#clientList' },
+      { do: 'click', on: '#nextBtn' },
+      { do: 'wait', ms: 600 },
+      { do: 'click', on: '[data-option="1"]' },
+      { do: 'hover', on: '#progress' },
     ],
-    code: { file: 'script.js', match: 'Enter a valid email' },
+    code: { file: 'script.js', match: '$("nextBtn").disabled' },
+  },
+  {
+    id: 'result',
+    label: 'Leaderboard',
+    say: 'At the end, the score, the rank, and how far you are behind the next player up. You start with one HTML tag, and you end up building all of this.',
+    view: 'result',
+    actions: [
+      { do: 'hover', on: '#score' },
+      { do: 'wait', ms: 1000 },
+      { do: 'hover', on: '#nudge' },
+      { do: 'wait', ms: 1200 },
+      { do: 'hover', on: '#leaderboard' },
+    ],
+    code: { file: 'script.js', match: 'const above = rows.filter' },
   },
 ];
 

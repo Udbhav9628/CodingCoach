@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   COURSE_INTRO_STEPS,
-  LEDGERLINE_TARGETS,
+  QUIZME_TARGETS,
   type IntroAction,
   type IntroTarget,
   type IntroTargetId,
@@ -24,11 +24,11 @@ import type { FrameBridge } from './frameBridge';
 import { SCREEN_DRAW_MS } from './constants';
 import type { useIntroPlayer } from './useIntroPlayer';
 
-const ALL_TARGETS = Object.keys(LEDGERLINE_TARGETS) as IntroTargetId[];
+const ALL_TARGETS = Object.keys(QUIZME_TARGETS) as IntroTargetId[];
 // What is read off the screen with every question: everything but the targets the app's data already covers.
 const READ_SELECTORS = ALL_TARGETS.filter(
-  (id) => !(LEDGERLINE_TARGETS[id] as IntroTarget).skipRead,
-).map((id) => LEDGERLINE_TARGETS[id].selector);
+  (id) => !(QUIZME_TARGETS[id] as IntroTarget).skipRead,
+).map((id) => QUIZME_TARGETS[id].selector);
 
 /** Runs one of the intro's tools by name, the way the model will call it. */
 type CallIntroTool = <N extends IntroToolName>(
@@ -71,12 +71,11 @@ type DemoStep = IntroToolArgs<'demo'>['steps'][number];
 /** A demo step as the app's cursor plays it. */
 const appAction = (step: DemoStep, selector: string): IntroAction => {
   if (step.act === 'type') return { do: 'type', into: selector, text: step.text ?? '' };
-  if (step.act === 'choose') return { do: 'choose', on: selector, value: step.text ?? '' };
   return { do: 'click', on: selector };
 };
-const targetOf = (id: IntroTargetId) => LEDGERLINE_TARGETS[id];
+const targetOf = (id: IntroTargetId) => QUIZME_TARGETS[id];
 const selectorToTarget = (selector: string) =>
-  ALL_TARGETS.find((id) => LEDGERLINE_TARGETS[id].selector === selector) ?? selector;
+  ALL_TARGETS.find((id) => QUIZME_TARGETS[id].selector === selector) ?? selector;
 
 /** What the learner pressed, as the app reported it: the target's id when it has one, and what it says. */
 const pressed = (message: Record<string, unknown>) => {
@@ -89,7 +88,10 @@ const pressed = (message: Record<string, unknown>) => {
 /** An action as the activity log writes it, so the next question knows exactly what the coach did. */
 const describe = (name: IntroToolName, input: unknown) => {
   if (name !== 'demo') {
-    const args = Object.values(input as Record<string, unknown>).filter((v) => v !== undefined);
+    // The line said is in the answer already; the log only needs what was done.
+    const args = Object.entries(input as Record<string, unknown>)
+      .filter(([key, v]) => key !== 'say' && v !== undefined)
+      .map(([, v]) => v);
     return [name, ...args].join(' ');
   }
   const moves = (input as IntroToolArgs<'demo'>).steps
@@ -189,17 +191,33 @@ export function useIntroController(deps: Deps) {
     latest.current.leaveAsk(restore);
   };
 
+  /** Says a closing action's line, shown with the answer, before the action moves them on. False if the
+   *  learner cut it off (a new question, or they left), so the action doesn't happen under them. */
+  const announce = async (line: string) => {
+    let cut = false;
+    latest.current.onDemoLine(line);
+    const voice = talk(line);
+    stopDemo.current = () => {
+      cut = true;
+      voice.stop();
+    };
+    await voice.done;
+    stopDemo.current = () => {};
+    return !cut;
+  };
+
   const executors: {
     [N in IntroToolName]: (args: IntroToolArgs<N>) => Promise<IntroToolResult>;
   } = {
-    continueTour: async () => {
-      const { intro: now } = latest.current;
-      if (now.finished) {
+    continueTour: async ({ say }) => {
+      if (latest.current.intro.finished) {
         return {
           status: 'refused',
           note: 'The tour has ended. Call startLesson to begin lesson 1.',
         };
       }
+      if (!(await announce(say))) return { status: 'refused', note: 'Cut off before moving on.' };
+      const { intro: now } = latest.current;
       release();
       if (!now.started) now.start();
       if (now.step.await) {
@@ -210,7 +228,8 @@ export function useIntroController(deps: Deps) {
       return { status: 'ok', note: `Playing "${now.step.id}" from its start.` };
     },
 
-    goToStep: async ({ stepId }) => {
+    goToStep: async ({ stepId, say }) => {
+      if (!(await announce(say))) return { status: 'refused', note: 'Cut off before moving on.' };
       const { intro: now } = latest.current;
       const index = COURSE_INTRO_STEPS.findIndex((s) => s.id === stepId);
       release();
@@ -275,7 +294,8 @@ export function useIntroController(deps: Deps) {
       return { status: 'ok', note: `Speed is ${nearest}x.` };
     },
 
-    startLesson: async () => {
+    startLesson: async ({ say }) => {
+      if (!(await announce(say))) return { status: 'refused', note: 'Cut off before moving on.' };
       // The intro is ending, so there is no step screen to go back to.
       release(false);
       latest.current.onDone(true);

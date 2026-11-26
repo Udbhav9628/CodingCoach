@@ -30,9 +30,10 @@ interface Args {
 }
 
 /** When the course intro shows on the learn page: once per learner on Lesson 1, again on `?intro=1`,
- *  and again from "Show me the finished app" mid-lesson. */
+ *  and again from "Show me the finished app" mid-lesson. It plays on a phone too: it is only the app and
+ *  the coach, no code. */
 export function useLearnIntro({ topicId, isMobile, replayAsked, lesson }: Args) {
-  const hasIntro = topicId === HTML_1_TOPIC_ID && !isMobile;
+  const hasIntro = topicId === HTML_1_TOPIC_ID;
   const introSeen = useIntroSeen(topicId);
   const [introLeft, setIntroLeft] = useState(false);
   const [introAgain, setIntroAgain] = useState(false);
@@ -48,7 +49,8 @@ export function useLearnIntro({ topicId, isMobile, replayAsked, lesson }: Args) 
     }
     setIntroLeft(true);
     setIntroAgain(false);
-    if (!startLesson || !lesson) return;
+    // On a phone the lesson itself can't run (it needs the editor beside the page), so nothing starts.
+    if (!startLesson || !lesson || isMobile) return;
     if (!lesson.started) lesson.onStart();
     else if (lesson.paused) lesson.onPause();
   };
@@ -65,6 +67,6 @@ export function useLearnIntro({ topicId, isMobile, replayAsked, lesson }: Args) 
   return {
     showIntro,
     courseIntro: showIntro ? courseIntro : undefined,
-    showAppAgain: hasIntro && !showIntro ? showAppAgain : undefined,
+    showAppAgain: hasIntro && !isMobile && !showIntro ? showAppAgain : undefined,
   };
 }

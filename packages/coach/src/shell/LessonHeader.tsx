@@ -41,7 +41,7 @@ interface Props {
  *  height: where you are, the chapters to jump between, how far along you are, and the way out. */
 export function LessonHeader({ crumbs, progress, chapters, actions, onBack }: Props) {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-4 border-b border-line px-4">
+    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-3 sm:gap-4 sm:px-4">
       <span className="flex items-center gap-2 text-small font-semibold">
         <span
           aria-hidden
@@ -49,9 +49,9 @@ export function LessonHeader({ crumbs, progress, chapters, actions, onBack }: Pr
         >
           {'</>'}
         </span>
-        Coding Coach
+        <span className="hidden sm:inline">Coding Coach</span>
       </span>
-      <span aria-hidden className="h-6 w-px bg-line" />
+      <span aria-hidden className="hidden h-6 w-px bg-line sm:block" />
       {onBack && (
         <Tooltip label={onBack.label} side="bottom">
           <button
@@ -69,8 +69,17 @@ export function LessonHeader({ crumbs, progress, chapters, actions, onBack }: Pr
           {crumbs.map((crumb, i) => {
             const last = i === crumbs.length - 1;
             return (
-              <li key={crumb} className="flex min-w-0 items-center gap-2">
-                {i > 0 && <ChevronRightIcon className="size-4 shrink-0 text-muted" aria-hidden />}
+              // A phone has room for where you are, not the path to it.
+              <li
+                key={crumb}
+                className={`min-w-0 items-center gap-2 ${last ? 'flex' : 'hidden sm:flex'}`}
+              >
+                {i > 0 && (
+                  <ChevronRightIcon
+                    className="hidden size-4 shrink-0 text-muted sm:block"
+                    aria-hidden
+                  />
+                )}
                 <span
                   aria-current={last ? 'page' : undefined}
                   className={last ? 'truncate font-medium text-ink' : 'shrink-0 text-secondary'}
@@ -159,14 +168,14 @@ function Progress({ value, label, onClick, popover, tour }: NonNullable<Props['p
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={Math.round(value * 100)}
-          className="block h-1.5 w-32 overflow-hidden rounded-full bg-subtle"
+          className="block h-1.5 w-16 overflow-hidden rounded-full bg-subtle sm:w-32"
         >
           <span
             className="block h-full rounded-full bg-progress transition-[width] duration-300"
             style={{ width: pct }}
           />
         </span>
-        <span className="text-small tabular-nums text-secondary">{label}</span>
+        <span className="hidden text-small tabular-nums text-secondary sm:inline">{label}</span>
       </div>
     );
   // A button that looks like one: it opens the goals and has the coach show them on the page.

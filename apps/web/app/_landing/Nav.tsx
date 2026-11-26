@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { LESSON_1_PATH } from '@coding-coach/content/routes';
+import { HTML_1_PATH } from '@coding-coach/content/routes';
 import { buttonClass, FOCUS_RING } from '@coding-coach/ui';
 
 const NAV_LINK = `hidden rounded-input text-secondary hover:text-ink sm:block ${FOCUS_RING}`;
@@ -30,7 +30,7 @@ export function Nav() {
           <a href="#what-youll-build" className={NAV_LINK}>
             What you&apos;ll build
           </a>
-          <Link href={LESSON_1_PATH} className={buttonClass('primary', 'sm')}>
+          <Link href={HTML_1_PATH} className={buttonClass('primary', 'sm')}>
             Start lesson 1
           </Link>
         </div>

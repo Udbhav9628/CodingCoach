@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { LEDGERLINE_TARGETS, type IntroTargetId } from '@coding-coach/content';
+import { QUIZME_TARGETS, type IntroTargetId } from '@coding-coach/content';
 import type { CourseIntroAskRequest, CourseIntroAskResponse } from '../types';
 import {
   IntroActionWireSchema,
@@ -74,19 +74,18 @@ function whereTheyAre({ step, state, speed, muted, watching }: IntroContext) {
 /** The app's own data and state, complete, so an answer never depends on what happens to be on screen. */
 function appState(screen: IntroContext['screen']) {
   if (!screen) return 'The app could not be read this time.';
-  const { draft } = screen;
-  const invoices = screen.invoices.map(
-    (i) =>
-      `- ${i.id}, ${i.client}: ${i.work}. GST ${i.gst}%, total ${i.total}, due ${i.due}, ${i.status}.`,
-  );
+  const { form, quiz, player } = screen;
+  const questions = quiz.questions.map((q, i) => `${i + 1}. ${q}`);
   return [
-    `They are looking at the ${screen.view} screen. Invoice filter: ${screen.filter}. Open invoice: ${screen.openInvoice}.`,
-    `The invoices (newest first):\n${invoices.join('\n')}`,
-    `The clients: ${screen.clients.join(', ')}.`,
-    `Invoice being drafted: ${draft.client || 'no client yet'}, ${draft.lines} line(s), total ${draft.total}.`,
-    screen.editorError && `The invoice editor shows an error: "${screen.editorError}".`,
-    screen.clientError && `The add-client form shows an error: "${screen.clientError}".`,
-    screen.clientOk && `The add-client form says: "${screen.clientOk}".`,
+    `They are looking at the ${screen.view} screen.`,
+    `The quiz: ${quiz.title} by ${quiz.maker}, ${quiz.published ? `published at ${quiz.link}` : 'not published yet'}.${screen.generating ? ' Its questions are being written right now.' : ''}`,
+    `Its questions (the right answer marked):\n${questions.join('\n')}`,
+    screen.editing && `Question ${screen.editing} is open for editing.`,
+    `The Make a quiz form: title "${form.title}", name "${form.maker}", ${form.notesLength} characters of notes, ${form.count} questions.`,
+    `The player: ${player.name || 'no name yet'}, ${player.finished ? `finished with ${player.score}/${quiz.questions.length}` : `on question ${player.onQuestion}, ${player.answered} answered`}.`,
+    `The leaderboard:\n${screen.leaderboard.join('\n') || 'nobody has played yet'}`,
+    screen.createError && `The Make a quiz form shows an error: "${screen.createError}".`,
+    screen.playError && `The start screen shows an error: "${screen.playError}".`,
   ]
     .filter(Boolean)
     .join('\n');
@@ -96,7 +95,7 @@ function appState(screen: IntroContext['screen']) {
 function onScreen(shown: IntroContext['shown']) {
   if (!shown.length) return '';
   const lines = shown.map((s) => {
-    const what = LEDGERLINE_TARGETS[s.target as IntroTargetId]?.what ?? s.target;
+    const what = QUIZME_TARGETS[s.target as IntroTargetId]?.what ?? s.target;
     return `- ${s.target}, ${what}: ${s.text ? `"${s.text}"` : 'empty'}`;
   });
   return `On the screen now:\n${lines.join('\n')}\n`;

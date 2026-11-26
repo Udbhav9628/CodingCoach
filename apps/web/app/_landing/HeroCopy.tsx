@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { LESSON_1_PATH } from '@coding-coach/content/routes';
+import { HTML_1_PATH } from '@coding-coach/content/routes';
 import { ArrowRightIcon, buttonClass, Highlight, PlayIcon, Tag } from '@coding-coach/ui';
 
 /** The headline, what the course is, and what a beginner gets from it. */
@@ -25,7 +25,7 @@ export function HeroActions({ onWatchDemo }: { onWatchDemo: () => void }) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <Link href={LESSON_1_PATH} className={buttonClass('primary')}>
+        <Link href={HTML_1_PATH} className={buttonClass('primary')}>
           Start learning
           <ArrowRightIcon className="size-4" />
         </Link>

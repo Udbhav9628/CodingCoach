@@ -13,7 +13,7 @@ import {
 import { EditorWindow, WINDOW_H } from './EditorWindow';
 import { FeatureRow } from './FeatureRow';
 import { HeroActions, HeroCopy } from './HeroCopy';
-import { LedgerlinePreview } from './LedgerlinePreview';
+import { QuizmePreview } from './QuizmePreview';
 import { WalkthroughControls } from './WalkthroughControls';
 import { useDemoStop } from './useDemoStop';
 import { useHeroWalkthrough } from './useHeroWalkthrough';
@@ -117,7 +117,7 @@ function WalkthroughWindow({
       line={walkthrough.run || !walkthrough.playing ? walkthrough.step.code.line : null}
       caption={walkthrough.run || !walkthrough.playing ? walkthrough.caption : null}
       preview={
-        <LedgerlinePreview
+        <QuizmePreview
           virtualWidth={PREVIEW_W}
           run={walkthrough.run}
           onActionsDone={walkthrough.onActionsDone}

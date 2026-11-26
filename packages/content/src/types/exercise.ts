@@ -54,10 +54,12 @@ export interface TopicTask {
     site?: { title: string; url: string };
     // A goal passes only if it passes for every order; `check` gets the current one as `__order`.
     // The first is the order the task describes, and its values must all differ: inputs are found
-    // by value (withInputs), since the learner picks the names. `missing` shows when none is found.
+    // by value (withInputs), since the learner picks the names. When none is found, the goal `label` fails
+    // with `missing` as its detail.
     orders?: {
       file: string;
       list: Record<string, string | number | boolean>[];
+      label: string;
       missing: string;
     };
     // The page before any goal, where the Task walkthrough starts.

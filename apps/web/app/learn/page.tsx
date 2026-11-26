@@ -4,12 +4,13 @@ import { useState, useEffect, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  invoiceSummary,
+  capstone1ResultCard,
   type TheorySection,
   type TopicTask,
-  INVOICE_PAGE_PATH,
+  CAPSTONE_1_PATH,
   findTopic,
   HTML_1_TOPIC_ID,
+  topicPath,
 } from '@coding-coach/content';
 import { TheoryFlow } from '@coding-coach/theory';
 import {
@@ -19,10 +20,10 @@ import {
   useProjectFiles,
 } from '@coding-coach/workspace';
 import type { CheckResult } from '@coding-coach/sandbox';
-import { DesktopOnlyNotice } from '@coding-coach/ui';
 import { useIsMobile } from '@/app/learn/useIsMobile';
 import { useLearnIntro } from '@/app/learn/useLearnIntro';
 import { useSubmitReview } from '@/app/learn/useSubmitReview';
+import { DesktopOnlyNotice } from '@/app/learn/DesktopOnlyNotice';
 
 /** The learn page: picks the topic from `?topicId=`, then shows its theory or its workspace. */
 function LearnPageContent() {
@@ -33,12 +34,16 @@ function LearnPageContent() {
 
   useEffect(() => {
     if (!findTopic(topicIdParam)) {
-      router.replace(INVOICE_PAGE_PATH);
+      router.replace(CAPSTONE_1_PATH);
     }
   }, [topicIdParam, router]);
 
-  const currentTopic = findTopic(topicIdParam) ?? invoiceSummary;
+  const currentTopic = findTopic(topicIdParam) ?? capstone1ResultCard;
   const tasks = currentTopic.exercises ?? [];
+  const crumbs: [string, string] =
+    currentTopic.id === HTML_1_TOPIC_ID
+      ? ['HTML', `Lesson 1 · ${currentTopic.title}`]
+      : ['Projects', currentTopic.title];
   const currentTask: TopicTask | undefined = tasks[0];
   const startsInTheory = (currentTask?.theory?.length ?? 0) > 0;
 
@@ -83,7 +88,9 @@ function LearnPageContent() {
 
   let stageContent: ReactNode = null;
 
-  if (appProject && stage.kind === 'editor' && !isMobile) {
+  // A phone gets the course intro (just the app and the coach), but not the editor, which needs the code and
+  // the page side by side.
+  if (appProject && stage.kind === 'editor' && (!isMobile || intro.showIntro)) {
     const visibleGoals = (appProject.goals ?? []).slice(0, project.reachedGoals);
     const goalStatus = visibleGoals.map(
       (goal) => !!goalResults?.find((result) => result.label === goal.label)?.pass,
@@ -95,11 +102,7 @@ function LearnPageContent() {
         {project.files && (
           <AppWorkspace
             key={currentTask?.id}
-            crumbs={
-              currentTopic.id === HTML_1_TOPIC_ID
-                ? ['HTML', `Lesson 1 · ${currentTopic.title}`]
-                : ['Projects', currentTopic.title]
-            }
+            crumbs={crumbs}
             onGoals={(results) => {
               setGoalResults(results);
               project.syncGoals(results);
@@ -147,7 +150,7 @@ function LearnPageContent() {
       </div>
     );
   } else if (isMobile && (appProject || demoApp) && stage.kind === 'editor') {
-    stageContent = <DesktopOnlyNotice />;
+    stageContent = <DesktopOnlyNotice label={crumbs[1]} path={topicPath(currentTopic.id)} />;
   } else if (stage.kind === 'theory') {
     stageContent = (
       <TheoryFlow

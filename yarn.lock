@@ -939,6 +939,13 @@
   resolved "https://registry.yarnpkg.com/@protobufjs/utf8/-/utf8-1.1.1.tgz#eaee5900122c110a3dbcb728c0597014a2621774"
   integrity sha512-oOAWABowe8EAbMyWKM0tYDKi8Yaox52D+HWZhAIJqQXbqe0xI/GV7FhLWqlEKreMkfDjshR5FKgi3mnle0h6Eg==
 
+"@remotion/player@4.0.547":
+  version "4.0.547"
+  resolved "https://registry.yarnpkg.com/@remotion/player/-/player-4.0.547.tgz#ac99b4d09bc5a3159c67b3194c2fee99c6f0480a"
+  integrity sha512-dxhkEPKmLONqa+4JMZPRqu04tchuWsIn475FzEzDsCFrP7qexx9URy3e4RMDCCWfgb9BPza3uvNf/7PL2CmrGw==
+  dependencies:
+    remotion "4.0.547"
+
 "@rollup/rollup-android-arm-eabi@4.67.2":
   version "4.67.2"
   resolved "https://registry.yarnpkg.com/@rollup/rollup-android-arm-eabi/-/rollup-android-arm-eabi-4.67.2.tgz#2313ece8d3546728380b95e99a6d67d39116beb3"
@@ -3941,6 +3948,11 @@ regexp.prototype.flags@^1.5.3, regexp.prototype.flags@^1.5.4:
     get-proto "^1.0.1"
     gopd "^1.2.0"
     set-function-name "^2.0.2"
+
+remotion@4.0.547:
+  version "4.0.547"
+  resolved "https://registry.yarnpkg.com/remotion/-/remotion-4.0.547.tgz#80a2f649d26bc5b5839cc58812bcf95dcb312f9a"
+  integrity sha512-71q/xWImdmMIpqp7nebkrRszltpwROrzxPbwnteDbR8S0Ny0WNCMuP/B/Zz4nHMdR687aiyx08ssL3zmw2yGmQ==
 
 resolve-from@^4.0.0:
   version "4.0.0"

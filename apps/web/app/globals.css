@@ -8,7 +8,7 @@
    Reserved colours: progress is learning progress and active lesson states only, success is Run
    and successful actions only, danger is errors only, butter is the brand accent, and coach gold is
    the coach's activity only (where it points, the line it is on, the learner's turn).
-   The Ledgerline app inside the preview is the learner's own project and is not part of this. */
+   The QuizMe app inside the preview is the learner's own project and is not part of this. */
 @theme static {
   /* Brand */
   --color-ink: #202020; /* Text, headings and the primary button */

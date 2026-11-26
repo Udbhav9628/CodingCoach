@@ -76,7 +76,7 @@ These belong inside the dark editor and code blocks only.
 - Window dots on an editor or browser frame are `danger`, `butter`, `success`, in that order.
 - The `code-*` syntax colours (blue, cyan, purple among them) belong inside the dark editor and code blocks only.
 - No blue, cyan or purple gradients. No new colour without a functional reason.
-- **The Ledgerline app is the learner's project**, not the brand. Its teal stays inside the preview and never becomes a Coding Coach colour.
+- **The QuizMe app is the learner's project**, not the brand. Its black and orange stay inside the preview and never becomes a Coding Coach colour.
 
 ## Typography
 
@@ -131,7 +131,7 @@ Use the primitives from `@coding-coach/ui`; do not restyle them in place.
 
 - **Buttons** are `Button` / `buttonClass(variant, size)`. Variants: `primary` (ink), `secondary` (outlined), `quiet` (text and arrow), `run` (green, for code execution only). `md` is 48px high with 24px padding and 10px radius; `sm` is for bars. Hover is a subtle background change, focus is the shared `FOCUS_RING`, disabled is reduced contrast with no pointer events. No gradients, glow or heavy shadows. The `legacy-*` variants exist only until the dark `/learn` screens move over.
 - **Form fields:** `h-12 w-full rounded-input border bg-paper px-4 text-body text-ink placeholder:text-muted`, 1px `line` border. Focus swaps the border and a 1px ring to `success`. Error uses a `danger` border and a `text-caption text-danger` message below.
-- **Icons** are Lucide outlines in `currentColor`, re-exported by name from `packages/ui/src/Icons.tsx`. Add one there, never import `lucide-react` elsewhere. Currently exported for general use: Home, CodeBrackets, Play, BookOpen, Layers, User, Search, Settings, ExternalLink, CircleCheck, Info, Zap, ArrowRight, Lightbulb.
+- **Icons** are Lucide outlines in `currentColor`, re-exported by name from `packages/ui/src/Icons.tsx`. Add one there, never import `lucide-react` elsewhere. Currently exported for general use: Home, CodeBrackets, Play, BookOpen, Layers, User, Search, Settings, ExternalLink, CircleCheck, Info, Laptop, Zap, ArrowRight, Lightbulb.
 - **`Tag`** is the lesson label pill, neutral or `butter-pale` (`tone="butter"`).
 - **`Highlight`** is the hand-painted yellow marker. Once per screen at most.
 - **Progress bar:** 8px (`h-2`) `rounded-full` track on `subtle`, fill on `progress`, with `role="progressbar"` and `aria-value*`.
@@ -157,7 +157,7 @@ Use the primitives from `@coding-coach/ui`; do not restyle them in place.
 
 Checked against the code. Legacy means the dark tokens `bg-background`, `text-text-high`, `text-text-low`, `border-border`, `bg-surface*`, `primary`, the raw Tailwind palette classes (`emerald-400`, `sky-300`), and the `legacy-*` button variants. Do not use any of them in new code. They are removed screen by screen as each one moves over.
 
-**On the system (no legacy tokens left):** the landing page (`apps/web/app/_landing`), the workspace and editor (`packages/workspace`, except the celebration overlay), the coach tour, goals, help thread and intro (`packages/coach`, except the lesson detour), and `coach-core`'s avatar and speech.
+**On the system (no legacy tokens left):** the landing page (`apps/web/app/_landing`), the phone notice on `/learn` (`apps/web/app/learn/DesktopOnlyNotice.tsx`), the workspace and editor (`packages/workspace`, except the celebration overlay), the coach tour, goals, help thread and intro (`packages/coach`, except the lesson detour), and `coach-core`'s avatar and speech.
 
 **Still on legacy:**
 
@@ -166,5 +166,4 @@ Checked against the code. Legacy means the dark tokens `bg-background`, `text-te
 - **Lesson detour** (`packages/coach/src/help/LessonDetour.tsx`: `bg-background`).
 - **Celebration overlay** (`packages/workspace/src/review/CelebrationMoment.tsx`: `bg-surface-stage`, `text-primary`, the `legacy-glass` button).
 - **Demo beat narrator button** (`packages/coach-core/src/DemoNarrator.tsx`: `legacy-glass` button).
-- **`DesktopOnlyNotice`** (`packages/ui`).
 - **`legacy-blue` and `legacy-glass` variants and the `legacy-cta` size** in `packages/ui/src/Button.tsx`, and the legacy dark variables in `globals.css`. Delete them only once nothing above uses them.

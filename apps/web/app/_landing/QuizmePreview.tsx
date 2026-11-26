@@ -8,11 +8,11 @@ const noop = () => {};
 type FrameProps = Pick<ComponentProps<typeof AppFrame>, 'run' | 'onActionsDone' | 'onTouch'>;
 
 /**
- * The real Ledgerline app, drawn `virtualWidth` wide and scaled to fill its box, so it keeps the
+ * The real QuizMe app, drawn `virtualWidth` wide and scaled to fill its box, so it keeps the
  * layout of a screen that size however small the box is. The scale reads the box's layout size,
  * which the hero's scroll transforms don't change.
  */
-export function LedgerlinePreview({
+export function QuizmePreview({
   virtualWidth,
   run = null,
   onActionsDone = noop,
@@ -43,7 +43,7 @@ export function LedgerlinePreview({
         >
           {/* Each run resets the app to its own screen, so the view is never changed from here:
               pausing must leave the app where it is. */}
-          <AppFrame view="dashboard" run={run} onActionsDone={onActionsDone} onTouch={onTouch} />
+          <AppFrame view="home" run={run} onActionsDone={onActionsDone} onTouch={onTouch} />
         </div>
       )}
     </div>

@@ -72,7 +72,7 @@ const MINUTES = Math.max(
   Math.round(COURSE_INTRO_STEPS.map(estimateStepMs).reduce((sum, ms) => sum + ms, 0) / 60000),
 );
 
-/** Plays the course intro as a walkthrough of the finished Ledgerline app. It moves a step at a time and
+/** Plays the course intro as a walkthrough of the finished QuizMe app. It moves a step at a time and
  *  waits: a press in the app pauses it, a question holds it, and one step is the learner's own tap.
  *  `onDone(true)` is the way into lesson 1; `onDone(false)` is a skip. */
 export function useCourseIntro({
@@ -143,6 +143,7 @@ export function useCourseIntro({
     setHistory((h) => [...h, { role: 'user', content: text }]);
 
     const context = await coach.context();
+
     const at = `asked at ${context.step.id}${context.screen ? `, on the ${context.screen.view} screen` : ''}`;
     setHistory((h) => h.map((t, i) => (i === questionAt ? { ...t, at } : t)));
     const answer = await askCourseIntro({ question: text, history: forModel(history), context });

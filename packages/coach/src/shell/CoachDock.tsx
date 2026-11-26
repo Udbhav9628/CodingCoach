@@ -194,9 +194,9 @@ function State({ moment, typingFile }: { moment: DockMoment; typingFile?: string
 
 function Label({ title, note }: { title: string; note: string }) {
   return (
-    <span className="flex items-baseline gap-2">
+    <span className="flex min-w-0 items-baseline gap-2">
       <span className="text-small font-medium">{title}</span>
-      <span className="text-caption text-code-text-muted">{note}</span>
+      <span className="truncate text-caption text-code-text-muted">{note}</span>
     </span>
   );
 }
@@ -232,14 +232,17 @@ function TourControls({
           </IconButton>
         </>
       )}
-      <SpeedMenu rate={tour.rate} onRate={tour.onRate} />
-      <IconButton
-        label={captions ? 'Hide captions' : 'Show captions'}
-        onClick={onCaptions}
-        pressed={captions}
-      >
-        <CaptionsIcon className="size-4" />
-      </IconButton>
+      {/* Speed and captions give way on a phone, where the row has room for the controls a viewer needs. */}
+      <span className="hidden sm:contents">
+        <SpeedMenu rate={tour.rate} onRate={tour.onRate} />
+        <IconButton
+          label={captions ? 'Hide captions' : 'Show captions'}
+          onClick={onCaptions}
+          pressed={captions}
+        >
+          <CaptionsIcon className="size-4" />
+        </IconButton>
+      </span>
       <IconButton label={tour.muted ? 'Turn sound on' : 'Turn sound off'} onClick={tour.onMute}>
         {tour.muted ? <MuteIcon className="size-4" /> : <VolumeIcon className="size-4" />}
       </IconButton>

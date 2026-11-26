@@ -1,4 +1,4 @@
-// Just enough highlighting for the hero's code pane (Ledgerline's HTML, CSS and JS), in the
+// Just enough highlighting for the hero's code pane (QuizMe's HTML, CSS and JS), in the
 // editor's colours. Not a general tokenizer.
 
 type TokenKind =

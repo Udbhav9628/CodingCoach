@@ -15,3 +15,7 @@ export const SCREEN_DRAW_MS = 150;
 export const VIRTUAL_HEIGHT = 720;
 /** Narrower than this the app would switch to a cramped layout, so it is scaled down instead. */
 export const MIN_VIRTUAL_WIDTH = 1100;
+/** A stage narrower than this is a phone: the app is drawn at a phone's width in its own phone layout, and
+ *  scrolls, rather than a desktop shrunk to an unreadable size. */
+export const PHONE_STAGE_WIDTH = 640;
+export const PHONE_VIRTUAL_WIDTH = 400;

@@ -1,9 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { MIN_VIRTUAL_WIDTH, VIRTUAL_HEIGHT } from './constants';
+import {
+  MIN_VIRTUAL_WIDTH,
+  PHONE_STAGE_WIDTH,
+  PHONE_VIRTUAL_WIDTH,
+  VIRTUAL_HEIGHT,
+} from './constants';
 
-/** Draws its children at a fixed height and scales them to the box, so the app reads at the same size on every screen. The width follows the box's shape, so the app reflows to fill the stage, and widens when the coach rests. The children are still real DOM, so the viewer can click them. */
+/** Draws its children at a fixed height and scales them to the box, so the app reads at the same size on every screen. The width follows the box's shape, so the app reflows to fill the stage, and widens when the coach rests. On a phone it is drawn at a phone's width and fills the height instead. The children are still real DOM, so the viewer can click them. */
 export function ScaledCanvas({ children }: { children: ReactNode }) {
   const boxRef = useRef<HTMLDivElement>(null);
   const [fit, setFit] = useState({ scale: 0, width: 0, height: 0 });
@@ -15,7 +20,10 @@ export function ScaledCanvas({ children }: { children: ReactNode }) {
     // The observer reports the box's size as soon as it starts watching, and on every frame the coach's
     // column moves, so the app follows the stage without an animation of its own.
     const observer = new ResizeObserver(() => {
-      const next = Math.min(box.clientWidth / MIN_VIRTUAL_WIDTH, box.clientHeight / VIRTUAL_HEIGHT);
+      const next =
+        box.clientWidth < PHONE_STAGE_WIDTH
+          ? Math.min(1, box.clientWidth / PHONE_VIRTUAL_WIDTH)
+          : Math.min(box.clientWidth / MIN_VIRTUAL_WIDTH, box.clientHeight / VIRTUAL_HEIGHT);
       setFit({ scale: next, width: box.clientWidth / next, height: box.clientHeight / next });
     });
     observer.observe(box);

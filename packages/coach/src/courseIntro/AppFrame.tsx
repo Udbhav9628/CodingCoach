@@ -1,7 +1,12 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { LEDGERLINE_APP_FILES, type IntroAction, type IntroView } from '@coding-coach/content';
+import {
+  QUIZME_APP_FILES,
+  QUIZME_NAME,
+  type IntroAction,
+  type IntroView,
+} from '@coding-coach/content';
 import { buildSrcDoc } from '@coding-coach/sandbox';
 import type { FrameBridge } from './frameBridge';
 
@@ -68,7 +73,7 @@ export function AppFrame({
   const hydrated = useHydrated();
   const [doc, setDoc] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
-  if (hydrated && doc === null) setDoc(buildSrcDoc(LEDGERLINE_APP_FILES));
+  if (hydrated && doc === null) setDoc(buildSrcDoc(QUIZME_APP_FILES));
 
   const post = useCallback(
     (message: object) => frameRef.current?.contentWindow?.postMessage(message, '*'),
@@ -161,7 +166,7 @@ export function AppFrame({
   return (
     <iframe
       ref={frameRef}
-      title="Ledgerline, the finished app"
+      title={`${QUIZME_NAME}, the finished app`}
       srcDoc={doc ?? undefined}
       onLoad={doc ? onLoaded : undefined}
       sandbox="allow-scripts"

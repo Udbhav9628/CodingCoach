@@ -7,7 +7,6 @@ import { SPEECH_MS_PER_WORD, SPEECH_MIN_MS } from './constants';
 
 const MOVE_MS = 620;
 const CLICK_MS = 420;
-const CHOOSE_MS = 600;
 const TYPE_MS_PER_CHAR = 65;
 const TYPE_TAIL_MS = 250;
 
@@ -19,8 +18,6 @@ const actionMs = (action: IntroAction): number => {
       return MOVE_MS;
     case 'click':
       return MOVE_MS + CLICK_MS;
-    case 'choose':
-      return MOVE_MS + CHOOSE_MS;
     case 'type':
       return MOVE_MS + action.text.length * TYPE_MS_PER_CHAR + TYPE_TAIL_MS;
   }

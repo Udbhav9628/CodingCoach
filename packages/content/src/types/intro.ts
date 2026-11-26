@@ -1,25 +1,24 @@
-/** The screens of the mock Ledgerline app the intro walks through. */
-export type IntroView = 'dashboard' | 'invoices' | 'editor' | 'invoice' | 'clients';
+/** The screens of the mock QuizMe app the intro walks through: the maker's (home to published), then the player's. */
+export type IntroView = 'home' | 'create' | 'review' | 'published' | 'play' | 'question' | 'result';
 
 /** One thing the instructor does in the app while talking: a cursor glides to the element and acts on it. */
 export type IntroAction =
   | { do: 'hover'; on: string }
   | { do: 'click'; on: string }
   | { do: 'type'; into: string; text: string }
-  | { do: 'choose'; on: string; value: string }
   | { do: 'wait'; ms: number };
 
 /** Something in the app the coach can name when it acts on its own (answering a question), so the model picks
  *  from a list instead of writing CSS selectors. */
 export interface IntroTarget {
   selector: string;
-  /** The screen it is on; null when it is on every screen (the sidebar). */
+  /** The screen it is on; null when it is on every screen (the top bar). */
   view: IntroView | null;
   /** What it is, in the words the model reads. */
   what: string;
   /** It can be pressed or typed into, so a finger may point at it. */
   tappable: boolean;
-  /** Its text isn't sent with a question: it repeats the app's own data (the invoice and client lists) or
+  /** Its text isn't sent with a question: it repeats the app's own data (the questions, the leaderboard) or
    *  other targets. It can still be pointed at. */
   skipRead?: true;
 }

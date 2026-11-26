@@ -1,8 +1,7 @@
 import type { ModuleTopic } from '../types';
-import { html1Tags } from './html-1-tags';
-import { invoiceSummary } from './invoice-summary';
+import { html1Tags, capstone1ResultCard } from './quizme';
 
-const playableTopics: ModuleTopic[] = [html1Tags, invoiceSummary];
+const playableTopics: ModuleTopic[] = [html1Tags, capstone1ResultCard];
 
 export const findTopic = (id: string | null): ModuleTopic | undefined =>
   playableTopics.find((topic) => topic.id === id);

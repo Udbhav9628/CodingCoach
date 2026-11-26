@@ -2,7 +2,6 @@ export * from './Button';
 export * from './CodeBlock';
 export * from './focus';
 export * from './Highlight';
-export * from './DesktopOnlyNotice';
 export * from './Icons';
 export * from './MarkdownRenderer';
 export * from './motion';

@@ -1,28 +1,28 @@
-import type { ModuleTopic, TourStep } from '../../types';
-import { filesAt } from '../tourFiles';
-import { invoiceSummary } from '../invoice-summary';
-import { HTML_1_TOPIC_ID } from '../routes';
+import type { ModuleTopic, TourStep } from '../../../types';
+import { filesAt } from '../../tourFiles';
+import { capstone1ResultCard } from '../capstone-1-result-card';
+import { HTML_1_TOPIC_ID } from '../../routes';
 
 const FILE = 'index.html';
-const STUDIO = `<p>MERCER STUDIO</p>
+const QUIZ = `<p>DBMS Unit 3</p>
 `;
-const HEADING = `<h1>Invoice INV-1042</h1>
+const HEADING = `<h1>Your score</h1>
 `;
 
-// The finished invoice page, shown at the recap. It is the page the first project builds.
-const FINISHED_PAGE = invoiceSummary.exercises![0].demoApp!.files;
+// The finished result card, shown at the recap. It is the page the first project builds.
+const FINISHED_PAGE = capstone1ResultCard.exercises![0].demoApp!.files;
 
 const STEPS: TourStep[] = [
   {
     id: 'html1-p',
     chapter: 'Watch',
     create: { file: FILE, language: 'html' },
-    type: { file: FILE, code: STUDIO },
-    at: { file: FILE, line: 'MERCER STUDIO' },
+    type: { file: FILE, code: QUIZ },
+    at: { file: FILE, line: 'DBMS Unit 3' },
     cues: [
-      { word: 'opening tag', at: { file: FILE, line: 'MERCER STUDIO', part: '<p>' } },
-      { word: 'content', at: { file: FILE, line: 'MERCER STUDIO', part: 'MERCER STUDIO' } },
-      { word: 'closing tag', at: { file: FILE, line: 'MERCER STUDIO', part: '</p>' } },
+      { word: 'opening tag', at: { file: FILE, line: 'DBMS Unit 3', part: '<p>' } },
+      { word: 'content', at: { file: FILE, line: 'DBMS Unit 3', part: 'DBMS Unit 3' } },
+      { word: 'closing tag', at: { file: FILE, line: 'DBMS Unit 3', part: '</p>' } },
     ],
     say: 'Opening tag, content, closing tag.',
     voice:
@@ -30,7 +30,7 @@ const STEPS: TourStep[] = [
   },
   {
     id: 'html1-element',
-    at: { file: FILE, line: 'MERCER STUDIO' },
+    at: { file: FILE, line: 'DBMS Unit 3' },
     caption: 'Opening tag + content + closing tag = one element.',
     say: 'Together, the three make one element.',
     voice:
@@ -39,7 +39,7 @@ const STEPS: TourStep[] = [
   {
     id: 'html1-h1',
     type: { file: FILE, code: HEADING },
-    at: { file: FILE, line: 'Invoice INV-1042' },
+    at: { file: FILE, line: 'Your score' },
     cues: [{ word: 'preview', at: { app: 'h1' } }],
     caption: 'h1 = the main heading. p = a paragraph.',
     say: 'The tag name decides what the browser shows.',
@@ -49,24 +49,25 @@ const STEPS: TourStep[] = [
   {
     id: 'html1-edit',
     chapter: 'Your turn',
-    at: { file: FILE, line: 'MERCER STUDIO', part: 'MERCER STUDIO' },
-    say: 'Your turn. Change MERCER STUDIO to your own name or business.',
+    at: { file: FILE, line: 'DBMS Unit 3', part: 'DBMS Unit 3' },
+    say: 'Your turn. Change DBMS Unit 3 to a subject you are studying.',
     voice:
-      'Your turn. Change MERCER STUDIO to your own name or business. Only change the words between the tags.',
+      'Your turn. Change DBMS Unit 3 to a subject you are studying. Only change the words between the tags.',
     await: {
-      editText: { file: FILE, selector: 'p', original: 'MERCER STUDIO' },
+      editText: { file: FILE, selector: 'p', original: 'DBMS Unit 3' },
       nudge: {
         say: 'Only change the words between the tags.',
-        voice: 'No rush. Click on the words MERCER STUDIO and type your own. Leave the tags alone.',
+        voice:
+          'No rush. Click on the words DBMS Unit 3 and type your own subject. Leave the tags alone.',
       },
       nudge2: {
         say: 'Change the highlighted words.',
         voice: 'These are the words to change. The pointy brackets stay exactly as they are.',
-        at: { file: FILE, line: 'MERCER STUDIO', part: 'MERCER STUDIO' },
+        at: { file: FILE, line: 'DBMS Unit 3', part: 'DBMS Unit 3' },
       },
       success: {
-        say: 'Your name is on the page.',
-        voice: 'There it is. Your name, on the page. You changed what the page says.',
+        say: 'Your subject is on the page.',
+        voice: 'There it is. Your subject, on the page. You changed what the page says.',
         at: { app: 'p' },
       },
     },
@@ -74,9 +75,8 @@ const STEPS: TourStep[] = [
   {
     id: 'html1-add',
     at: { file: FILE, line: '</h1>' },
-    say: 'Add one more paragraph under the heading: Thank you for your business.',
-    voice:
-      'Now add one more paragraph, under the heading. It should say: Thank you for your business.',
+    say: 'Add one more paragraph under the heading: Thanks for playing!',
+    voice: 'Now add one more paragraph, under the heading. It should say: Thanks for playing!',
     await: {
       addElement: { file: FILE, selector: 'p', count: 2 },
       nudge: {
@@ -147,10 +147,10 @@ const STEPS: TourStep[] = [
     chapter: 'Recap',
     preview: FINISHED_PAGE,
     at: { region: 'browser' },
-    caption: '<p class="invoice__studio">MERCER STUDIO</p>',
-    say: 'This line is from the real invoice. Same p, same words.',
+    caption: '<p class="result__quiz">DBMS Unit 3</p>',
+    say: 'This line is from the real result card. Same p, same words.',
     voice:
-      'Here is a real line from the invoice you will build in your first project. Same P, same words. The class part is new. You will meet it in lesson 5.',
+      'Here is a real line from the result card you will build in your first project. Same P, same words. The class part is new. You will meet it in lesson 5.',
     recap: [
       'A **tag** is a word in < >.',
       'An **element** is an opening tag, content, and a closing tag.',
@@ -163,16 +163,16 @@ const CHECK = `const text = (el) => ((el && el.textContent) || "").trim();
 const headings = [...document.querySelectorAll("h1")];
 const h1 = headings[0];
 const paragraphs = [...document.querySelectorAll("p")];
-const studio = paragraphs[0];
+const quiz = paragraphs[0];
 const after = paragraphs.filter((p) => h1 && !h1.contains(p) &&
   (h1.compareDocumentPosition(p) & Node.DOCUMENT_POSITION_FOLLOWING));
 return [
   { label: "The page has a main heading, closed properly",
     pass: headings.length === 1 && !!text(h1) && !h1.querySelector("p, h1"),
     detail: headings.length ? "Something after the heading ended up inside it." : "There's no heading on the page." },
-  { label: "The studio name has been changed",
-    pass: !!studio && !!text(studio) && text(studio) !== "MERCER STUDIO",
-    detail: "The studio name is still the one the coach typed, or is empty." },
+  { label: "The quiz name has been changed",
+    pass: !!quiz && !!text(quiz) && text(quiz) !== "DBMS Unit 3",
+    detail: "The quiz name is still the one the coach typed, or is empty." },
   { label: "There is a line of text under the heading",
     pass: after.some((p) => !!text(p)),
     detail: paragraphs.length < 2 ? "The page only has one paragraph." : "No paragraph under the heading has any words in it." },
@@ -183,21 +183,21 @@ export const html1Tags: ModuleTopic = {
   id: HTML_1_TOPIC_ID,
   title: 'Tags and elements',
   overview: {
-    goal: 'Write your first lines of HTML. HTML is what puts every word on a web page: the big Invoice INV-1042 heading, the client name, each line of the bill all come from lines of HTML.',
+    goal: 'Write your first lines of HTML. HTML is what puts every word on a web page: the quiz name, the big Your score heading, each answer on the result all come from lines of HTML.',
     learn: [
       'A piece of the page is written between two tags, like <p>Hello</p>. The <p> at the start opens it, the </p> at the end closes it.',
       'The word inside the tag decides how it shows: <h1> makes a big heading, <p> makes a normal line of text.',
       'Forget a closing tag and the page shows no error. It just comes out wrong, so you learn to check your tags.',
     ],
-    how: 'The coach types two lines first and you watch them appear on the page. Then you put your own name on the page, add a thank-you line, break a tag on purpose to see what happens, and fix it.',
+    how: 'The coach types two lines first and you watch them appear on the page. Then you put your own subject on the page, add a thank-you line, break a tag on purpose to see what happens, and fix it.',
     after:
-      'You can write simple lines of HTML yourself. They are the first lines of the invoice page you build in project 1.',
+      'You can write simple lines of HTML yourself. They are the first lines of the result card you build in Capstone 1.',
   },
 
   exercises: [
     {
       id: 'html-1-tags-1',
-      task: 'Your page shows your own name or business name, then a main heading, then a thank-you line under it.',
+      task: 'Your page shows a subject you are studying, then a main heading, then a thank-you line under it.',
       appProject: {
         files: filesAt(STEPS, STEPS.length),
         check: CHECK,

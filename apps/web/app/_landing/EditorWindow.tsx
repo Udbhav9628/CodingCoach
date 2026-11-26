@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { QUIZME_DOMAIN, QUIZME_NAME } from '@coding-coach/content';
 import { CoachIcon, PlayIcon } from '@coding-coach/ui';
 import { FILE_LINES, type FileName } from './heroWalkthrough';
 import { TOKEN_CLASS, tokenize } from './highlight';
@@ -33,7 +34,7 @@ function TitleBar({ file }: { file: FileName }) {
         className="absolute inset-x-0 text-center text-caption text-code-text-muted"
         aria-hidden
       >
-        <span className="font-medium text-code-text">Ledgerline</span> · {file}
+        <span className="font-medium text-code-text">{QUIZME_NAME}</span> · {file}
       </span>
       <span className="relative ml-auto flex items-center gap-1.5 rounded-full border border-code-line bg-code-hover px-3 py-1 text-caption text-code-text">
         <CoachIcon className="size-3.5" />
@@ -52,7 +53,7 @@ function BrowserChrome() {
         <span className="size-2 rounded-full bg-line" />
       </span>
       <span className="h-4 flex-1 rounded-full bg-paper px-2 font-mono text-[9.5px] leading-4 text-muted">
-        ledgerline.app
+        {QUIZME_DOMAIN}
       </span>
     </div>
   );
@@ -155,7 +156,7 @@ function PreviewPane({ children }: { children: ReactNode }) {
 }
 
 /**
- * The editor as a learner sees it: Ledgerline's real files on the left, the real app running in
+ * The editor as a learner sees it: QuizMe's real files on the left, the real app running in
  * the preview on the right. `line` marks the line the coach is talking about, and the code
  * scrolls to it.
  */
@@ -191,7 +192,7 @@ export function PreviewWindow({ preview }: { preview: ReactNode }) {
       <div className="flex h-10 shrink-0 items-center gap-3 border-b border-code-line px-4">
         <TrafficLights />
         <span className="text-caption text-code-text-muted">
-          <span className="font-medium text-code-text">Ledgerline</span> · Preview
+          <span className="font-medium text-code-text">{QUIZME_NAME}</span> · Preview
         </span>
       </div>
       <div className="flex min-h-0 flex-1 flex-col p-2.5">

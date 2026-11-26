@@ -3,7 +3,7 @@ import {
   COURSE_INTRO_STEPS,
   INTRO_TARGET_IDS,
   INTRO_VIEWS,
-  LEDGERLINE_CLIENTS,
+  QUIZME_SAMPLE,
 } from '@coding-coach/content';
 
 // What the coach can do in the app while it answers a question during the course intro. Each tool's
@@ -16,15 +16,13 @@ const STEP_IDS = COURSE_INTRO_STEPS.map((s) => s.id) as [string, ...string[]];
 const view = z.enum(INTRO_VIEWS);
 const target = z.enum(INTRO_TARGET_IDS);
 
-const CLIENT_NAMES = LEDGERLINE_CLIENTS.map((c) => c.name).join(', ');
-
 // One step of a demo. Every field is required and nullable, and the rules are refinements, because OpenAI's
 // strict mode accepts neither optional fields nor string length limits inside an array. Only CSS can be
 // switched off for now, so "layer" has the one value.
 export const demoStep = z
   .object({
     say: z.string(),
-    act: z.enum(['click', 'type', 'choose', 'look', 'strip', 'restore', 'none']),
+    act: z.enum(['click', 'type', 'look', 'strip', 'restore', 'none']),
     target: target.nullable(),
     text: z.string().nullable(),
     layer: z.enum(['css']).nullable(),
@@ -40,7 +38,6 @@ export const demoStep = z
         need(s.target, `${s.act} needs a target.`);
         break;
       case 'type':
-      case 'choose':
         need(s.target && s.text, `${s.act} needs a target and text.`);
         break;
       case 'strip':
@@ -50,6 +47,11 @@ export const demoStep = z
     }
   });
 
+// What the coach says as it moves them on. Required, so a closing action never happens without a word: with
+// nowhere in the reply meant for that line, the model left it out and lesson 1 started unannounced. A
+// refinement, not a length limit, because strict mode may refuse those.
+const handOff = z.string().refine((s) => s.trim().length > 0, 'Say what comes next.');
+
 // Each description is the tool's line in the prompt, after "- name {fields}:".
 export const INTRO_TOOLS = {
   demo: {
@@ -57,11 +59,10 @@ export const INTRO_TOOLS = {
 Each step is {say, act, target, text, layer}. Set every field a step doesn't use to null.
 "say": one short line, spoken while the step happens. Say what you are doing or what to look at right now ("See this heading?", "Now watch the total."), never a definition.
 "act", pick the one that shows it best:
-- click: press a target that can be pressed. Use it to go to another screen (its sidebar link, or the New invoice button) and to show what a button does. Start from the screen on show.
-- type: type "text" into a field. It replaces what is there. Use it to change hours or a rate and let them watch the totals move, or to type a wrong email and show the form catching it.
-- choose: choose "text" in a dropdown: a client (${CLIENT_NAMES}) or the GST rate (0, 5 or 18).
-- look: ring a target while you talk about it. Use it on anything you name: a card, a number, a heading, a table.
-- strip: switch the CSS off for the whole page, with "layer" css. Use it to show what CSS does by taking it away: no colours, no neat rows, no dark sidebar. It comes back by itself when the demo ends.
+- click: press a target that can be pressed. Use it to go to another screen (a top link or a button like Make a quiz, Publish or Start quiz), to pick an answer, and to show what a button does. Start from the screen on show.
+- type: type "text" into a field. It replaces what is there. Use it to change the title or a name and watch it change, or to empty the title (type a single space) and show the form catching it. The sample quiz is ${QUIZME_SAMPLE.title} by ${QUIZME_SAMPLE.maker}; the sample player is ${QUIZME_SAMPLE.player}.
+- look: ring a target while you talk about it. Use it on anything you name: a card, a score, a heading, a question.
+- strip: switch the CSS off for the whole page, with "layer" css. Use it to show what CSS does by taking it away: no colours, no rounded cards, no neat rows. It comes back by itself when the demo ends.
 - restore: switch the CSS back on during the demo, with "layer" css, for a before-and-after they can see.
 - none: only talk, about what is on screen now. Use it for the last step, to say what they just saw and name it.`,
     inputSchema: z.object({ steps: z.array(demoStep).refine((a) => a.length > 0, 'Give steps.') }),
@@ -73,18 +74,18 @@ Each step is {say, act, target, text, layer}. Set every field a step doesn't use
   },
   continueTour: {
     description:
-      'Use when they are ready to go on ("ok", "got it", "carry on", "next"). On a step where the tour waits for them to press something, it skips their turn: use it when they ask you to do it for them. Don\'t use it after a demo unless they said they want to go on. It happens after everything else you do.',
-    inputSchema: z.object({}),
+      'Use when they are ready to go on ("ok", "got it", "carry on", "next"). On a step where the tour waits for them to press something, it skips their turn: use it when they ask you to do it for them. Don\'t use it after a demo unless they said they want to go on. It happens after everything else you do. "say": the line you say as you move them on, after everything else, about what comes next in the tour ("Let\'s carry on: next, you\'ll see what your friend sees.").',
+    inputSchema: z.object({ say: handOff }),
   },
   goToStep: {
     description:
-      'Play a tour step from its start. Use it only when they ask for it: to hear a step again ("play that again"), to go back to an earlier one, or to see a later one now. Don\'t use it to answer a question about something the tour already showed: that did not land, so show it a new way with demo instead. It happens after everything else you do.',
-    inputSchema: z.object({ stepId: z.enum(STEP_IDS) }),
+      'Play a tour step from its start. Use it only when they ask for it: to hear a step again ("play that again"), to go back to an earlier one, or to see a later one now. Don\'t use it to answer a question about something the tour already showed: that did not land, so show it a new way with demo instead. It happens after everything else you do. "say": the line you say as you take them there, naming the part you are going back or ahead to.',
+    inputSchema: z.object({ stepId: z.enum(STEP_IDS), say: handOff }),
   },
   startLesson: {
     description:
-      'End the tour and start lesson 1. Use it only when they clearly ask to start the lesson or start coding. It happens after everything else you do.',
-    inputSchema: z.object({}),
+      'End the tour and start lesson 1. Use it only when they clearly ask to start the lesson or start coding. It happens after everything else you do. "say": the line you say as you start it, after everything else: that lesson 1 is starting, and in a sentence what they will build in it, from LESSON 1 above.',
+    inputSchema: z.object({ say: handOff }),
   },
 } satisfies Record<string, { description: string; inputSchema: z.ZodObject }>;
 
@@ -132,26 +133,35 @@ export type IntroToolArgs<N extends IntroToolName> = z.output<
 /** The app's state, reported by the app itself. */
 export const IntroScreenSchema = z.object({
   view,
-  filter: z.string(),
-  /** The id of the invoice the invoice screen shows. */
-  openInvoice: z.string(),
-  invoices: z.array(
-    z.object({
-      id: z.string(),
-      client: z.string(),
-      due: z.string(),
-      status: z.string(),
-      /** Each line as "description, hours h at rate". */
-      work: z.string(),
-      gst: z.number(),
-      total: z.string(),
-    }),
-  ),
-  clients: z.array(z.string()),
-  draft: z.object({ client: z.string(), lines: z.number(), total: z.string() }),
-  editorError: z.string().nullable(),
-  clientError: z.string().nullable(),
-  clientOk: z.string().nullable(),
+  /** What the Make a quiz form holds, before Generate. */
+  form: z.object({
+    title: z.string(),
+    maker: z.string(),
+    notesLength: z.number(),
+    count: z.number(),
+  }),
+  quiz: z.object({
+    title: z.string(),
+    maker: z.string(),
+    published: z.boolean(),
+    link: z.string(),
+    /** Each as "question [option | right: option | …]". */
+    questions: z.array(z.string()),
+  }),
+  generating: z.boolean(),
+  /** The number of the question being edited on the review screen. */
+  editing: z.number().nullable(),
+  player: z.object({
+    name: z.string(),
+    answered: z.number(),
+    onQuestion: z.number(),
+    finished: z.boolean(),
+    score: z.number(),
+  }),
+  /** Each as "rank. name score/total". */
+  leaderboard: z.array(z.string()),
+  createError: z.string().nullable(),
+  playError: z.string().nullable(),
 });
 
 /** Something the learner or the tour did, newest last. */
