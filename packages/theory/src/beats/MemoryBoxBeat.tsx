@@ -4,8 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { MemoryBoxBeat as MemoryBoxBeatData } from '@coding-coach/content';
 import { CoachSpeech, formatContent, useTypewriter } from '@coding-coach/coach-core';
-import { Button } from '@coding-coach/ui';
-import { NavArrow } from '@coding-coach/ui';
+import { Button, NavArrow } from '@coding-coach/ui';
 
 // `layoutId="variable-box"` is shared with the beats that follow, so the box flies between them.
 

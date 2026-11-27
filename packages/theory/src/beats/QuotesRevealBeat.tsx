@@ -4,9 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { QuotesRevealBeat as QuotesRevealBeatData } from '@coding-coach/content';
 import { CoachSpeech, formatContent, useRevealAfterTyping } from '@coding-coach/coach-core';
-import { Button } from '@coding-coach/ui';
-import { NavArrow } from '@coding-coach/ui';
-import { EASE } from '@coding-coach/ui';
+import { Button, NavArrow, EASE } from '@coding-coach/ui';
 
 interface Props {
   beat: QuotesRevealBeatData;

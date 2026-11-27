@@ -3,40 +3,16 @@ import { QUIZME_TARGETS, type IntroTargetId } from '@coding-coach/content';
 import type { CourseIntroAskRequest, CourseIntroAskResponse } from '../types';
 import {
   IntroActionWireSchema,
-  demoStep,
   type IntroActionCall,
   type IntroContext,
-  type IntroToolName,
 } from '../courseIntroTools';
 import { askObject } from './askObject';
 import { COURSE_INTRO_MODE } from './courseIntroPrompt';
 
-// What OpenAI's strict mode is asked for: every field required, and no length limits, which strict mode
-// may refuse. ReplySchema then applies the real rules. The actions come first: the model writes in field
-// order, so it decides what to show before it writes any words, and the answer is left to lead into it.
+// The shape OpenAI's strict mode writes the reply in: every field required, and no length limits, which
+// strict mode may refuse. The reply is returned as the model wrote it, with no check here. The actions
+// come first: the model writes in field order, so it decides what to show before it writes any words.
 const WireSchema = z.object({ actions: z.array(IntroActionWireSchema), answer: z.string() });
-
-const ReplySchema = z.object({
-  actions: z.array(IntroActionWireSchema),
-  answer: z.string().trim().min(1),
-});
-
-/** A field sent as null means "not given": drop it, so the tool's own schema applies its default. */
-const withoutNulls = (input: Record<string, unknown>) =>
-  Object.fromEntries(Object.entries(input).filter(([, v]) => v !== null));
-
-/** A demo keeps the steps that follow the rules. One broken step would otherwise fail the whole demo in the
- *  browser, and the learner would get the words with nothing shown. */
-function playable(action: IntroActionCall): IntroActionCall | null {
-  if (action.name !== 'demo') return action;
-  const steps = (action.input.steps as unknown[]).filter((step) => {
-    const ok = demoStep.safeParse(step);
-    if (!ok.success)
-      console.warn('[course-intro] dropped a demo step:', ok.error.issues[0]?.message);
-    return ok.success;
-  });
-  return steps.length ? { ...action, input: { ...action.input, steps } } : null;
-}
 
 const STATE = {
   not_started: 'The tour has not started yet, so nothing has been said.',
@@ -66,14 +42,24 @@ function whereTheyAre({ step, state, speed, muted, watching }: IntroContext) {
   const lines: string[] = [WATCHING[watching], STATE[state]];
   if (state !== 'not_started')
     lines.push(`It is on step ${step.index + 1} of ${step.total}, [${step.id}] ${step.chapter}.`);
-  if (step.learnerTurn) lines.push('This step waits for them to press something in the app.');
+  if (step.learnerTurn) lines.push(`This step waits for them to do something: ${step.learnerTurn}`);
   lines.push(`Speed ${speed}×, voice ${muted ? 'off (captions only)' : 'on'}.`);
   return lines.join(' ');
 }
 
+/** The scratch code on the lesson screen, file by file, so an answer can talk about the line they are on. */
+function codeNow(code: IntroContext['code']) {
+  if (!code) return '';
+  const files = code.files.map((f) => `--- ${f.name}\n${f.content}`).join('\n');
+  return `CODE (the scratch QuizMe code in the editor, ${code.open} open):\n${files}\n`;
+}
+
 /** The app's own data and state, complete, so an answer never depends on what happens to be on screen. */
-function appState(screen: IntroContext['screen']) {
-  if (!screen) return 'The app could not be read this time.';
+function appState(screen: IntroContext['screen'], onLessonScreen: boolean) {
+  if (!screen)
+    return onLessonScreen
+      ? 'The finished app is not on screen: the preview shows their scratch code running.'
+      : 'The app could not be read this time.';
   const { form, quiz, player } = screen;
   const questions = quiz.questions.map((q, i) => `${i + 1}. ${q}`);
   return [
@@ -123,7 +109,8 @@ export async function courseIntroAsk(
         role: 'user',
         content: [
           `(${whereTheyAre(req.context)})`,
-          appState(req.context.screen),
+          appState(req.context.screen, !!req.context.code),
+          codeNow(req.context.code),
           onScreen(req.context.shown),
           lately(req.context.recent),
           `Their question: ${req.question}`,
@@ -133,17 +120,10 @@ export async function courseIntroAsk(
       },
     ],
     schema: WireSchema,
-    result: ReplySchema,
     distinctId,
   });
   if (!reply) return null;
-  const actions = reply.actions
-    .map((a) =>
-      playable({
-        name: a.name as IntroToolName,
-        input: withoutNulls(a.input as Record<string, unknown>),
-      }),
-    )
-    .filter((a): a is IntroActionCall => a !== null);
-  return { answer: reply.answer, actions };
+  // The wire union is built at runtime, so its type is lost. Each action is checked against its own tool's
+  // schema in the browser (coach.call) before it runs.
+  return { answer: reply.answer, actions: reply.actions as unknown as IntroActionCall[] };
 }

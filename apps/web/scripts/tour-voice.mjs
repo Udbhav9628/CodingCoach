@@ -30,29 +30,34 @@ const key = env.match(/^LLM_KEY="?([^"\n]+)"?/m)?.[1];
 if (!key) throw new Error('LLM_KEY missing from .env.local');
 
 const jiti = createJiti(import.meta.url);
-const { playableTopics, COURSE_INTRO_STEPS } = await jiti.import('@coding-coach/content');
+const { playableTopics, COURSE_INTRO_STEPS, COURSE_INTRO_LESSON_STEPS } =
+  await jiti.import('@coding-coach/content');
 
 const clips = [];
-for (const task of playableTopics.flatMap((topic) => topic.exercises ?? [])) {
-  for (const step of task.appProject?.tour?.steps ?? []) {
-    clips.push({
-      id: step.id,
-      voice: step.voice,
-      cues: (step.cues ?? []).map((c) => c.word),
-    });
-    const a = step.await;
-    if (a) {
-      clips.push({ id: `${step.id}.nudge`, voice: a.nudge.voice, cues: [] });
-      clips.push({ id: `${step.id}.success`, voice: a.success.voice, cues: [] });
-      if (a.wrong) clips.push({ id: `${step.id}.wrong`, voice: a.wrong.voice, cues: [] });
-    }
+const addTourStep = (step) => {
+  clips.push({
+    id: step.id,
+    voice: step.voice,
+    cues: (step.cues ?? []).map((c) => c.word),
+  });
+  const a = step.await;
+  if (a) {
+    clips.push({ id: `${step.id}.nudge`, voice: a.nudge.voice, cues: [] });
+    if (a.nudge2) clips.push({ id: `${step.id}.nudge2`, voice: a.nudge2.voice, cues: [] });
+    clips.push({ id: `${step.id}.success`, voice: a.success.voice, cues: [] });
+    if (a.wrong) clips.push({ id: `${step.id}.wrong`, voice: a.wrong.voice, cues: [] });
   }
+};
+for (const task of playableTopics.flatMap((topic) => topic.exercises ?? [])) {
+  (task.appProject?.tour?.steps ?? []).forEach(addTourStep);
 }
 
-// The course intro that plays before lesson 1.
+// The course intro that plays before lesson 1: its stage, then its part on the lesson screen, which plays
+// like a tour.
 for (const step of COURSE_INTRO_STEPS) {
   clips.push({ id: step.id, voice: step.voice, cues: [] });
 }
+COURSE_INTRO_LESSON_STEPS.forEach(addTourStep);
 
 // The landing page walkthrough's captions, played when a visitor turns sound on.
 const { HERO_CAPTIONS } = await jiti.import(path.join(root, 'app/_landing/heroWalkthrough.ts'));

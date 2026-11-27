@@ -2,13 +2,11 @@
 
 import { useMemo, useState } from 'react';
 import type { PredictBeat as PredictBeatData } from '@coding-coach/content';
-import { CodeBlock } from '@coding-coach/ui';
+import { CodeBlock, Button, NavArrow } from '@coding-coach/ui';
 import { FocusCode } from '../parts/FocusCode';
 import { OutputPanel } from '../parts/OutputPanel';
 import { useTheoryStage } from '../parts/TheoryStage';
 import { CoachSpeech, formatContent, useRevealAfterTyping } from '@coding-coach/coach-core';
-import { Button } from '@coding-coach/ui';
-import { NavArrow } from '@coding-coach/ui';
 import { StepTrail } from '../parts/StepTrail';
 import { motion } from 'framer-motion';
 

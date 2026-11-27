@@ -9,14 +9,16 @@
     "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters"
   },
   "dependencies": {
-    "framer-motion": "^12.40.0",
     "@coding-coach/ai": "*",
     "@coding-coach/analytics": "*",
-    "@coding-coach/content": "*",
     "@coding-coach/coach-core": "*",
-    "@coding-coach/ui": "*",
+    "@coding-coach/content": "*",
+    "@coding-coach/sandbox": "*",
     "@coding-coach/theory": "*",
-    "@coding-coach/sandbox": "*"
+    "@coding-coach/ui": "*",
+    "@remotion/player": "4.0.547",
+    "framer-motion": "^12.40.0",
+    "remotion": "4.0.547"
   },
   "peerDependencies": {
     "react": "*",

@@ -18,12 +18,33 @@ export class FrameBridge {
   private post: ((message: object) => void) | null = null;
   private listeners = new Set<(message: FrameMessage) => void>();
   private seq = 0;
+  // Callers of `attached`, woken once the app attaches.
+  private waiting = new Set<() => void>();
 
   attach(post: (message: object) => void) {
     this.post = post;
+    this.waiting.forEach((wake) => wake());
+    this.waiting.clear();
     return () => {
       if (this.post === post) this.post = null;
     };
+  }
+
+  /** Resolves true once the app is there to talk to, or false if it hasn't loaded within `ms`. For a demo on
+   *  the lesson screen, where the app is only put up when the coach needs it. */
+  attached(ms: number): Promise<boolean> {
+    if (this.post) return Promise.resolve(true);
+    return new Promise((resolve) => {
+      const wake = () => {
+        clearTimeout(timer);
+        resolve(true);
+      };
+      const timer = setTimeout(() => {
+        this.waiting.delete(wake);
+        resolve(false);
+      }, ms);
+      this.waiting.add(wake);
+    });
   }
 
   receive(message: FrameMessage) {

@@ -4,10 +4,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { ValueTapBeat as ValueTapBeatData, ValueTapField } from '@coding-coach/content';
 import { CoachSpeech, formatContent, useTypewriter } from '@coding-coach/coach-core';
-import { Button } from '@coding-coach/ui';
-import { NavArrow } from '@coding-coach/ui';
-import { CodeBlock } from '@coding-coach/ui';
-import { EASE } from '@coding-coach/ui';
+import { Button, NavArrow, CodeBlock, EASE } from '@coding-coach/ui';
 
 // The formal name arrives only as a tag, never in the sentence.
 

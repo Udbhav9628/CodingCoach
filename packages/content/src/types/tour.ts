@@ -1,4 +1,17 @@
-export type TourRegion = 'explorer' | 'editor' | 'browser' | 'console' | 'task' | 'submit';
+/** A part of the workspace the coach can ring: the panes, and the controls the course intro shows. */
+export type TourRegion =
+  | 'explorer'
+  | 'editor'
+  | 'browser'
+  | 'console'
+  | 'task'
+  | 'submit'
+  | 'coach'
+  | 'lesson'
+  | 'pause'
+  | 'back'
+  | 'speed'
+  | 'captions';
 
 export type TourTarget =
   | { region: TourRegion }
@@ -29,8 +42,9 @@ export type TourStep = TourLine & {
   caption?: string;
   /** On the last step: what to remember, as short lines on the coach's card. */
   recap?: string[];
-  /** Mid-sentence pointer moves, timed to when `word` is spoken. */
-  cues?: { word: string; at: TourTarget; say?: string }[];
+  /** Mid-sentence pointer moves, timed to when `word` is spoken. A cue with no `at` keeps the pointer where
+   *  it is: it only marks the moment, for an animation to follow. */
+  cues?: { word: string; at?: TourTarget; say?: string }[];
   await?: {
     tapFile?: string;
     tapApp?: string;
@@ -43,8 +57,12 @@ export type TourStep = TourLine & {
     /** The file's text has `has` in it and/or no longer has `lacks`. For what the page can't show. */
     source?: { file: string; has?: string; lacks?: string };
     nudge: TourLine;
-    /** A second, plainer hint if the first doesn't get them moving; may point at the answer. */
-    nudge2?: TourLine & { at?: TourTarget };
+    /** A second, plainer hint if the first doesn't get them moving; may point at the answer. With `apply`,
+     *  the coach makes the change itself (replacing `from` with `to` in `file`) as it says the line. */
+    nudge2?: TourLine & {
+      at?: TourTarget;
+      apply?: { file: string; from: string; to: string };
+    };
     wrong?: TourLine;
     success: TourLine & { at?: TourTarget };
   };

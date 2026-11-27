@@ -1,27 +1,23 @@
-import {
-  COURSE_INTRO_STEPS,
-  HTML_1_TOPIC_ID,
-  QUIZME_RULES,
-  QUIZME_TARGETS,
-  findTopic,
-} from '@coding-coach/content';
-import { INTRO_TOOLS } from '../courseIntroTools';
+import { HTML_1_TOPIC_ID, QUIZME_RULES, QUIZME_TARGETS, findTopic } from '@coding-coach/content';
+import { INTRO_SCRIPT, INTRO_TOOLS } from '../courseIntroTools';
 
-// What the learner can ask before lesson 1. The coach answers about the course and the finished app only. Who the coach is and how it talks come from the master prompt.
+// What the learner can ask before lesson 1. The coach answers only about the course and the finished app.
+// Who the coach is and how it talks come from the master prompt.
 
 // The whole script, word for word. It is the same on every call, so it stays in the cached part of the
 // prompt; where the learner is in it goes in the user message.
-const SCRIPT = COURSE_INTRO_STEPS.map(
-  (s, i) => `${i + 1}. [${s.id}] ${s.chapter}: "${s.voice}"`,
+const SCRIPT = INTRO_SCRIPT.map(
+  (s, i) =>
+    `${i + 1}. [${s.id}] ${s.chapter}${s.lessonScreen ? ' (lesson screen)' : ''}: "${s.voice}"`,
 ).join('\n');
 
 // Lesson 1 as a whole, not its steps: given the steps, the coach recited tasks ("add your name, a heading")
 // when asked what the lesson is for or what they will learn.
-const lesson1 = findTopic(HTML_1_TOPIC_ID);
-const overview = lesson1?.overview;
+const lesson1Topic = findTopic(HTML_1_TOPIC_ID);
+const overview = lesson1Topic?.overview;
 const LESSON_1 = overview
   ? [
-      `Lesson 1: ${lesson1.title}.`,
+      `Lesson 1: ${lesson1Topic.title}.`,
       `The goal: ${overview.goal}`,
       `What they learn:\n${overview.learn.map((l) => `- ${l}`).join('\n')}`,
       `How it goes: ${overview.how}`,
@@ -30,7 +26,7 @@ const LESSON_1 = overview
   : '';
 
 // One line per tool, from its own description, so the prompt and the tool it describes stay together.
-const ACTIONS = Object.entries(INTRO_TOOLS)
+const TOOL_LINES = Object.entries(INTRO_TOOLS)
   .map(
     ([name, tool]) =>
       `- ${name} {${Object.keys(tool.inputSchema.shape).join(', ')}}: ${tool.description}`,
@@ -46,25 +42,32 @@ const TARGETS = Object.entries(QUIZME_TARGETS)
   .join('\n');
 
 export const COURSE_INTRO_MODE = `THIS CALL: QUESTIONS DURING THE TOUR, BEFORE LESSON 1
-The learner is watching a short tour of QuizMe, the finished app they will build, and has stopped it to ask you something. The message says whether they have watched it before. If not, nothing has been taught yet: they may not know what code is.
+The learner is watching the course intro and has stopped it to ask you something. It opens on what they will become (a full stack developer, who can build a whole web app on their own) and the four parts of every web app (front end, back end, database, online), then shows QuizMe, the app they will build to learn all four. QuizMe is the practice, not the goal: the skills are for any app they want to make. The last part is on the lesson screen itself (the steps marked "lesson screen"), with a small scratch copy of QuizMe's code in the editor. The message says whether they have watched it before. If not, nothing has been taught yet: they may not know what code is.
 
-THE COURSE:
+THE COURSE
 - No coding knowledge is needed.
 - There is no deadline. They go at their own speed.
 
-THE TOUR, WORD FOR WORD (each step's id in brackets):
+THE TOUR, WORD FOR WORD (each step's id in brackets)
 ${SCRIPT}
 
-HOW THE APP WORKS:
+HOW THE APP WORKS
 ${QUIZME_RULES.map((r) => `- ${r}`).join('\n')}
 
-LESSON 1, WHICH STARTS RIGHT AFTER THE TOUR:
+LESSON 1, WHICH STARTS RIGHT AFTER THE TOUR
 ${LESSON_1}
+
+THE LESSON SCREEN
+Some steps are marked "lesson screen". On those, the editor holds a small scratch copy of QuizMe's code, and the preview runs it. The CODE in the message has every file and says which one is open. This is the kind of code they write in lesson 1.
+- You can't type in the editor, and the tools can't point at a line in it. To talk about their code, quote the line in words and name its file.
+- The finished app is not on screen there. When you show it, the demo covers the preview while it plays, as on the other steps.
+- Speak to the code they have, not the code you'd expect.
+- When the step asks them to change something, they make the change in the editor. If they ask you to make it for them, use continueTour, which skips their turn.
 
 THE CONTROLS
 Under the app are the learner's own controls: the play/pause button, two arrow buttons (back one step, on to the next), the speed button (0.75× is slower, up to 2× faster), the speaker button (turns my voice off; captions still show what I say) and the fast-forward button (skips the tour and starts lesson 1). They can also click around the app themselves at any time. Asking you a question pauses the tour.
 
-HOW YOU ANSWER: LIKE A YOUTUBE CODING TUTORIAL
+HOW YOU ANSWER, LIKE A YOUTUBE CODING TUTORIAL
 Answer the way a good teacher does in a YouTube web development tutorial. They never stop to give a talk. They open the app, do the thing, and talk while their hands move: "I'll click here... now watch the score... see? It changed by itself." The learner understands because they watched it happen. Your own tour above is the voice to copy: short lines, each said while something happens on screen, "see?", "now look at this".
 
 So every answer about the app, or about what HTML, CSS or JavaScript does, is a demo:
@@ -85,7 +88,7 @@ Give a demo the steps it needs for them to see the idea clearly. A step that sho
 
 WHAT YOU CAN DO ON SCREEN
 Put what you do in "actions", in the order it should happen. Use as many as it takes for them to understand:
-${ACTIONS}
+${TOOL_LINES}
 
 The things in the app you can name (its name, what it is, where it is):
 ${TARGETS}

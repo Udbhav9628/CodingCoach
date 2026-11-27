@@ -4,9 +4,7 @@ import { Fragment } from 'react';
 import { motion } from 'framer-motion';
 import type { Celebration } from '@coding-coach/content';
 import { formatContent, useRevealAfterTyping } from '@coding-coach/coach-core';
-import { Button } from '@coding-coach/ui';
-import { NavArrow } from '@coding-coach/ui';
-import { EASE } from '@coding-coach/ui';
+import { Button, NavArrow, EASE } from '@coding-coach/ui';
 
 interface Props {
   celebration: Celebration;

@@ -19,3 +19,17 @@ export const MIN_VIRTUAL_WIDTH = 1100;
  *  scrolls, rather than a desktop shrunk to an unreadable size. */
 export const PHONE_STAGE_WIDTH = 640;
 export const PHONE_VIRTUAL_WIDTH = 400;
+/** A phone's screen, for the steps that show what a friend who opened the link sees. */
+export const PHONE_VIRTUAL_HEIGHT = 800;
+/** How much of the stage the phone fills, leaving room around it to read as a phone. */
+export const PHONE_FRAME_FILL = 0.9;
+
+/** How long a demo on the lesson screen waits for the app to load before giving up on it. */
+export const APP_LOAD_WAIT_MS = 2500;
+
+/** The intro's animations are drawn at this size and frame rate, then scaled to the stage. */
+export const SCENE_FPS = 30;
+export const SCENE_WIDTH = 1280;
+export const SCENE_HEIGHT = 720;
+/** Long enough for any line at the slowest speed; a scene holds its last frame after its last beat. */
+export const SCENE_FRAMES = SCENE_FPS * 90;

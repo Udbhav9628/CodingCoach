@@ -4,10 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
 import type { ReduceBeat as ReduceBeatData, ReduceValue } from '@coding-coach/content';
 import { CoachSpeech, formatContent, useRevealAfterTyping } from '@coding-coach/coach-core';
-import { Button } from '@coding-coach/ui';
-import { NavArrow } from '@coding-coach/ui';
+import { Button, NavArrow, EASE } from '@coding-coach/ui';
 import { StepTrail } from '../parts/StepTrail';
-import { EASE } from '@coding-coach/ui';
 import { TONE, ValueToken, PickToken, Compare } from '../parts/ReduceTokens';
 import { JOIN, MATHS, FLIP_START, FLIP_EACH, FLIP_SETTLE } from '../constants';
 

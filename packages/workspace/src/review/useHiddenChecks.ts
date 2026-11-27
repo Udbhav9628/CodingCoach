@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
-import { withInputs } from '@coding-coach/sandbox';
-import { mergeRuns, type CheckResult, type OrderSpec } from '@coding-coach/sandbox';
-import { buildSrcDoc, type PreviewFile } from '@coding-coach/sandbox';
+import {
+  buildSrcDoc,
+  mergeRuns,
+  withInputs,
+  type CheckResult,
+  type OrderSpec,
+  type PreviewFile,
+} from '@coding-coach/sandbox';
 
 // Hidden iframes, never the learner's preview, so clicking around can't skew the result.
 

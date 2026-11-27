@@ -20,6 +20,13 @@ export function TourEnd({ tour }: { tour: TourView }) {
 
   if (tour.kind !== 'build' && tour.kind !== 'courseIntro') return null;
   const courseIntro = tour.kind === 'courseIntro';
+  if (courseIntro)
+    return (
+      <Button variant="secondary" size="sm" className="h-8 self-end" onClick={tour.onFinish}>
+        Start lesson 1
+        <ArrowRightIcon className="size-4" />
+      </Button>
+    );
   return (
     <div className="flex flex-wrap items-end justify-between gap-3 border-t border-code-line pt-3">
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-small text-code-text-muted">
@@ -36,7 +43,7 @@ export function TourEnd({ tour }: { tour: TourView }) {
         ))}
       </ul>
       <Button variant="secondary" size="sm" className="h-8" onClick={tour.onFinish}>
-        {courseIntro ? 'Start lesson 1' : tour.recap ? 'Got it, continue' : 'Start building'}
+        {tour.recap ? 'Got it, continue' : 'Start building'}
         <ArrowRightIcon className="size-4" />
       </Button>
     </div>

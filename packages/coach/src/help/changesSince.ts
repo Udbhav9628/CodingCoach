@@ -1,5 +1,4 @@
-import type { PreviewFile } from '@coding-coach/sandbox';
-import type { CheckResult } from '@coding-coach/sandbox';
+import type { PreviewFile, CheckResult } from '@coding-coach/sandbox';
 import type { ChangesSince, CoachHelpRequest } from '@coding-coach/ai';
 import { MAX_EDITS, MAX_LINES, LINE_CAP } from '../constants';
 

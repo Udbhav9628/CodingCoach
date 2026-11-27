@@ -1,4 +1,4 @@
-import type { TourStep } from '../types';
+import type { IntroLessonStep, TourStep } from '../types';
 import type { PreviewFile } from '@coding-coach/sandbox';
 
 // No 'use client': the server imports this too.
@@ -22,4 +22,12 @@ export function filesAt(steps: TourStep[], n: number, seed: PreviewFile[] = []):
     }
   });
   return out;
+}
+
+/** The course intro's scratch files as step `n` of its lesson-screen part starts: the last step's own files at
+ *  or before it, with everything typed since. */
+export function introFilesAt(steps: IntroLessonStep[], n: number): PreviewFile[] {
+  const from = steps.slice(0, n + 1).findLastIndex((step) => step.files);
+  if (from < 0) return [];
+  return filesAt(steps.slice(from), n - from, steps[from].files);
 }

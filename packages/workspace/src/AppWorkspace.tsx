@@ -185,9 +185,12 @@ export function AppWorkspace({
     }
   }
   const filesRef = useRef(files);
+  // On the lesson screen, the course intro runs its scratch code as it changes, but not halfway through a line
+  // the coach is typing, which would not parse yet.
+  const introWorkspace = courseIntro?.workspace;
   const { applied, unsaved, dirty, save, setSavedFiles } = useSavedFiles(
     files,
-    followTyping || !!tour,
+    followTyping || !!tour || (!!introWorkspace && !introWorkspace.typing),
     filesRef,
   );
   const [checking, setChecking] = useState(false);
@@ -364,7 +367,7 @@ export function AppWorkspace({
   // The page on its own, across the whole workspace. Never while the coach walks through: it may
   // point at the code at any step.
   const [previewWide, setPreviewWide] = useState(false);
-  const wide = !!courseIntro || (previewWide && !touring);
+  const wide = courseIntro ? courseIntro.wide : previewWide && !touring;
   useEffect(() => {
     if (!wide) return;
     const onKey = (e: KeyboardEvent) => {
@@ -420,8 +423,9 @@ export function AppWorkspace({
       }}
       className="relative flex h-full w-full flex-col bg-ivory text-ink"
     >
-      {/* The finished app draws the coach's hand itself, inside its own frame. */}
-      {pointer && pointer.kind !== 'courseIntro' && (
+      {/* The finished app draws the coach's hand itself, inside its own frame. On the lesson screen the intro
+          points like any tour. */}
+      {pointer && (pointer.kind !== 'courseIntro' || introWorkspace) && (
         <TourPointer tour={pointer} rootRef={rootRef} frameRef={frameRef} editorRef={editorRef} />
       )}
       {header}
@@ -532,7 +536,7 @@ export function AppWorkspace({
               title={site?.title ?? 'App preview'}
               status={status}
               statusDot={statusDot}
-              courseIntro={courseIntro}
+              courseIntro={courseIntro?.stage ? { stage: courseIntro.stage } : undefined}
               wide={wide}
               canWiden={!touring}
               onToggleWide={() => setPreviewWide((w) => !w)}
@@ -587,9 +591,10 @@ export function AppWorkspace({
             />
           )}
 
+          {/* The coach pointing at the Console opens it, so there is something to see. */}
           <ConsolePanel
             logs={[...logs, ...stoppedLines]}
-            open={consoleOpen}
+            open={consoleOpen || (touring && pointer?.focus === 'console')}
             onToggle={() => setConsoleOpen((o) => !o)}
             className={dim('console')}
           />

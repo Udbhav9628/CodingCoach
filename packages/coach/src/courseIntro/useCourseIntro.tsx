@@ -1,10 +1,15 @@
 'use client';
 
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  COURSE_INTRO_LESSON_STEPS,
   COURSE_INTRO_QUESTIONS,
-  COURSE_INTRO_RECAP,
+  COURSE_INTRO_START_LINE,
   COURSE_INTRO_STEPS,
+  introFilesAt,
+  typeInto,
+  type IntroLessonStep,
+  type IntroScene,
 } from '@coding-coach/content';
 import {
   CLOSING_ACTIONS,
@@ -14,24 +19,44 @@ import {
 } from '@coding-coach/ai';
 import { track } from '@coding-coach/analytics';
 import { formatContent } from '@coding-coach/coach-core';
+import type { PreviewFile } from '@coding-coach/sandbox';
 import type { TourView } from '../tour/types';
+import { useTour, type TourEvent } from '../tour/useTour';
 import { AskBox } from '../shell/AskBox';
 import { Exchange } from '../shell/Exchange';
 import { SuggestedQuestions } from '../shell/SuggestedQuestions';
-import { STRIP_LINK } from '../shell/constants';
+import { NORMAL_SPEED, STRIP_LINK } from '../shell/constants';
 import { AppFrame } from './AppFrame';
 import { ScaledCanvas } from './ScaledCanvas';
-import { estimateStepMs } from './timing';
+import { IntroScenePlayer } from './scenes/IntroScenePlayer';
+import { estimateLineMs, estimateStepMs } from './timing';
 import { useIntroPlayer } from './useIntroPlayer';
 import { FrameBridge } from './frameBridge';
-import { useIntroController } from './useIntroController';
+import { useIntroController, type IntroPlayback } from './useIntroController';
+import { APP_LOAD_WAIT_MS } from './constants';
 
-/** The coach showing the finished app before lesson 1, inside the lesson's own workspace. */
+/** The intro's part on the lesson screen: the scratch project the editor shows instead of the learner's own. */
+export interface IntroWorkspace {
+  files: PreviewFile[];
+  /** The learner changed the scratch code. */
+  edit: (files: PreviewFile[]) => void;
+  notify: (event: TourEvent) => void;
+  /** The coach is typing, so the page waits for the whole line before it runs it. */
+  typing: boolean;
+}
+
+/** The coach showing what the course is for, QuizMe, and the lesson screen, before lesson 1, inside the
+ *  lesson's own workspace. */
 export interface CourseIntro {
-  /** Drives the strip, the header's progress and the recap, like any walkthrough. */
+  /** Drives the strip, the header's progress and the end, like any walkthrough. */
   tour: TourView;
-  /** The finished app, for the preview. */
-  stage: ReactNode;
+  /** What covers the preview: the finished app, an animation, or both. Null on the lesson screen, where the
+   *  preview runs the scratch code. */
+  stage: ReactNode | null;
+  /** The preview across the workspace, hiding the editor. */
+  wide: boolean;
+  /** Set while the intro is on the lesson screen. */
+  workspace?: IntroWorkspace;
   /** The learner is asking a question; the intro holds still until they're done. */
   asking: boolean;
   /** Waiting on the coach's answer. */
@@ -45,6 +70,25 @@ export interface CourseIntro {
 }
 
 const DEV = process.env.NODE_ENV === 'development';
+
+const STAGE = COURSE_INTRO_STEPS;
+const LESSON = COURSE_INTRO_LESSON_STEPS;
+const TOTAL = STAGE.length + LESSON.length;
+const STEP_IDS = [...STAGE.map((s) => s.id), ...LESSON.map((s) => s.id)];
+
+const MINUTES = Math.max(
+  2,
+  Math.round(
+    [...STAGE.map(estimateStepMs), ...LESSON.map((s) => estimateLineMs(s.voice))].reduce(
+      (sum, ms) => sum + ms,
+      0,
+    ) / 60000,
+  ),
+);
+
+/** What the learner is asked to do on a lesson-screen step, for the coach's context. */
+const lessonTurn = (step: IntroLessonStep) =>
+  step.await ? `make the change in the editor that this step asks for ("${step.say}")` : null;
 
 interface Turn {
   role: 'user' | 'assistant';
@@ -67,14 +111,11 @@ const forModel = (history: Turn[]) =>
       content: sent ?? (at ? `(${at}) ${content}` : content),
     }));
 
-const MINUTES = Math.max(
-  2,
-  Math.round(COURSE_INTRO_STEPS.map(estimateStepMs).reduce((sum, ms) => sum + ms, 0) / 60000),
-);
-
-/** Plays the course intro as a walkthrough of the finished QuizMe app. It moves a step at a time and
- *  waits: a press in the app pauses it, a question holds it, and one step is the learner's own tap.
- *  `onDone(true)` is the way into lesson 1; `onDone(false)` is a skip. */
+/** Plays the course intro in two parts. First the stage, across the workspace: the promise and the four parts
+ *  as animations, then QuizMe itself, where one step is the learner's own tap. Then the lesson screen, played
+ *  like a lesson's tour on scratch QuizMe code, where one step is the learner's own edit. One progress, one
+ *  speed and one voice run across both; a question holds either. `onDone(true)` is the way into lesson 1;
+ *  `onDone(false)` is a skip. */
 export function useCourseIntro({
   onDone,
   watching,
@@ -86,8 +127,16 @@ export function useCourseIntro({
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Development only: the actions the browser rejected in the latest answer, with why and the input sent.
+  const [rejected, setRejected] = useState<{ name: string; note: string; input: string }[]>([]);
   const [history, setHistory] = useState<Turn[]>([]);
   const [bridge] = useState(() => new FrameBridge());
+  const [speed, setSpeed] = useState(NORMAL_SPEED);
+  const [muted, setMuted] = useState(false);
+  const [phase, setPhase] = useState<'stage' | 'lesson'>('stage');
+  const [lessonStart, setLessonStart] = useState(0);
+  // The finished app over the lesson screen's preview, for a demo the coach is showing there.
+  const [demoing, setDemoing] = useState(false);
   // Bumped when a question opens or closes, so an answer still speaking can tell it was left.
   const answerRun = useRef(0);
   const stopVoice = useRef<() => void>(() => {});
@@ -96,8 +145,115 @@ export function useCourseIntro({
   // Where the answer being said sits in the history, so a demo's lines can join it as they are spoken.
   const answerAt = useRef(-1);
 
-  const intro = useIntroPlayer(COURSE_INTRO_STEPS, asking);
+  // The scratch project on the lesson screen, and the step it was built for. A step that carries its own files
+  // starts from them, and so does any jump; otherwise the files carry on with what was typed and edited.
+  const [files, setFiles] = useState<PreviewFile[]>([]);
+  const [filesFor, setFilesFor] = useState(-1);
+  const [rebuild, setRebuild] = useState(false);
+  const filesRef = useRef(files);
+  const notifyRef = useRef<(event: TourEvent) => void>(() => {});
+
+  // The lesson-screen part is called first: when the intro moves between its parts in one render, this order
+  // lets the part that is ending stop its voice before the one starting speaks.
+  const lesson = useTour(
+    LESSON,
+    phase === 'lesson',
+    {
+      onCreate: () => {},
+      onAppend: (name, text, before) =>
+        setFiles((prev) =>
+          prev.map((f) =>
+            f.name === name ? { ...f, content: typeInto(f.content, text, before) } : f,
+          ),
+        ),
+      onReset: () => setRebuild(true),
+      onDone: (complete) => onDone(complete),
+      onApply: (name, from, to) => {
+        const next = filesRef.current.map((f) =>
+          f.name === name ? { ...f, content: f.content.replace(from, to) } : f,
+        );
+        setFiles(next);
+        notifyRef.current({ type: 'edit', files: next });
+      },
+    },
+    {
+      kind: 'courseIntro',
+      sound: { rate: speed, muted, setRate: setSpeed, setMuted },
+      startAt: lessonStart,
+      hold: asking,
+    },
+  );
+  const intro = useIntroPlayer(STAGE, asking || phase === 'lesson', { speed, muted });
+
+  useEffect(() => {
+    filesRef.current = files;
+    notifyRef.current = lesson.notify;
+  });
+
+  // The last step of the stage hands over to the lesson screen.
+  if (phase === 'stage' && intro.finished) {
+    setPhase('lesson');
+    setLessonStart(0);
+  }
+
+  const view = phase === 'lesson' ? lesson.view : undefined;
+  const lessonIndex = view?.index ?? -1;
+  if (view && lessonIndex !== filesFor) {
+    const carriesOn = lessonIndex === filesFor + 1 && !rebuild;
+    setFilesFor(lessonIndex);
+    setRebuild(false);
+    if (!carriesOn || LESSON[lessonIndex].files) setFiles(introFilesAt(LESSON, lessonIndex));
+  }
+  if (!view && filesFor !== -1) setFilesFor(-1);
+
+  const index = view ? STAGE.length + view.index : intro.index;
+  const lessonStep = view ? LESSON[view.index] : undefined;
   const { step } = intro;
+
+  const jumpTo = (target: number) => {
+    const n = Math.min(TOTAL - 1, Math.max(0, target));
+    if (n < STAGE.length) {
+      setPhase('stage');
+      intro.jumpTo(n);
+    } else if (view) view.onChapter(n - STAGE.length);
+    else {
+      setLessonStart(n - STAGE.length);
+      setPhase('lesson');
+    }
+  };
+
+  const cover = lessonStep?.cover;
+  const appView = view ? (cover && 'view' in cover ? cover.view : 'home') : step.view;
+  const appUp = !view || (!!cover && 'view' in cover) || demoing;
+
+  const playback: IntroPlayback = {
+    started: intro.started,
+    paused: view ? view.paused : intro.paused,
+    finished: !!view?.isLast,
+    muted,
+    speed,
+    index,
+    total: TOTAL,
+    step: lessonStep
+      ? {
+          id: lessonStep.id,
+          chapter: lessonStep.chapter ?? '',
+          learnerTurn: lessonTurn(lessonStep),
+        }
+      : {
+          id: step.id,
+          chapter: step.chapter,
+          learnerTurn: step.await ? `press ${step.await.tap} in the app` : null,
+        },
+    stepIds: STEP_IDS,
+    start: intro.start,
+    resume: () => {
+      if (view?.paused) view.onPause();
+      else if (!view) intro.resume();
+    },
+    jumpTo,
+    setSpeed,
+  };
 
   const leaveAsk = (restore = true) => {
     answerRun.current += 1;
@@ -106,21 +262,54 @@ export function useCourseIntro({
     // The step's own screen and marks come back, as they did when an answer could only change the screen.
     if (restore && demoed.current) {
       bridge.point(null);
-      bridge.send({ __intro: 'reset', view: step.view });
+      bridge.send({ __intro: 'reset', view: appView });
     }
     demoed.current = false;
+    setDemoing(false);
     setAsking(false);
     setFailed(false);
   };
 
   const coach = useIntroController({
-    intro,
+    intro: playback,
     bridge,
     leaveAsk,
     onDone,
     watching,
     onDemoLine: (line) => appendToAnswer(` ${line}`),
+    showApp: async () => {
+      if (appUp) return true;
+      setDemoing(true);
+      return bridge.attached(APP_LOAD_WAIT_MS);
+    },
+    code: () =>
+      lessonStep
+        ? {
+            open: lessonStep.open ?? files[0]?.name ?? '',
+            files: files.map(({ name, content }) => ({ name, content })),
+          }
+        : null,
   });
+
+  // A cue word reached on the stage: the instructor acts in the app, or rings something else.
+  const fired = useRef({ run: '', n: 0 });
+  const runKey = intro.runKey;
+  const cue = intro.cue;
+  useEffect(() => {
+    if (!runKey) return;
+    if (fired.current.run !== runKey) {
+      fired.current = { run: runKey, n: 0 };
+      // A ring a cue moved is put back where this step wants it.
+      bridge.point(step.point ?? null);
+    }
+    const cues = step.cues ?? [];
+    for (let i = fired.current.n; i < Math.min(cue, cues.length); i++) {
+      const { actions, point } = cues[i];
+      if (actions) void bridge.run(actions, speed);
+      if (point) bridge.point(point);
+    }
+    fired.current.n = Math.max(fired.current.n, cue);
+  }, [runKey, cue, step, speed, bridge]);
 
   const appendToAnswer = (text: string) => {
     const at = answerAt.current;
@@ -137,6 +326,7 @@ export function useCourseIntro({
     setAsking(true);
     setBusy(true);
     setFailed(false);
+    setRejected([]);
     const run = ++answerRun.current;
 
     const questionAt = history.length;
@@ -176,39 +366,32 @@ export function useCourseIntro({
     if (closing && run === answerRun.current) await act(closing);
   };
 
-  /** Runs one action of an answer. Anything but ok is skipped quietly: the learner sees no error. */
+  /** Runs one action of an answer. A rejected action is skipped, so the learner sees nothing, but the
+   *  developer gets the reason and the exact input the model sent, in the console. */
   const act = async (action: IntroActionCall) => {
     const result = await coach.call(action.name, action.input);
     track('intro_action_run', { name: action.name, status: result.status });
-    if (result.status !== 'ok' && DEV) console.info('[coach action] skipped', action.name, result);
+    if (result.status === 'invalid' || result.status === 'not_found') {
+      const input = JSON.stringify(action.input, null, 2);
+      const note = result.note ?? result.status;
+      if (DEV) console.warn(`[coach action] rejected ${action.name}: ${note}`, input);
+      setRejected((r) => [...r, { name: action.name, note, input }]);
+    } else if (result.status !== 'ok' && DEV)
+      console.info('[coach action] skipped', action.name, result);
   };
 
-  const tour: TourView = {
-    kind: 'courseIntro',
-    started: intro.started,
-    onStart: intro.start,
-    minutes: MINUTES,
-    startLine: "Hi, I'm your coach. Let me show you the app you'll build",
-    say: step.voice,
-    typing: false,
-    focus: 'browser',
-    paused: intro.paused || intro.finished,
-    index: intro.index,
-    total: intro.total,
-    isLast: intro.index === intro.total - 1,
+  const shared = {
+    kind: 'courseIntro' as const,
+    index,
+    total: TOTAL,
     chapters: [],
-    yourTurn: intro.yourTurn,
-    recap: COURSE_INTRO_RECAP,
-    editable: true,
-    muted: intro.muted,
-    rate: intro.speed,
-    onPause: intro.togglePause,
-    onHardPause: intro.pause,
-    onBack: intro.back,
-    onForward: () => intro.jumpTo(intro.index + 1),
-    onChapter: intro.jumpTo,
-    onMute: intro.toggleMute,
-    onRate: intro.setSpeed,
+    muted,
+    rate: speed,
+    onBack: () => jumpTo(index - 1),
+    onForward: () => jumpTo(index + 1),
+    onChapter: jumpTo,
+    onMute: () => setMuted((m) => !m),
+    onRate: setSpeed,
     onSkip: () => {
       leaveAsk();
       onDone(false);
@@ -216,37 +399,96 @@ export function useCourseIntro({
     onFinish: () => onDone(true),
   };
 
-  const stage = (
-    <ScaledCanvas>
-      <AppFrame
-        view={step.view}
-        point={asking ? undefined : step.point}
-        run={
-          intro.runKey
-            ? {
-                key: intro.runKey,
-                startView: step.view,
-                actions: step.actions ?? [],
-                speed: intro.speed,
-                keep: step.keep,
-              }
-            : null
+  const tour: TourView = view
+    ? { ...view, ...shared, recap: undefined }
+    : {
+        ...shared,
+        started: intro.started,
+        onStart: intro.start,
+        minutes: MINUTES,
+        startLine: COURSE_INTRO_START_LINE,
+        say: intro.say,
+        cue: intro.cue,
+        typing: false,
+        focus: 'browser',
+        paused: intro.paused,
+        isLast: false,
+        yourTurn: intro.yourTurn,
+        editable: true,
+        onPause: intro.togglePause,
+        onHardPause: intro.pause,
+      };
+
+  // The animation the step plays, if any. Asking puts it away: the coach shows its answers in the app.
+  let scene: { id: IntroScene; run: string | null; cue: number } | null = null;
+  if (view) {
+    if (cover && 'scene' in cover)
+      scene = {
+        id: cover.scene,
+        run: view.paused || asking ? null : `lesson:${view.index}`,
+        cue: view.cue ?? 0,
+      };
+  } else if (step.scene) {
+    scene = { id: step.scene, run: intro.runKey, cue: intro.cue };
+  }
+  // The one-tap animation is drawn beside the app; the others cover it.
+  const sceneBeside = scene?.id === 'partsInApp';
+
+  // What the app plays: on the stage, the step's own run; on the lesson screen, the finished app's cover screen.
+  const appRun = view
+    ? cover && 'view' in cover
+      ? { key: `cover:${view.index}`, startView: appView, actions: [], speed }
+      : null
+    : intro.runKey
+      ? {
+          key: intro.runKey,
+          startView: step.view,
+          actions: step.actions ?? [],
+          speed,
+          keep: step.keep,
         }
-        onActionsDone={intro.actionsFinished}
-        // Taking the mouse pauses the coach, except on the learner's turn, when that is the point.
-        onTouch={() => {
-          if (intro.runKey && !intro.yourTurn) intro.pause();
-        }}
-        awaiting={step.await?.tap}
-        // Doing their turn while a question is open answers it: the tour carries on.
-        onTapped={() => {
-          if (asking) leaveAsk();
-          intro.tapped();
-        }}
-        bridge={bridge}
-      />
-    </ScaledCanvas>
-  );
+      : null;
+
+  const stage =
+    appUp || scene ? (
+      <>
+        {appUp && (
+          <ScaledCanvas phone={!view && !!step.phone && !asking}>
+            <AppFrame
+              view={appView}
+              point={asking || view ? undefined : step.point}
+              run={appRun}
+              onActionsDone={intro.actionsFinished}
+              // Taking the mouse pauses the coach, except on the learner's turn, when that is the point.
+              onTouch={() => {
+                if (view) view.onHardPause();
+                else if (intro.runKey && !intro.yourTurn) intro.pause();
+              }}
+              awaiting={view ? undefined : step.await?.tap}
+              // Doing their turn while a question is open answers it: the tour carries on.
+              onTapped={() => {
+                if (asking) leaveAsk();
+                intro.tapped();
+              }}
+              bridge={bridge}
+            />
+          </ScaledCanvas>
+        )}
+        {scene && !asking && (
+          <div
+            className={`absolute inset-0 ${
+              sceneBeside
+                ? 'pointer-events-none'
+                : scene.id === 'promise'
+                  ? 'bg-code-bg'
+                  : 'bg-ivory'
+            }`}
+          >
+            <IntroScenePlayer scene={scene.id} run={scene.run} cue={scene.cue} speed={speed} />
+          </div>
+        )}
+      </>
+    ) : null;
 
   const lastAnswer = history.at(-1)?.role === 'assistant' ? history.at(-1) : undefined;
   const lastQuestion = busy ? history.at(-1) : lastAnswer ? history.at(-2) : undefined;
@@ -261,6 +503,19 @@ export function useCourseIntro({
         <Exchange question={lastQuestion?.content} answer={formatContent(lastAnswer.content)} />
       ) : (
         <SuggestedQuestions questions={COURSE_INTRO_QUESTIONS} onAsk={(q) => void ask(q)} />
+      )}
+      {DEV && rejected.length > 0 && (
+        <div className="flex flex-col gap-2 text-caption text-warning">
+          <p>Dev: the browser rejected {rejected.length} action(s) from this reply.</p>
+          {rejected.map((r, i) => (
+            <div key={i} className="flex flex-col gap-1">
+              <p className="break-all">
+                {r.name}: {r.note}
+              </p>
+              <pre className="whitespace-pre-wrap break-all text-code-text-muted">{r.input}</pre>
+            </div>
+          ))}
+        </div>
       )}
       {failed && (
         <p className="text-small text-warning">
@@ -283,12 +538,25 @@ export function useCourseIntro({
   return {
     tour,
     stage,
+    wide: !view || !!lessonStep?.wide,
+    workspace: view
+      ? {
+          files,
+          edit: (next) => {
+            setFiles(next);
+            lesson.notify({ type: 'edit', files: next });
+          },
+          notify: lesson.notify,
+          typing: view.typing,
+        }
+      : undefined,
     asking,
     thinking: busy,
     onAsk: () => (asking ? leaveAsk() : setAsking(true)),
     panel,
     replay: () => {
       leaveAsk();
+      setPhase('stage');
       intro.replay();
       intro.start();
     },

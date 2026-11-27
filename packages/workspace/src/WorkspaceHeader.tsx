@@ -119,11 +119,12 @@ export function WorkspaceHeader({
               </button>
             </Tooltip>
           )}
-          {/* The finished app isn't the learner's page, so there is nothing to submit yet. */}
-          {!courseIntro && (
+          {/* The finished app isn't the learner's page, so there is nothing to submit yet. On the lesson screen
+              the intro shows where Submit is, still off. */}
+          {(!courseIntro || courseIntro.workspace) && (
             <span data-tour="submit" className={submit.className}>
               <Tooltip
-                label={tour ? 'Available after the walkthrough' : 'Check your page'}
+                label={tour || courseIntro ? 'Available after the walkthrough' : 'Check your page'}
                 side="bottom"
                 align="end"
               >

@@ -36,6 +36,8 @@ interface Callbacks {
   onReset: (files: PreviewFile[]) => void;
   /** `complete`: they watched to the end, so keep what's on screen (their edit included). */
   onDone: (complete: boolean) => void;
+  /** A second hint with `apply`: the coach makes the change in the learner's file. */
+  onApply?: (file: string, from: string, to: string) => void;
 }
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
@@ -58,25 +60,42 @@ interface PlayerOptions {
    *  It starts at once (the click on Ask already allowed sound), and the
    *  editor stays theirs the whole time.
    *  `bridge`: the coach adding the next goal's page. It starts at once, ends
-   *  itself after the last line, and locks the editor like the intro. */
-  kind?: 'build' | 'help' | 'bridge';
+   *  itself after the last line, and locks the editor like the intro.
+   *  `courseIntro`: the course intro's steps on the lesson screen. It starts at
+   *  once and waits on its last step, like a lesson's tour. */
+  kind?: 'build' | 'help' | 'bridge' | 'courseIntro';
   /** Files already on screen when this run starts. Back rebuilds from these. */
   seed?: PreviewFile[];
+  /** Speed and sound owned by whoever plays this tour inside something longer, so they carry across. */
+  sound?: {
+    rate: number;
+    muted: boolean;
+    setRate: (rate: number) => void;
+    setMuted: (muted: boolean) => void;
+  };
+  /** The step a run opens on. */
+  startAt?: number;
+  /** Holds the tour still without pausing it, while the learner asks something; it says its line again after. */
+  hold?: boolean;
 }
 
 export function useTour(
   steps: TourStep[] | undefined,
   active: boolean,
   cb: Callbacks,
-  { kind = 'build', seed }: PlayerOptions = {},
+  { kind = 'build', seed, sound, startAt = 0, hold = false }: PlayerOptions = {},
 ): { view: TourView | undefined; notify: (e: TourEvent) => void } {
   const autoStart = kind !== 'build';
   const [started, setStarted] = useState(autoStart);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('main');
   const [paused, setPaused] = useState(false);
-  const [muted, setMuted] = useState(false);
-  const [rate, setRate] = useState(NORMAL_SPEED);
+  const [ownMuted, setOwnMuted] = useState(false);
+  const [ownRate, setOwnRate] = useState(NORMAL_SPEED);
+  const muted = sound?.muted ?? ownMuted;
+  const rate = sound?.rate ?? ownRate;
+  const setMuted = sound?.setMuted ?? setOwnMuted;
+  const setRate = sound?.setRate ?? setOwnRate;
   const [nonce, setNonce] = useState(0);
   const [clipEnded, setClipEnded] = useState<string | null>(null);
   const [typedDoneFor, setTypedDoneFor] = useState(-1);
@@ -105,7 +124,7 @@ export function useTour(
     setRunFor(active);
     setStepsFor(steps);
     setStarted(autoStart);
-    setIndex(0);
+    setIndex(startAt);
     setPhase('main');
     setPaused(false);
     setTyping(false);
@@ -113,12 +132,15 @@ export function useTour(
     setTypedDoneFor(-1);
     setClipEnded(null);
   }
+  // Only a tour that was playing stops the voice: one that never started may share the page with another voice.
+  const wasActive = useRef(active);
   useEffect(() => {
     typed.current = {};
-    if (!active) {
+    if (!active && wasActive.current) {
       audioRef.current?.pause();
       if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
     }
+    wasActive.current = active;
   }, [active]);
 
   useEffect(() => {
@@ -139,7 +161,7 @@ export function useTour(
 
   const step = steps?.[index];
   const isLast = !!steps && index === steps.length - 1;
-  const running = active && started && !!step;
+  const running = active && started && !!step && !hold;
   const key = `${index}|${phase}|${nonce}`;
   const line = !step
     ? undefined
@@ -264,7 +286,7 @@ export function useTour(
       }
     }, 100);
     return () => clearInterval(id);
-  }, [running, paused, key, clip, line, muted, rate, phase, step]);
+  }, [running, paused, key, clip, line, muted, rate, phase, step, setMuted]);
 
   useEffect(() => {
     if (!running || paused || !step) return;
@@ -275,8 +297,13 @@ export function useTour(
       else if (!isLast) t = setTimeout(() => goTo(index + 1, false), NEXT_GAP_MS);
       else if (kind === 'bridge') t = setTimeout(() => handlers.current.onDone(true), NEXT_GAP_MS);
     }
-    if (phase === 'nudge' && ended && step.await?.nudge2)
-      t = setTimeout(() => setPhase((p) => (p === 'nudge' ? 'nudge2' : p)), NUDGE_AFTER_MS);
+    if (phase === 'nudge' && ended && step.await?.nudge2) {
+      const apply = step.await.nudge2.apply;
+      t = setTimeout(() => {
+        setPhase((p) => (p === 'nudge' ? 'nudge2' : p));
+        if (apply) handlers.current.onApply?.(apply.file, apply.from, apply.to);
+      }, NUDGE_AFTER_MS);
+    }
     if (phase === 'success' && ended && !isLast)
       t = setTimeout(() => goTo(index + 1, false), NEXT_GAP_MS + 300);
     return () => clearTimeout(t);
@@ -366,6 +393,7 @@ export function useTour(
     notify,
     view: {
       kind,
+      cue: phase === 'main' ? cueIdx : 0,
       started,
       minutes: Math.max(
         1,

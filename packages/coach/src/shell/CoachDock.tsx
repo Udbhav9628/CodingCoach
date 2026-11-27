@@ -19,6 +19,7 @@ import {
   PlayIcon,
   VolumeIcon,
 } from '@coding-coach/ui';
+import type { TourRegion } from '@coding-coach/content';
 import type { TourView } from '../tour/types';
 import { CoachMark } from './CoachMark';
 import { SPEEDS, STRIP_LINK } from './constants';
@@ -224,7 +225,12 @@ function TourControls({
     <div className="flex shrink-0 items-center">
       {stepped && (
         <>
-          <IconButton label="Go back one step" onClick={tour.onBack} disabled={tour.index === 0}>
+          <IconButton
+            label="Go back one step"
+            onClick={tour.onBack}
+            disabled={tour.index === 0}
+            region="back"
+          >
             <SkipBackIcon className="size-4" />
           </IconButton>
           <IconButton label="Go to the next step" onClick={tour.onForward} disabled={tour.isLast}>
@@ -239,6 +245,7 @@ function TourControls({
           label={captions ? 'Hide captions' : 'Show captions'}
           onClick={onCaptions}
           pressed={captions}
+          region="captions"
         >
           <CaptionsIcon className="size-4" />
         </IconButton>
@@ -246,7 +253,7 @@ function TourControls({
       <IconButton label={tour.muted ? 'Turn sound on' : 'Turn sound off'} onClick={tour.onMute}>
         {tour.muted ? <MuteIcon className="size-4" /> : <VolumeIcon className="size-4" />}
       </IconButton>
-      <IconButton label={tour.paused ? 'Continue' : 'Pause'} onClick={tour.onPause}>
+      <IconButton label={tour.paused ? 'Continue' : 'Pause'} onClick={tour.onPause} region="pause">
         {tour.paused ? <PlayIcon className="size-4" /> : <PauseIcon className="size-4" />}
       </IconButton>
       {onShowApp && (
@@ -280,7 +287,7 @@ function SpeedMenu({ rate, onRate }: { rate: number; onRate: (rate: number) => v
     </button>
   );
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} data-tour="speed" className="relative">
       {/* The tooltip would sit on top of the open list. */}
       <Tooltip label="Change how fast I talk" off={open}>
         {button}
@@ -315,19 +322,21 @@ function SpeedMenu({ rate, onRate }: { rate: number; onRate: (rate: number) => v
   );
 }
 
-/** An icon button whose short tooltip is also its accessible name. */
+/** An icon button whose short tooltip is also its accessible name. `region` names it for the coach's pointer. */
 function IconButton({
   label,
   onClick,
   children,
   disabled,
   pressed,
+  region,
 }: {
   label: string;
   onClick: () => void;
   children: ReactNode;
   disabled?: boolean;
   pressed?: boolean;
+  region?: TourRegion;
 }) {
   return (
     <Tooltip label={label}>
@@ -337,6 +346,7 @@ function IconButton({
         aria-label={label}
         aria-pressed={pressed}
         disabled={disabled}
+        data-tour={region}
         className={`${ICON} disabled:pointer-events-none disabled:opacity-40 ${pressed ? 'text-code-text' : ''}`}
       >
         {children}

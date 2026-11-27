@@ -1,8 +1,7 @@
 import { useRef, useState } from 'react';
 import { filesAt, typeInto, type TopicTask, type TourStep } from '@coding-coach/content';
 import { useTour, type TourEvent } from '@coding-coach/coach';
-import type { PreviewFile } from '@coding-coach/sandbox';
-import type { CheckResult } from '@coding-coach/sandbox';
+import type { PreviewFile, CheckResult } from '@coding-coach/sandbox';
 import { draftKey, goalsKey, loadDraft, tourKey } from './drafts';
 
 function shouldTour(task: TopicTask | undefined, verify: boolean): boolean {

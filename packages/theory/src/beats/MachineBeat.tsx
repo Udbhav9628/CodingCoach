@@ -4,9 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { MachineBeat as MachineBeatData, MachineLane } from '@coding-coach/content';
 import { CoachSpeech, formatContent, useTypewriter } from '@coding-coach/coach-core';
-import { Button } from '@coding-coach/ui';
-import { NavArrow } from '@coding-coach/ui';
-import { EASE } from '@coding-coach/ui';
+import { Button, NavArrow, EASE } from '@coding-coach/ui';
 import { Lane, RowLane, StepLane } from '../parts/MachineLanes';
 import { LANE_STAGGER, LANE_DURATION, NOTE_AT, APP_AT, NEXT_AT } from '../constants';
 

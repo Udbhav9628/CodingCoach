@@ -4,8 +4,7 @@ import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTour } from '../tour/useTour';
 import type { TourView } from '../tour/types';
 import { findLesson, type Lesson, type TourStep } from '@coding-coach/content';
-import type { PreviewFile } from '@coding-coach/sandbox';
-import type { CheckResult } from '@coding-coach/sandbox';
+import type { PreviewFile, CheckResult } from '@coding-coach/sandbox';
 import { askCoachHelp } from '@coding-coach/ai';
 import type {
   AttachedCode,

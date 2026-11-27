@@ -9,9 +9,7 @@ import {
   useTypewriter,
   useRevealAfterTyping,
 } from '@coding-coach/coach-core';
-import { Button } from '@coding-coach/ui';
-import { NavArrow } from '@coding-coach/ui';
-import { EASE } from '@coding-coach/ui';
+import { Button, NavArrow, EASE } from '@coding-coach/ui';
 
 interface Props {
   beat: ArenaBeatData;

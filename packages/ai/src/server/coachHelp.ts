@@ -284,30 +284,15 @@ function toSteps(reply: Reply, req: CoachHelpRequest): TourStep[] | null {
   return steps.length ? steps : null;
 }
 
-function logCoachHelpStructure(label: string, value: unknown) {
-  console.log(`[coach-help] ${label}\n${JSON.stringify(value, null, 2)}`);
-}
-
 export async function coachHelp(
   req: CoachHelpRequest,
   distinctId: string,
 ): Promise<CoachHelpResponse | null> {
-  logCoachHelpStructure('currentProblem', currentProblem(req.messages));
-
   const standing = standingOf(req);
-  logCoachHelpStructure('standingOf', standing);
-
   const lessons = allLessons();
-  logCoachHelpStructure(
-    'allLessons',
-    lessons.map((l) => ({ id: l.id, title: l.title })),
-  );
-
   let correction: string | undefined;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const helpUserMessage = buildCoachHelpMessage(req, standing, correction);
-    console.log(`[coach-help] attempt ${attempt} buildCoachHelpMessage\n${helpUserMessage}`);
-
     const raw = await askModel({
       feature: 'coach-help',
       mode: coachHelpMode(req),
@@ -327,7 +312,6 @@ export async function coachHelp(
       distinctId,
     });
     const json = parseJson(raw);
-    logCoachHelpStructure(`attempt ${attempt} parseJson`, json);
     const parsed = ScriptSchema.safeParse(json);
     if (!parsed.success) {
       // Name the fields that were wrong, so the rewrite can fix exactly those.
@@ -344,42 +328,26 @@ export async function coachHelp(
       continue;
     }
     let reply = parsed.data;
-    logCoachHelpStructure(`attempt ${attempt} ScriptSchema (reply)`, reply);
-
-    const brokenReason = broken(reply, req);
-    logCoachHelpStructure(`attempt ${attempt} broken`, brokenReason);
-    correction = brokenReason ?? undefined;
+    correction = broken(reply, req) ?? undefined;
     if (correction) {
       console.warn(`[coach-help] attempt ${attempt}: ${correction}`);
       if (attempt < MAX_ATTEMPTS) continue;
       reply = repaired(reply, req);
-      logCoachHelpStructure(`attempt ${attempt} repaired`, reply);
     }
 
     const steps = toSteps(reply, req);
-    logCoachHelpStructure(`attempt ${attempt} toSteps`, steps);
-    if (!steps) {
-      logCoachHelpStructure('coachHelp return', null);
-      return null;
-    }
+    if (!steps) return null;
 
     const chat = isChat(reply.kind);
-    logCoachHelpStructure(`attempt ${attempt} isChat`, chat);
-
     const repeat = !chat && repeatsSlip(reply, standing);
-    logCoachHelpStructure(`attempt ${attempt} repeatsSlip`, repeat);
 
     // A lesson id the model made up, or one ahead of them, is dropped.
     const lesson: Lesson | undefined = chat
       ? undefined
       : lessons.find((l) => l.id === reply.lesson);
     const ask = chat ? undefined : toAsk(reply, req);
-    logCoachHelpStructure(`attempt ${attempt} toAsk`, ask);
 
     const asked = chat ? undefined : askedOf(reply, req);
-    logCoachHelpStructure(`attempt ${attempt} askedOf`, asked);
-
-    if (ask) logCoachHelpStructure(`attempt ${attempt} describeAsk`, describeAsk(ask));
 
     const response: CoachHelpResponse = {
       steps: repeat ? namingRepeat(steps) : steps,
@@ -391,9 +359,7 @@ export async function coachHelp(
       ...(lesson ? { lesson: { id: lesson.id, title: lesson.title } } : {}),
       ...(!chat && reply.slip ? { slip: reply.slip } : {}),
     };
-    logCoachHelpStructure('coachHelp return', response);
     return response;
   }
-  logCoachHelpStructure('coachHelp return', null);
   return null;
 }

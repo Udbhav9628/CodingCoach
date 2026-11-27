@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  COURSE_INTRO_STEPS,
   QUIZME_TARGETS,
   type IntroAction,
   type IntroTarget,
@@ -22,7 +21,6 @@ import { holdFor, speak } from '../tour/speak';
 import { SPEEDS } from '../shell/constants';
 import type { FrameBridge } from './frameBridge';
 import { SCREEN_DRAW_MS } from './constants';
-import type { useIntroPlayer } from './useIntroPlayer';
 
 const ALL_TARGETS = Object.keys(QUIZME_TARGETS) as IntroTargetId[];
 // What is read off the screen with every question: everything but the targets the app's data already covers.
@@ -36,8 +34,31 @@ type CallIntroTool = <N extends IntroToolName>(
   input: IntroToolArgs<N> | Record<string, unknown>,
 ) => Promise<IntroToolResult>;
 
+/** The intro as its tools see it: one list of steps across the app and the lesson screen. */
+export interface IntroPlayback {
+  started: boolean;
+  paused: boolean;
+  /** On the last step, with only lesson 1 left to start. */
+  finished: boolean;
+  muted: boolean;
+  speed: number;
+  index: number;
+  total: number;
+  step: { id: string; chapter: string; learnerTurn: string | null };
+  stepIds: string[];
+  start: () => void;
+  resume: () => void;
+  jumpTo: (index: number) => void;
+  setSpeed: (speed: number) => void;
+}
+
 interface Deps {
-  intro: ReturnType<typeof useIntroPlayer>;
+  intro: IntroPlayback;
+  /** Puts the app up for a demo, if it isn't already (on the lesson screen it is only there when needed).
+   *  False if it didn't load. */
+  showApp: () => Promise<boolean>;
+  /** The scratch code on the lesson screen, while the intro is there. */
+  code: () => IntroContext['code'];
   bridge: FrameBridge;
   /** Closes the question, which lets the tour play again. `restore: false` leaves the app as the coach left
    *  it, for when the intro is ending anyway. */
@@ -220,7 +241,7 @@ export function useIntroController(deps: Deps) {
       const { intro: now } = latest.current;
       release();
       if (!now.started) now.start();
-      if (now.step.await) {
+      if (now.step.learnerTurn) {
         now.jumpTo(now.index + 1);
         return { status: 'ok', note: "Skipped the learner's turn and went on to the next step." };
       }
@@ -231,7 +252,7 @@ export function useIntroController(deps: Deps) {
     goToStep: async ({ stepId, say }) => {
       if (!(await announce(say))) return { status: 'refused', note: 'Cut off before moving on.' };
       const { intro: now } = latest.current;
-      const index = COURSE_INTRO_STEPS.findIndex((s) => s.id === stepId);
+      const index = now.stepIds.indexOf(stepId);
       release();
       if (!now.started) now.start();
       now.jumpTo(index);
@@ -249,6 +270,10 @@ export function useIntroController(deps: Deps) {
         bridge.stop();
         wake();
       };
+      if (!(await latest.current.showApp())) {
+        stopDemo.current = () => {};
+        return { status: 'refused', note: 'The app did not load in time.' };
+      }
       bridge.point(null);
       const skipped: string[] = [];
       let said = 0;
@@ -308,6 +333,7 @@ export function useIntroController(deps: Deps) {
     if (!schema) return { status: 'invalid', note: `There is no tool called ${String(name)}.` };
     const parsed = schema.safeParse(input);
     if (!parsed.success) {
+      // The reason names the exact field, so a bad reply can be fixed from the log.
       return {
         status: 'invalid',
         note: parsed.error.issues
@@ -341,7 +367,7 @@ export function useIntroController(deps: Deps) {
         chapter: now.step.chapter,
         index: now.index,
         total: now.total,
-        learnerTurn: now.step.await?.tap ?? null,
+        learnerTurn: now.step.learnerTurn,
       },
       watching: latest.current.watching,
       state,
@@ -349,6 +375,7 @@ export function useIntroController(deps: Deps) {
       muted: now.muted,
       screen: seen.screen,
       shown: seen.shown,
+      code: latest.current.code(),
       recent: activity.recent(),
     };
   };

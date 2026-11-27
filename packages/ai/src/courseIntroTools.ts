@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  COURSE_INTRO_LESSON_STEPS,
   COURSE_INTRO_STEPS,
   INTRO_TARGET_IDS,
   INTRO_VIEWS,
@@ -11,7 +12,31 @@ import {
 // and what the browser checks before running it, so the instruction and the tool live side by side.
 // The order here is the order the prompt lists them in.
 
-const STEP_IDS = COURSE_INTRO_STEPS.map((s) => s.id) as [string, ...string[]];
+/** One step of the intro, as the model sees it. `lessonScreen` marks the steps on the lesson screen. */
+export interface IntroScriptStep {
+  id: string;
+  chapter: string;
+  voice: string;
+  lessonScreen: boolean;
+}
+
+/** Every step of the intro in order: the app first, then the lesson screen. */
+export const INTRO_SCRIPT: IntroScriptStep[] = [
+  ...COURSE_INTRO_STEPS.map(({ id, chapter, voice }) => ({
+    id,
+    chapter,
+    voice,
+    lessonScreen: false,
+  })),
+  ...COURSE_INTRO_LESSON_STEPS.map(({ id, chapter, voice }) => ({
+    id,
+    chapter: chapter ?? '',
+    voice,
+    lessonScreen: true,
+  })),
+];
+
+const STEP_IDS = INTRO_SCRIPT.map((s) => s.id) as [string, ...string[]];
 
 const view = z.enum(INTRO_VIEWS);
 const target = z.enum(INTRO_TARGET_IDS);
@@ -204,6 +229,13 @@ export const IntroContextSchema = z.object({
   screen: IntroScreenSchema.nullable(),
   /** Every target visible on the screen and what it says, so the model never has to ask. */
   shown: z.array(IntroShownSchema),
+  /** On the lesson screen: the scratch QuizMe code in the editor, as it is now (their edits included). */
+  code: z
+    .object({
+      open: z.string(),
+      files: z.array(z.object({ name: z.string(), content: z.string() })),
+    })
+    .nullable(),
   recent: z.array(IntroActivitySchema),
 });
 export type IntroContext = z.infer<typeof IntroContextSchema>;

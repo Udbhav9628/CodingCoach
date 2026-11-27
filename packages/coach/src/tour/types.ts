@@ -13,6 +13,8 @@ export interface TourView {
   /** What the strip offers before Play. Defaults to watching the coach build the page. */
   startLine?: string;
   say: string;
+  /** How many of the step's cue words have been said, for an animation that moves on with them. */
+  cue?: number;
   at?: TourTarget;
   typing: boolean;
   /** `none`: nothing is being pointed at, so nothing dims (a reply with no target). */

@@ -82,6 +82,7 @@ export function LessonHeader({ crumbs, progress, chapters, actions, onBack }: Pr
                 )}
                 <span
                   aria-current={last ? 'page' : undefined}
+                  data-tour={last ? 'lesson' : undefined}
                   className={last ? 'truncate font-medium text-ink' : 'shrink-0 text-secondary'}
                 >
                   {crumb}

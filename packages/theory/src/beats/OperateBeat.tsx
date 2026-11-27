@@ -4,9 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { OperateBeat as OperateBeatData } from '@coding-coach/content';
 import { CoachSpeech, formatContent, useTypewriter } from '@coding-coach/coach-core';
-import { Button } from '@coding-coach/ui';
-import { NavArrow } from '@coding-coach/ui';
-import { EASE } from '@coding-coach/ui';
+import { Button, NavArrow, EASE } from '@coding-coach/ui';
 import { ValueBox, CodeLine, SwapStrip } from '../parts/OperateParts';
 import {
   WIRE_AT,

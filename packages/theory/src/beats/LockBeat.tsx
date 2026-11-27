@@ -9,9 +9,7 @@ import {
   useTypewriter,
   useRevealAfterTyping,
 } from '@coding-coach/coach-core';
-import { Button } from '@coding-coach/ui';
-import { NavArrow } from '@coding-coach/ui';
-import { EASE } from '@coding-coach/ui';
+import { Button, NavArrow, EASE } from '@coding-coach/ui';
 
 // The value tries to change, snaps back, and only then does the error appear. The payoff types below that proof, not in the opening slot.
 

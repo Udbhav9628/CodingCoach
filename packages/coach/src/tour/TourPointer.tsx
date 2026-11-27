@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { TourTarget } from '@coding-coach/content';
 import type { Rect, TourView } from './types';
-import { arc, same, lineRangeOf, partRangeOf, resolve } from './PointerParts';
+import { arc, same, lineRangeOf, partRangeOf, resolve } from './pointerGeometry';
 import { MEASURE_MS } from '../constants';
 import { CoachMark } from '../shell/CoachMark';
 

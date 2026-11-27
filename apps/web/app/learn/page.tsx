@@ -97,6 +97,10 @@ function LearnPageContent() {
     );
     // A goal that has passed since Submit no longer belongs in its list of issues.
     const passedLabels = new Set((goalResults ?? []).filter((r) => r.pass).map((r) => r.label));
+    // On the lesson screen the course intro has the editor: its scratch code, never the learner's own files.
+    const introSpace = intro.courseIntro?.workspace;
+    const lessonTour = introSpace ? undefined : project.coachView;
+    const notifyTour = introSpace?.notify ?? project.tourNotify;
     stageContent = (
       <div className="h-full w-full lg:flex lg:flex-row gap-0 relative">
         {project.files && (
@@ -120,29 +124,33 @@ function LearnPageContent() {
             onGoalRequestDone={project.goalShowDone}
             showBlank={appProject.showBlank}
             onBack={backToDemo}
-            files={project.files}
-            originalFiles={appProject.files}
+            files={introSpace?.files ?? project.files}
+            originalFiles={introSpace?.files ?? appProject.files}
             keep={appProject.keep}
-            onFilesChange={project.edit}
+            onFilesChange={introSpace?.edit ?? project.edit}
             checkScript={appProject.check}
             editable={appProject.editable}
             maxFiles={appProject.maxFiles}
             pageSpots={appProject.pageSpots}
             site={appProject.site}
-            persistKey={currentTask && !project.coachOn ? draftKey(currentTask.id) : undefined}
-            tour={project.coachView}
+            persistKey={
+              currentTask && !project.coachOn && !introSpace ? draftKey(currentTask.id) : undefined
+            }
+            tour={lessonTour}
             tourLeaveAt={appProject.tour?.leaveAt}
             onReplayTour={appProject.tour && !project.coachOn ? project.replayTour : undefined}
-            onTourFileTap={(file) => project.tourNotify({ type: 'file', file })}
-            followTyping={!!project.coachView?.typing}
+            onTourFileTap={(file) => notifyTour({ type: 'file', file })}
+            followTyping={!!(introSpace ? intro.courseIntro?.tour.typing : lessonTour?.typing)}
             reviewStatus={review.reviewStatus}
             coachingIssues={review.coachingIssues.filter((issue) => !passedLabels.has(issue.what))}
             onIssueFixed={review.onIssueFixed}
             onSubmit={review.onSubmit}
             onAppClick={(id) => {
-              project.tourNotify({ type: 'app', id });
+              notifyTour({ type: 'app', id });
             }}
-            editorLocked={!!project.coachView && !project.coachView.editable}
+            editorLocked={
+              introSpace ? !intro.courseIntro?.tour.editable : !!lessonTour && !lessonTour.editable
+            }
             courseIntro={intro.courseIntro}
             onShowApp={intro.showAppAgain}
           />

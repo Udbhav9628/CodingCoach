@@ -23,10 +23,13 @@ const actionMs = (action: IntroAction): number => {
   }
 };
 
+/** How long a line takes to say at normal speed. */
+export const estimateLineMs = (voice: string): number =>
+  Math.max(SPEECH_MIN_MS, voice.split(/\s+/).filter(Boolean).length * SPEECH_MS_PER_WORD);
+
 /** How long a step takes at normal speed: whichever is longer, the talking or the doing, plus the pause before the next. */
 export function estimateStepMs(step: IntroStep): number {
-  const words = step.voice.split(/\s+/).length;
-  const speaking = Math.max(SPEECH_MIN_MS, words * SPEECH_MS_PER_WORD);
+  const speaking = estimateLineMs(step.voice);
   const acting = (step.actions ?? []).reduce((sum, action) => sum + actionMs(action), 0);
   return Math.max(speaking, acting) + NEXT_GAP_MS;
 }

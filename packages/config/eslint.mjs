@@ -8,6 +8,8 @@ const eslintConfig = defineConfig([
   ...nextTs,
   eslintConfigPrettier,
   { settings: { next: { rootDir: 'apps/web' } } },
+  // One import line per module (a type-only line beside it is fine).
+  { rules: { 'import/no-duplicates': 'error' } },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

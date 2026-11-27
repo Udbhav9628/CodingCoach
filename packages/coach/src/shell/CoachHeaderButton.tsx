@@ -19,6 +19,7 @@ export function CoachHeaderButton({ state, shortcut, onClick }: Props) {
         type="button"
         onClick={onClick}
         aria-label={LABEL[state]}
+        data-tour="coach"
         className={`relative flex h-8 items-center gap-2 rounded-button border px-3 text-small font-medium text-ink transition-colors hover:bg-subtle ${FOCUS_RING} ${
           state === 'idle' ? 'border-line bg-paper' : 'border-coach bg-coach-pale'
         }`}

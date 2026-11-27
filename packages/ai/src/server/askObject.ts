@@ -36,15 +36,13 @@ const openaiOptions: OpenAILanguageModelResponsesOptions = {
 
 type Kind = NonNullable<AnalyticsEvents['ai_chat_error']['kind']>;
 
-interface ObjectCall<W, R> {
+interface ObjectCall<W> {
   feature: string;
   /** This feature's task and reply format. The master prompt goes before it. */
   mode: string;
   messages: { role: 'user' | 'assistant'; content: string }[];
-  /** The shape sent to OpenAI's strict mode: every field required, no length limits. */
+  /** The shape sent to OpenAI's strict mode, which shapes the reply. Every field required, no length limits. */
   schema: z.ZodType<W>;
-  /** The feature's own rules, checked on the reply after the wire shape has passed. */
-  result: z.ZodType<R>;
   distinctId: string;
 }
 
@@ -61,16 +59,16 @@ function failureOf(error: unknown, timedOut: boolean): { kind: Kind; status: num
 
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
-/** The model's reply as the feature's object. Null when the reply is unusable; throws when the call
- *  itself fails (HTTP, network, timeout), so the route answers with its usual error. */
-export async function askObject<W, R>({
+/** The model's reply as the feature's object, returned as the model wrote it. Null only when the SDK gets no
+ *  object at all; throws when the call itself fails (HTTP, network, timeout), so the route answers with its
+ *  usual error. */
+export async function askObject<W>({
   feature,
   mode,
   messages,
   schema,
-  result,
   distinctId,
-}: ObjectCall<W, R>): Promise<R | null> {
+}: ObjectCall<W>): Promise<W | null> {
   if (!process.env.LLM_KEY) throw new Error('LLM_KEY is not configured');
 
   trackServer(distinctId, 'ai_chat_requested', { model, feature });
@@ -79,9 +77,6 @@ export async function askObject<W, R>({
 
   const signal = AbortSignal.timeout(MODEL_TIMEOUT_MS);
   const started = Date.now();
-  console.info(`Master Prompt = ${MASTER_PROMPT}`);
-  console.info(`Mode = ${mode}`);
-  console.info(`Messages = ${messages}`);
   try {
     const reply = await generateText({
       model: provider(model),
@@ -113,13 +108,7 @@ export async function askObject<W, R>({
       });
     }
 
-    const checked = result.safeParse(reply.output);
-    if (!checked.success) {
-      console.warn(`[${feature}] reply broke the feature's rules:`, reply.text.slice(0, 800));
-      fail('invalid_output', null, checked.error.issues.map((i) => i.message).join('; '));
-      return null;
-    }
-    return checked.data;
+    return reply.output;
   } catch (error) {
     const { kind, status } = failureOf(error, signal.aborted);
     fail(kind, status, message(error).slice(0, 200));
