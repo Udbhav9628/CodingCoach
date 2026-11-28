@@ -43,8 +43,13 @@ export interface TopicTask {
       readOnly?: boolean;
     }[];
     // Runs in a fresh copy of the app on Submit and must click something, so a typed-in answer
-    // fails. `detail` states the symptom, never the expected value.
-    check: string;
+    // fails. `detail` states the symptom, never the expected value. A task has this or `review`.
+    check?: string;
+    // Submit asks the coach instead of running `check`: the model reads the learner's files against
+    // `target` and decides pass or fail. For a page whose source is the point (a tag left open, the
+    // wrong tag), which a script reading the rendered page can't judge. `checklist` is what it must
+    // hold, as outcomes; `target` is the page it should match.
+    review?: { target: string; checklist: string[] };
     // `'open'`: the learner adds and deletes files, an empty project is normal, and work survives
     // a reload. `'fixed'` (default): the file list is fixed.
     editable?: 'fixed' | 'open';

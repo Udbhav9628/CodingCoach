@@ -29,6 +29,8 @@ const measure = (box: HTMLElement, phone: boolean): Fit => {
     box.clientWidth < PHONE_STAGE_WIDTH
       ? Math.min(1, box.clientWidth / PHONE_VIRTUAL_WIDTH)
       : Math.min(box.clientWidth / MIN_VIRTUAL_WIDTH, box.clientHeight / VIRTUAL_HEIGHT);
+  // An empty box (before its first layout) has no scale to draw at, and dividing by it gives NaN.
+  if (!scale) return { scale: 0, width: 0, height: 0 };
   return { scale, width: box.clientWidth / scale, height: box.clientHeight / scale };
 };
 

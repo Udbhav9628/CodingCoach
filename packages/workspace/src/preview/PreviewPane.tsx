@@ -24,6 +24,8 @@ interface Props {
   statusDot: string;
   /** While the course intro runs, its finished app is drawn over the learner's page. */
   courseIntro?: { stage: ReactNode };
+  /** A lesson tour's animation, drawn over the learner's page while its step plays. */
+  scene?: ReactNode;
   wide: boolean;
   canWiden: boolean;
   onToggleWide: () => void;
@@ -44,6 +46,7 @@ export function PreviewPane({
   status,
   statusDot,
   courseIntro,
+  scene,
   wide,
   canWiden,
   onToggleWide,
@@ -54,6 +57,8 @@ export function PreviewPane({
   children,
 }: Props) {
   const intro = !!courseIntro;
+  // What a browser tab shows: the page's title, or the file's name when it has none.
+  const tab = /<title>([^<]*)<\/title>/i.exec(srcDoc)?.[1]?.trim() || 'index.html';
   return (
     <div
       className={`scroll-quiet flex min-w-0 flex-1 flex-col overflow-y-auto ${wide ? '' : 'border-l border-code-line'}`}
@@ -63,10 +68,19 @@ export function PreviewPane({
         {intro ? (
           <span className="text-micro text-code-text-muted">The finished app</span>
         ) : (
-          <span className="flex items-center gap-1.5 text-micro text-code-text-muted">
-            <span className={`size-1.5 rounded-full ${statusDot}`} />
-            {status}
-          </span>
+          <>
+            <span className="flex items-center gap-1.5 text-micro text-code-text-muted">
+              <span className={`size-1.5 rounded-full ${statusDot}`} />
+              {status}
+            </span>
+            <span
+              data-tour="tab"
+              title="The page's title, as a browser tab shows it"
+              className="ml-2 max-w-[200px] truncate rounded-t-input border border-b-0 border-code-line bg-code-hover px-3 py-1 text-micro text-code-text"
+            >
+              {tab}
+            </span>
+          </>
         )}
         <span className="flex-1" />
         {!intro && (
@@ -137,6 +151,7 @@ export function PreviewPane({
           />
           {/* Over the learner's page, which stays loaded underneath for the moment the lesson starts. */}
           {courseIntro && <div className="absolute inset-0 bg-paper">{courseIntro.stage}</div>}
+          {scene && <div className="absolute inset-0 bg-ivory">{scene}</div>}
         </div>
       </div>
 

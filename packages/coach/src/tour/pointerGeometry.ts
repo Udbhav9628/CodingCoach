@@ -79,6 +79,18 @@ function editorSpot(editor: any, line: number, fromCol?: number, toCol?: number)
   const b = editor.getScrolledVisiblePosition({ lineNumber: line, column: end });
   if (!a) return null;
   const box = dom.getBoundingClientRect();
+  // A line that wraps ends on a lower row: ring every row it takes, to the edge of the text.
+  if (b && b.top > a.top) {
+    const layout = editor.getLayoutInfo();
+    const textLeft = layout.contentLeft;
+    const textRight = layout.contentLeft + layout.contentWidth - layout.minimap.minimapWidth;
+    return {
+      x: box.left + Math.min(a.left, textLeft),
+      y: box.top + a.top,
+      w: textRight - Math.min(a.left, textLeft),
+      h: b.top + b.height - a.top,
+    };
+  }
   return {
     x: box.left + a.left,
     y: box.top + a.top,
@@ -130,7 +142,7 @@ export function resolve(
     const bottom = Math.max(...spots.map((s) => s.y + s.h));
     return { x, y, w: right - x, h: bottom - y };
   }
-  return (
-    domRect(root.querySelector(`[data-tour-file="${CSS.escape(at.file)}"]`)) ?? region('explorer')
-  );
+  const file = `[data-tour-file="${CSS.escape(at.file)}"]`;
+  const part = at.part && root.querySelector(`${file} [data-name-part="${CSS.escape(at.part)}"]`);
+  return domRect(part || root.querySelector(file)) ?? region('explorer');
 }

@@ -4,6 +4,8 @@ import type {
   CoachHelpResponse,
   CourseIntroAskRequest,
   CourseIntroAskResponse,
+  SubmitReviewRequest,
+  SubmitReviewResponse,
 } from './types';
 import { AI_REQUEST_TIMEOUT_MS } from './constants';
 
@@ -38,3 +40,7 @@ export const askCoachHelp = (req: CoachHelpRequest) =>
 /** A question asked during the course intro, answered about the course and the finished store. */
 export const askCourseIntro = (req: CourseIntroAskRequest) =>
   post<CourseIntroAskResponse>('course-intro', req, AI_REQUEST_TIMEOUT_MS);
+
+/** Submit on a task the coach grades: pass or fail, and what to fix. */
+export const reviewSubmission = (req: SubmitReviewRequest) =>
+  post<SubmitReviewResponse>('submit-review', req, AI_REQUEST_TIMEOUT_MS);

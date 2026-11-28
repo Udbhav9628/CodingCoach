@@ -15,6 +15,19 @@ interface Args {
   blank: boolean;
 }
 
+/** Whether a file has anything to show yet. An HTML page's frame alone (doctype, html, head, an empty body)
+ *  shows nothing, and is where a learner starts writing, not a page that broke. */
+function shows(file: PreviewFile): boolean {
+  const content =
+    file.language === 'html'
+      ? file.content
+          .replace(/<!DOCTYPE[^>]*>/i, '')
+          .replace(/<head>[\s\S]*?<\/head>/i, '')
+          .replace(/<\/?(html|body)\b[^>]*>/gi, '')
+      : file.content;
+  return !!content.trim();
+}
+
 /** Whether the page is live, stopped or still empty, and what the Console says about a stop. */
 export function previewStatus({
   tourOn,
@@ -28,7 +41,7 @@ export function previewStatus({
   // On a project built from nothing, a blank page is normal until the first tag. One that lost a
   // starter file isn't built from nothing, so it stops.
   const lostStarter = originalFiles.some((o) => !files.some((f) => f.name === o.name));
-  const empty = open && !lostStarter && files.every((f) => !f.content.trim());
+  const empty = open && !lostStarter && files.every((f) => !shows(f));
   // While the coach builds the page, a half-typed page isn't a fault.
   const stopped = !tourOn && !empty && (!!appError || blank);
   const status = empty ? 'empty' : stopped ? 'stopped' : 'live';

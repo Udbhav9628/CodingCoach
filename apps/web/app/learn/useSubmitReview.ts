@@ -9,6 +9,7 @@ import {
 } from '@coding-coach/sandbox';
 import { markExerciseCompleted } from '@coding-coach/data';
 import { track } from '@coding-coach/analytics';
+import { reviewSubmission } from '@coding-coach/ai';
 
 interface Args {
   topic: ModuleTopic;
@@ -104,6 +105,35 @@ export function useSubmitReview({ topic, task, files, reachedGoals }: Args) {
     track('exercise_passed', { ...facts, is_last_exercise: true });
   };
 
+  // A task the coach grades: its verdict comes back as check results, so a fail shows like any other.
+  // When the coach can't be reached, Submit says so plainly rather than guessing a grade.
+  const grade =
+    appProject?.review && task
+      ? async (submitted: PreviewFile[]): Promise<CheckResult[]> => {
+          const verdict = await reviewSubmission({
+            topicId: topic.id,
+            taskId: task.id,
+            files: submitted.map(({ name, content }) => ({ name, content })),
+          });
+          if (!verdict)
+            return [
+              {
+                label: "I couldn't check your page just now",
+                pass: false,
+                detail: 'Something went wrong on my side, not in your code.',
+                hint: 'Press Submit again in a moment.',
+              },
+            ];
+          if (verdict.pass) return [{ label: 'The page matches the task', pass: true }];
+          return verdict.problems.map((p) => ({
+            label: p.what,
+            pass: false,
+            detail: p.why,
+            hint: p.nudge,
+          }));
+        }
+      : undefined;
+
   const onIssueFixed = () => {
     setCoachingIssues([]);
     setReviewStatus('idle');
@@ -127,6 +157,7 @@ export function useSubmitReview({ topic, task, files, reachedGoals }: Args) {
     reviewStatus,
     coachingIssues,
     onSubmit,
+    grade,
     onIssueFixed,
     startTimers,
     celebration: showCelebration ? celebration : null,

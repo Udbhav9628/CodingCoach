@@ -1,7 +1,14 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { filesAt, type TourStep, type TourRegion, type TourTarget } from '@coding-coach/content';
+import {
+  filesAt,
+  typedPieces,
+  type TourStep,
+  type TourRegion,
+  type TourTarget,
+  type TypeAt,
+} from '@coding-coach/content';
 import { firstText, hasElements, sourceHolds, type PreviewFile } from '@coding-coach/sandbox';
 import type { TourView } from './types';
 import { speak } from './speak';
@@ -32,13 +39,18 @@ export type TourEvent =
 
 interface Callbacks {
   onCreate: (file: string, language: 'html' | 'css' | 'javascript') => void;
-  onAppend: (file: string, text: string, before?: string) => void;
+  onAppend: (file: string, text: string, at?: TypeAt) => void;
   onReset: (files: PreviewFile[]) => void;
   /** `complete`: they watched to the end, so keep what's on screen (their edit included). */
   onDone: (complete: boolean) => void;
   /** A second hint with `apply`: the coach makes the change in the learner's file. */
   onApply?: (file: string, from: string, to: string) => void;
 }
+
+/** Everything a step types, in characters: the name of a file it makes, then its code. */
+const stepChars = (step: TourStep) =>
+  (step.create?.file.length ?? 0) +
+  typedPieces(step).reduce((n, piece) => n + piece.code.length, 0);
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 /** How long a caption holds when nothing is spoken, so cues keep their rhythm. */
@@ -100,11 +112,15 @@ export function useTour(
   const [clipEnded, setClipEnded] = useState<string | null>(null);
   const [typedDoneFor, setTypedDoneFor] = useState(-1);
   const [typing, setTyping] = useState(false);
+  // The name of the file the coach is making, as typed so far; `done` once the file is made.
+  const [naming, setNaming] = useState<{ index: number; text: string; done: boolean } | null>(null);
   const [cueIdx, setCueIdx] = useState(0);
   const [manifest, setManifest] = useState<Manifest | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const typed = useRef<Record<number, number>>({});
+  // How far the voice got into the line that is playing, so a pause carries on from there.
+  const spoken = useRef<{ key: string; at: number }>({ key: '', at: 0 });
   const editTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const handlers = useRef(cb);
   useEffect(() => {
@@ -176,27 +192,62 @@ export function useTour(
             : step.await!.nudge;
   const clipId = step ? (phase === 'main' ? step.id : `${step.id}.${phase}`) : '';
   const clip = manifest?.clips[clipId];
-  const typeDone = !step?.type || typedDoneFor === index;
+  const typeDone = !step || !stepChars(step) || typedDoneFor === index;
   const ended = clipEnded === key;
+  // A cue can hold the typing back until its word, so the coach types what it is saying as it says it.
+  const typeFrom = step?.cues?.findIndex((c) => c.typeHere) ?? -1;
+  const typeHeld = typeFrom >= 0 && phase === 'main' && cueIdx <= typeFrom;
 
   useEffect(() => {
-    if (!running || paused || !step?.type) return;
+    if (!running || paused || !step || typeHeld) return;
+    const all = typedPieces(step);
+    const name = step.create?.file ?? '';
+    const total = name.length + all.reduce((n, piece) => n + piece.code.length, 0);
+    if (!total) return;
     const h = handlers.current;
-    const { file, code, fast, before } = step.type;
     const timers: ReturnType<typeof setTimeout>[] = [];
     let i = typed.current[index] ?? 0;
-    if (i >= code.length) {
+    const make = () => {
+      h.onCreate(step.create!.file, step.create!.language);
+      setNaming({ index, text: name, done: true });
+    };
+    if (name && i >= name.length) timers.push(setTimeout(make, 0));
+    if (i >= total) {
       timers.push(setTimeout(() => setTypedDoneFor(index), 0));
       return () => timers.forEach(clearTimeout);
     }
-    const per = CHARS_PER_TICK[fast ? 'fast' : 'normal'];
-    timers.push(setTimeout(() => setTyping(true), 0));
+    const per = CHARS_PER_TICK[step.type?.fast ? 'fast' : 'normal'];
     const id = setInterval(() => {
-      const next = code.slice(i, i + per);
-      i += per;
-      typed.current[index] = Math.min(i, code.length);
-      if (next) h.onAppend(file, next, before);
-      if (i >= code.length) {
+      // The file's name first, in the new-file box; then its code. The editor's cursor is followed only
+      // while code is typed.
+      if (i < name.length) {
+        i = Math.min(name.length, i + 1);
+        typed.current[index] = i;
+        setNaming({ index, text: name.slice(0, i), done: false });
+        if (i === name.length) make();
+        return;
+      }
+      setTyping(true);
+      // The piece `i` is in, and how far into it: a tick never runs on into the next piece.
+      let start = name.length;
+      const piece = all.find((p) => {
+        if (i < start + p.code.length) return true;
+        start += p.code.length;
+        return false;
+      });
+      if (piece) {
+        const from = i - start;
+        const next = piece.code.slice(from, from + per);
+        i += next.length;
+        typed.current[index] = i;
+        // Typed after something: what this piece has typed so far is part of where the rest goes.
+        const at =
+          piece.after !== undefined
+            ? { after: piece.after + piece.code.slice(0, from) }
+            : { before: piece.before };
+        h.onAppend(piece.file, next, at);
+      }
+      if (i >= total) {
         clearInterval(id);
         timers.push(
           setTimeout(() => {
@@ -210,11 +261,16 @@ export function useTour(
       clearInterval(id);
       timers.forEach(clearTimeout);
     };
-  }, [running, paused, step, index]);
+  }, [running, paused, step, index, typeHeld]);
 
+  // Each cue's change, as its word is said. Made again on every new cue, which changes nothing twice: once
+  // made, a change's `from` is gone from the file.
   useEffect(() => {
-    if (running && step?.create) handlers.current.onCreate(step.create.file, step.create.language);
-  }, [running, step]);
+    if (!running || phase !== 'main' || !step?.cues) return;
+    step.cues.slice(0, cueIdx).forEach((cue) => {
+      if (cue.change) handlers.current.onApply?.(cue.change.file, cue.change.from, cue.change.to);
+    });
+  }, [running, phase, step, cueIdx]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -262,7 +318,9 @@ export function useTour(
         .filter((c) => c >= 0);
       return speak(text, () => setClipEnded(key), {
         rate,
+        from: spoken.current.key === key ? spoken.current.at : 0,
         onPosition: (pos) => {
+          spoken.current = { key, at: pos };
           const n = cueChars.filter((c) => c <= pos).length;
           setCueIdx((prev) => (n > prev ? n : prev));
         },
@@ -271,13 +329,15 @@ export function useTour(
 
     // Muted, or no voice at all: the same rhythm, silently.
     const hold = silentHold(line.say, phase === 'main' ? step?.hold : undefined) / rate;
-    const start = performance.now();
+    // Carries on from where a pause stopped it, rather than from the start of the line.
+    const start = performance.now() - (spoken.current.key === key ? spoken.current.at : 0);
     const cueAt = cues.map((c) => {
       const at = line.voice.toLowerCase().indexOf(c.word.toLowerCase());
       return (at < 0 ? 0.7 : at / line.voice.length) * hold;
     });
     const id = setInterval(() => {
       const t = performance.now() - start;
+      spoken.current = { key, at: t };
       const n = cueAt.filter((c) => c <= t).length;
       setCueIdx((prev) => (prev === n ? prev : n));
       if (t >= hold) {
@@ -316,8 +376,9 @@ export function useTour(
     if (rebuild) {
       typed.current = {};
       steps.slice(0, target).forEach((s, i) => {
-        if (s.type) typed.current[i] = s.type.code.length;
+        typed.current[i] = stepChars(s);
       });
+      delete typed.current[target];
       handlers.current.onReset(filesAt(steps, target, runSeed));
     }
     clearTimeout(editTimer.current);
@@ -326,6 +387,10 @@ export function useTour(
     setCueIdx(0);
     setTyping(false);
     setTypedDoneFor(-1);
+    setNaming(null);
+    // A fresh run of the step, even one played before: its voice, cues and animation start again.
+    setNonce((x) => x + 1);
+    setClipEnded(null);
     setPaused(false);
   }
 
@@ -415,6 +480,19 @@ export function useTour(
       chapters,
       yourTurn: awaitingInput && (phase !== 'main' || (ended && typeDone)),
       openFile: step.open,
+      wide: step.wide,
+      holdPage: !!step.wrap && !typeDone,
+      creating:
+        step.create && !(naming?.index === index && naming.done)
+          ? naming?.index === index
+            ? naming.text
+            : ''
+          : undefined,
+      // Only once the tour has started: before that, its scene would cover the page the lesson opens on.
+      scene:
+        started && step.scene
+          ? { id: step.scene, run: running && !paused ? key : null }
+          : undefined,
       previewFiles: step.preview,
       caption: step.caption,
       recap: step.recap,

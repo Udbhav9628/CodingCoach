@@ -1,14 +1,34 @@
-import type { IntroLessonStep, TourStep } from '../types';
+import type { IntroLessonStep, TourChange, TourStep } from '../types';
 import type { PreviewFile } from '@coding-coach/sandbox';
 
 // No 'use client': the server imports this too.
 
-/** Typed a few characters at a time, each piece lands right before `before`, so the pieces stay in order. */
-export function typeInto(content: string, text: string, before?: string): string {
-  if (!before) return content + text;
-  const hit = content.indexOf(before);
+/** Where typed text lands: right before `before`, right after `after`, or at the end. */
+export interface TypeAt {
+  before?: string;
+  after?: string;
+}
+
+/** Typed a few characters at a time, each piece lands at `at` (pieces typed before something stay in order;
+ *  pieces typed after something carry what was typed so far in `after`). */
+export function typeInto(content: string, text: string, at: TypeAt = {}): string {
+  const anchor = at.before ?? at.after;
+  const hit = anchor === undefined ? -1 : content.indexOf(anchor);
   if (hit < 0) return content + text;
-  return content.slice(0, hit) + text + content.slice(hit);
+  const i = at.before !== undefined ? hit : hit + anchor!.length;
+  return content.slice(0, i) + text + content.slice(i);
+}
+
+/** What a step types, in order: its `type`, or the two tags of its `wrap`. */
+export function typedPieces(step: TourStep): ({ file: string; code: string } & TypeAt)[] {
+  if (step.type) return [step.type];
+  if (!step.wrap) return [];
+  const { file, text, tag, lines } = step.wrap;
+  const open = lines ? `<${tag}>\n` : `<${tag}>`;
+  return [
+    { file, code: open, before: text },
+    { file, code: lines ? `\n</${tag}>` : `</${tag}>`, after: open + text },
+  ];
 }
 
 export function filesAt(steps: TourStep[], n: number, seed: PreviewFile[] = []): PreviewFile[] {
@@ -16,10 +36,15 @@ export function filesAt(steps: TourStep[], n: number, seed: PreviewFile[] = []):
   steps.slice(0, n).forEach((step) => {
     if (step.create && !out.some((file) => file.name === step.create!.file))
       out.push({ name: step.create.file, language: step.create.language, content: '' });
-    if (step.type) {
-      const file = out.find((item) => item.name === step.type!.file);
-      if (file) file.content = typeInto(file.content, step.type.code, step.type.before);
+    const change = (c: TourChange) => {
+      const file = out.find((item) => item.name === c.file);
+      if (file) file.content = file.content.replace(c.from, c.to);
+    };
+    for (const piece of typedPieces(step)) {
+      const file = out.find((item) => item.name === piece.file);
+      if (file) file.content = typeInto(file.content, piece.code, piece);
     }
+    step.cues?.forEach((cue) => cue.change && change(cue.change));
   });
   return out;
 }

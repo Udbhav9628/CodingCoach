@@ -3,23 +3,33 @@ import { FOCUS_RING, LockIcon, Tooltip } from '@coding-coach/ui';
 import { FileIcon } from './FileIcon';
 import type { PreviewFile } from '@coding-coach/sandbox';
 
+/** A file's name and its ending: `index` and `.html`. */
+const splitName = (name: string) => {
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name];
+};
+
 export function NewFileInput({
   value,
   error,
   onChange,
   onCommit,
   onCancel,
+  shown,
 }: {
   value: string;
   error: string | null;
   onChange: (value: string) => void;
   onCommit: () => void;
   onCancel: () => void;
+  /** The coach typing a name into it: shown, not focused or edited. */
+  shown?: boolean;
 }) {
   return (
     <span className="relative flex items-center">
       <input
-        autoFocus
+        autoFocus={!shown}
+        readOnly={shown}
         value={value}
         placeholder="name.html"
         onChange={(e) => onChange(e.target.value)}
@@ -79,6 +89,7 @@ export function FileExplorer({
           <Tooltip label="New file" side="bottom" align="end">
             <button
               type="button"
+              data-tour="newFile"
               onClick={onNewFile}
               aria-label="New file"
               className={`grid size-6 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`}
@@ -105,7 +116,14 @@ export function FileExplorer({
               }`}
             >
               <FileIcon language={f.language} />
-              <span className="flex-1 truncate">{f.name}</span>
+              <span className="flex-1 truncate">
+                {/* In two pieces, so the coach can point at the name and at its ending. */}
+                {splitName(f.name).map((piece) => (
+                  <span key={piece} data-name-part={piece}>
+                    {piece}
+                  </span>
+                ))}
+              </span>
               {unsaved.has(f.name) && (
                 <span
                   className="size-2 shrink-0 rounded-full bg-code-text"

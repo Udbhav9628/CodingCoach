@@ -6,6 +6,7 @@ export * from './goals/useGoalShow';
 export * from './tour/useTour';
 export * from './courseIntro/useCourseIntro';
 export * from './courseIntro/AppFrame';
+export * from './courseIntro/scenes/ScenePlayer';
 export * from './shell/LessonHeader';
 export * from './shell/AskBox';
 export * from './shell/Exchange';

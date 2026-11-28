@@ -159,13 +159,19 @@ export function useProjectFiles(task: TopicTask | undefined) {
             ? prev
             : [...(prev ?? []), { name, language, content: '' }],
         ),
-      onAppend: (name, text, before) =>
+      onAppend: (name, text, at) =>
         setFiles((prev) =>
           (prev ?? []).map((f) =>
-            f.name === name ? { ...f, content: typeInto(f.content, text, before) } : f,
+            f.name === name ? { ...f, content: typeInto(f.content, text, at) } : f,
           ),
         ),
       onReset: setFiles,
+      onApply: (name, from, to) =>
+        setFiles((prev) =>
+          (prev ?? []).map((f) =>
+            f.name === name ? { ...f, content: f.content.replace(from, to) } : f,
+          ),
+        ),
       onDone: (complete) => (coach?.kind === 'bridge' ? finishBridge() : finishTour(complete)),
     },
     coach?.kind === 'bridge' ? { kind: 'bridge', seed: coach.seed } : { kind: 'build' },

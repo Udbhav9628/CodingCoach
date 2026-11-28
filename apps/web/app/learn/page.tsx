@@ -129,6 +129,7 @@ function LearnPageContent() {
             keep={appProject.keep}
             onFilesChange={introSpace?.edit ?? project.edit}
             checkScript={appProject.check}
+            grade={review.grade}
             editable={appProject.editable}
             maxFiles={appProject.maxFiles}
             pageSpots={appProject.pageSpots}

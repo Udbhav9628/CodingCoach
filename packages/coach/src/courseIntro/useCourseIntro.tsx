@@ -28,7 +28,7 @@ import { SuggestedQuestions } from '../shell/SuggestedQuestions';
 import { NORMAL_SPEED, STRIP_LINK } from '../shell/constants';
 import { AppFrame } from './AppFrame';
 import { ScaledCanvas } from './ScaledCanvas';
-import { IntroScenePlayer } from './scenes/IntroScenePlayer';
+import { ScenePlayer } from './scenes/ScenePlayer';
 import { estimateLineMs, estimateStepMs } from './timing';
 import { useIntroPlayer } from './useIntroPlayer';
 import { FrameBridge } from './frameBridge';
@@ -160,11 +160,9 @@ export function useCourseIntro({
     phase === 'lesson',
     {
       onCreate: () => {},
-      onAppend: (name, text, before) =>
+      onAppend: (name, text, at) =>
         setFiles((prev) =>
-          prev.map((f) =>
-            f.name === name ? { ...f, content: typeInto(f.content, text, before) } : f,
-          ),
+          prev.map((f) => (f.name === name ? { ...f, content: typeInto(f.content, text, at) } : f)),
         ),
       onReset: () => setRebuild(true),
       onDone: (complete) => onDone(complete),
@@ -431,8 +429,6 @@ export function useCourseIntro({
   } else if (step.scene) {
     scene = { id: step.scene, run: intro.runKey, cue: intro.cue };
   }
-  // The one-tap animation is drawn beside the app; the others cover it.
-  const sceneBeside = scene?.id === 'partsInApp';
 
   // What the app plays: on the stage, the step's own run; on the lesson screen, the finished app's cover screen.
   const appRun = view
@@ -475,16 +471,8 @@ export function useCourseIntro({
           </ScaledCanvas>
         )}
         {scene && !asking && (
-          <div
-            className={`absolute inset-0 ${
-              sceneBeside
-                ? 'pointer-events-none'
-                : scene.id === 'promise'
-                  ? 'bg-code-bg'
-                  : 'bg-ivory'
-            }`}
-          >
-            <IntroScenePlayer scene={scene.id} run={scene.run} cue={scene.cue} speed={speed} />
+          <div className={`absolute inset-0 ${scene.id === 'promise' ? 'bg-code-bg' : 'bg-ivory'}`}>
+            <ScenePlayer scene={scene.id} run={scene.run} cue={scene.cue} speed={speed} />
           </div>
         )}
       </>

@@ -166,6 +166,14 @@ const PREVIEW_RUNTIME = String.raw`
       try { target = document.querySelector(data.selector); } catch (e) {}
       if (target) target.scrollIntoView({ block: 'nearest' });
       var r = target ? target.getBoundingClientRect() : null;
+      // Text alone (a heading, a paragraph, a page of loose words): ring the words, not the full-width
+      // block they sit in, so the ring is around what the coach is naming.
+      if (target && !target.children.length && target.textContent.trim()) {
+        var range = document.createRange();
+        range.selectNodeContents(target);
+        var words = range.getBoundingClientRect();
+        if (words.width) r = words;
+      }
       // An empty spot has no width to ring: ring the row it sits in instead.
       if (r && r.width < 4 && target.parentElement) r = target.parentElement.getBoundingClientRect();
       send({

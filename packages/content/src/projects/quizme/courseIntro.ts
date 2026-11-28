@@ -29,13 +29,16 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
     view: 'home',
     scene: 'fourParts',
     voice:
-      'Every web app has four parts. One: the screens you see and tap. This is the front end. Two: the part that does the work, behind the screen. This is the back end. Three: the place where data is saved. This is the database. Four: putting the app on the internet. Then anyone can open it. This is putting it online. Learn these four, and you can make almost any app. A food order app. A booking app. A chat app. Or your own idea.',
+      'Every web app has four parts. One: the screens you see and tap. This is the front end. Two: the part that does the work, behind the screen. This is the back end. Three: the place where data is saved. This is the database. Four: putting the app on the internet, so anyone can open it. This is called deployment. Learn these four, and you can make almost any app. A food order app. A booking app. A chat app. Or your own idea.',
     cues: [
       { word: 'One:' },
       { word: 'Two:' },
       { word: 'Three:' },
       { word: 'Four:' },
       { word: 'Learn these four' },
+      { word: 'A food order' },
+      { word: 'A booking' },
+      { word: 'A chat' },
       { word: 'your own idea' },
     ],
   },
@@ -44,12 +47,16 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
     chapter: 'See it',
     view: 'home',
     voice:
-      'You will not just read about this. You will learn by making a real app. This is the app we will make together. Its name is QuizMe. Exam coming? QuizMe makes a quiz from your notes. Then your whole class can play it. QuizMe is only for practice. The real thing you take away is the skill. You can use it to build any app you want. And this is not a video. This is the real app. You can tap anything.',
+      'You will not just read about this. You will learn by making a real app. This is the app we will make together. Its name is QuizMe. Exam coming? Paste your notes. QuizMe makes a quiz from them. Then your whole class can play it. QuizMe is only for practice. The real thing you take away is the skill. You can use it to build any app you want. And this is not a video. This is the real app. You can tap anything.',
     cues: [
       { word: 'This is the app', actions: [{ do: 'hover', on: '#hero' }] },
       {
-        word: 'makes a quiz',
+        word: 'Paste your notes',
         actions: [{ do: 'hover', on: '#howItWorks .how__col:nth-child(1)' }],
+      },
+      {
+        word: 'makes a quiz',
+        actions: [{ do: 'hover', on: '#howItWorks .how__col:nth-child(2)' }],
       },
       {
         word: 'whole class',
@@ -63,22 +70,29 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
     chapter: 'See it',
     view: 'home',
     voice:
-      'Let me show you. Riya puts her DBMS notes here. She taps Generate. In a few seconds, ten questions are ready. She can change any question before she shares it.',
+      'Let me show you. Riya names her quiz DBMS Unit 3. She puts her notes here. She taps Generate. In a few seconds, ten questions are ready. She can change any question before she shares it.',
     cues: [
       {
         word: 'Let me show',
         actions: [
           { do: 'click', on: '#heroMake' },
           { do: 'wait', ms: 600 },
-          { do: 'type', into: '#quizTitle', text: 'DBMS Unit 3' },
-          { do: 'hover', on: '#notes' },
         ],
       },
       {
+        word: 'names her quiz',
+        actions: [{ do: 'type', into: '#quizTitle', text: 'DBMS Unit 3' }],
+      },
+      {
+        word: 'puts her notes',
+        actions: [{ do: 'hover', on: '#notes' }],
+      },
+      {
         word: 'taps Generate',
+        // Generating takes a moment; the questions only exist once it has finished.
         actions: [
-          { do: 'click', on: '[data-count="10"]' },
           { do: 'click', on: '#generateBtn' },
+          { do: 'wait', ms: 1500 },
         ],
       },
       {
@@ -127,12 +141,12 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
     view: 'create',
     scene: 'partsInApp',
     voice:
-      "Remember the four parts? Let's see them in QuizMe. Watch what happens when Riya taps Generate. She taps this button. This is the front end. Her notes go to the back end. There, AI writes the questions. The questions are saved in the database. Her friend opens the link on their phone. The app is online, so it works for anyone. One tap, four parts. Every app works like this.",
+      'Remember the four parts? Now see them in QuizMe. Riya taps Generate. That is the front end: the screen she taps. Her notes go to the back end. There, AI writes ten questions. The questions are saved in the database. Her friend opens the link on a phone. It works because the app is deployed: it is on the internet. One tap, four parts. Every app works like this.',
     cues: [
-      { word: 'She taps', point: '#generateBtn' },
+      { word: 'taps Generate' },
       { word: 'Her notes go' },
       { word: 'are saved' },
-      { word: 'Her friend opens' },
+      { word: 'opens the link' },
       { word: 'One tap' },
     ],
   },
@@ -227,9 +241,13 @@ export const COURSE_INTRO_LESSON_STEPS: IntroLessonStep[] = [
     chapter: 'How this works',
     open: PLAY,
     type: { file: PLAY, code: '\nconsole.log(typeof picks[0], typeof quiz[0].answer);\n' },
-    at: { region: 'console' },
+    at: { region: 'editor' },
     caption: 'string = text. number = a number.',
     ...line('I can read all your code. Let me check. The Console says: string, and number.'),
+    cues: [
+      { word: 'Let me check', typeHere: true },
+      { word: 'Console says', at: { region: 'console' } },
+    ],
   },
   {
     id: 'qm-stuck-found',
@@ -259,8 +277,11 @@ export const COURSE_INTRO_LESSON_STEPS: IntroLessonStep[] = [
     chapter: 'How this works',
     open: PLAY,
     type: { file: PLAY, code: '.map(Number)', before: ';\n\nlet score' },
-    at: { app: '#score' },
     ...line('Like this. Now the score is right.'),
+    cues: [
+      { word: 'Like this', typeHere: true },
+      { word: 'score is right', at: { app: '#score' } },
+    ],
   },
   {
     id: 'qm-knows-you',
@@ -285,7 +306,7 @@ export const COURSE_INTRO_LESSON_STEPS: IntroLessonStep[] = [
     cover: { scene: 'start' },
     wide: true,
     ...line(
-      "Step by step, you will learn all four parts. After this course, you can start from an empty folder and make your own app. All of it, by yourself. We start with the front end, with HTML. Lesson one is short. Go at your own speed. If you leave, your work is saved. You can come back to the same place. Ready? Let's start.",
+      "Step by step, you will learn all four parts. After this course, you can start from an empty folder and make your own app. All of it, by yourself. We start with the front end, with HTML, on the page where Riya makes her quiz. Lesson one is short. Go at your own speed. If you leave, your work is saved. You can come back to the same place. Ready? Let's start.",
     ),
     cues: [
       { word: 'all four parts' },
@@ -306,15 +327,23 @@ export const COURSE_INTRO_QUESTIONS = [
   'What will I build in lesson 1?',
 ];
 
-/** The four parts of every web app, as the intro's animations draw them. The tools are shown, not said: the
- *  names a job post uses, under the part they belong to. */
+/** The four parts of every web app, as the intro's animations draw them. `what` is the question each part
+ *  answers, in plain words. The tools are shown, not said: just their names, under the part they belong to. */
 export const COURSE_PARTS = [
   {
     name: 'Front end',
-    what: 'The screens you see and tap',
-    tools: 'HTML · CSS · JavaScript · React',
+    what: 'What you see and interact with',
+    tools: ['HTML', 'CSS', 'JavaScript'],
   },
-  { name: 'Back end', what: 'Does the work, behind the screen', tools: 'Next.js · Node.js' },
-  { name: 'Database', what: 'Where the data is saved', tools: 'SQL · Supabase' },
-  { name: 'Online', what: 'Anyone can open it', tools: 'GitHub · Vercel' },
+  {
+    name: 'Back end',
+    what: 'Does the work behind the scenes',
+    tools: ['Node.js', 'Next.js'],
+  },
+  { name: 'Database', what: 'Keeps the information', tools: ['SQL', 'Supabase'] },
+  {
+    name: 'Deployment',
+    what: 'Puts the app on the internet for everyone',
+    tools: ['GitHub', 'Vercel'],
+  },
 ];

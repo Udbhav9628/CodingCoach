@@ -3,6 +3,8 @@
 // can also click through it.
 
 import { QUIZME_TARGETS } from './quizmeTargets';
+import { MAKE_QUIZ_ABOVE_FORM, MAKE_QUIZ_TIP } from './makeQuizScreen';
+import { RESULT_CARD_HTML } from './resultCard';
 import { QUIZME_DOMAIN, QUIZME_NAME } from '../../constants';
 
 /** How the app behaves, in the words the coach reads, kept beside the code it describes. Generate doesn't call
@@ -102,13 +104,20 @@ const PLAYERS = [
   ['Harsh', 2],
   ['Diya', 1],
   ['Om', 1],
-].map(([name, score]) => ({ name, score }));
+].map(([name, score]) => ({ name: name as string, score: score as number }));
 
 /** The sample player's answers: 7 of 10 right. */
 const AMAN = [1, 1, 2, 1, 0, 3, 2, 0, 1, 0];
 
 /** The sample quiz and its people, also named to the coach so a demo can type them exactly. */
 export const QUIZME_SAMPLE = { title: 'DBMS Unit 3', maker: 'Riya', player: 'Aman' };
+
+/** The top of the home page. Lesson 1 tags these same words while it teaches, so they stay the app's own. */
+export const QUIZME_HERO = {
+  title: 'Your notes, turned into a quiz.',
+  soft: 'Then challenge your class.',
+  sub: 'Paste a unit, get 10 questions in seconds, and send one link to your class group.',
+};
 
 const HTML = `<!DOCTYPE html>
 <html>
@@ -130,8 +139,8 @@ const HTML = `<!DOCTYPE html>
       <section class="view" id="view-home">
         <div class="hero" id="hero">
           <span class="pill"><span class="dot"></span>Free for students</span>
-          <h1 class="hero__title">Your notes, turned into a quiz. <span class="soft">Then challenge your class.</span></h1>
-          <p class="hero__sub">Paste a unit, get 10 questions in seconds, and send one link to your class group.</p>
+          <h1 class="hero__title">${QUIZME_HERO.title} <span class="soft">${QUIZME_HERO.soft}</span></h1>
+          <p class="hero__sub">${QUIZME_HERO.sub}</p>
           <div class="row-gap">
             <a class="btn btn--dark" id="heroMake" href="#create">Make a quiz →</a>
             <a class="btn btn--light" id="heroSample" href="#play">Try a sample quiz</a>
@@ -193,8 +202,7 @@ const HTML = `<!DOCTYPE html>
 
       <section class="view" id="view-create">
         <div class="narrow">
-          <h1 class="page-title center">What are you studying?</h1>
-          <p class="sub center">Paste your notes. We'll write the questions.</p>
+          ${MAKE_QUIZ_ABOVE_FORM}
           <form class="card form" id="createForm" novalidate>
             <div class="form__fields">
               <label class="fld">Title <input id="quizTitle" /></label>
@@ -213,7 +221,7 @@ const HTML = `<!DOCTYPE html>
             </div>
           </form>
           <p class="error center" id="createError" hidden></p>
-          <p class="muted small center">One unit at a time works best · Typed notes beat tables · Takes about 5 seconds</p>
+          ${MAKE_QUIZ_TIP}
         </div>
       </section>
 
@@ -281,15 +289,7 @@ const HTML = `<!DOCTYPE html>
       <section class="view" id="view-result">
         <div class="phone phone--split">
           <div class="col">
-            <div class="card score-card first" id="scoreCard">
-              <span class="mono small" id="resultQuiz"></span>
-              <div class="score-row"><div class="big" id="score"></div><span class="rank" id="rank"></span></div>
-              <p class="nudge" id="nudge"></p>
-              <div class="pair">
-                <button class="pair__light" id="shareScore" type="button">Share score</button>
-                <a class="pair__dark" id="playAgain" href="#play">Play again</a>
-              </div>
-            </div>
+            ${RESULT_CARD_HTML}
             <section class="card board third">
               <h2 class="board__head">Your answers</h2>
               <div id="answers"></div>
@@ -309,7 +309,21 @@ const HTML = `<!DOCTYPE html>
 </html>
 `;
 
-const CSS = `:root { --ink: #0a0a0a; --soft: #525252; --muted: #737373; --faint: #a3a3a3; --line: #e5e5e5; --fill: #f5f5f5; --bg: #f4f4f2; --accent: #ff5a1f; --good: #15803d; --good-bg: #ecfdf3; --bad: #b91c1c; --bad-bg: #fef2f2; }
+/** The app's own colours, for a drawing of one of its screens (Lesson 1's animation of the result card). */
+export const QUIZME_COLORS = {
+  ink: '#0a0a0a',
+  soft: '#525252',
+  muted: '#737373',
+  faint: '#a3a3a3',
+  line: '#e5e5e5',
+  bg: '#f4f4f2',
+  accent: '#ff5a1f',
+  good: '#15803d',
+  bad: '#b91c1c',
+  nudge: '#d4d4d4',
+};
+
+const CSS = `:root { --ink: ${QUIZME_COLORS.ink}; --soft: ${QUIZME_COLORS.soft}; --muted: ${QUIZME_COLORS.muted}; --faint: ${QUIZME_COLORS.faint}; --line: ${QUIZME_COLORS.line}; --fill: #f5f5f5; --bg: ${QUIZME_COLORS.bg}; --accent: ${QUIZME_COLORS.accent}; --good: ${QUIZME_COLORS.good}; --good-bg: #ecfdf3; --bad: ${QUIZME_COLORS.bad}; --bad-bg: #fef2f2; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Geist, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
@@ -458,11 +472,13 @@ main { padding: 0 clamp(16px, 3vw, 32px) 64px; }
 
 .score-card { padding: 26px 22px 22px; background: var(--ink); color: #fff; }
 .score-card .mono { color: var(--faint); }
+/* A paragraph keeps the height of the line it used to sit on as a span inside the card's 15px text. */
+.score-card__quiz { margin: 0; line-height: 22.5px; }
 .score-row { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 8px; }
-.big { font-size: 80px; font-weight: 700; line-height: .9; letter-spacing: -.06em; }
+.big { margin: 0; font-size: 80px; font-weight: 700; line-height: .9; letter-spacing: -.06em; }
 .big span { color: var(--soft); }
-.rank { padding: 7px 14px; border-radius: 999px; background: var(--accent); color: var(--ink); font-size: 14px; font-weight: 600; }
-.nudge { margin: 14px 0 0; color: #d4d4d4; }
+.rank { margin: 0; padding: 7px 14px; border-radius: 999px; background: var(--accent); color: var(--ink); font-size: 14px; font-weight: 600; }
+.nudge { margin: 14px 0 0; color: ${QUIZME_COLORS.nudge}; }
 .pair { display: flex; gap: 8px; margin-top: 18px; }
 .pair__light, .pair__dark { flex: 1; height: 50px; border: 0; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 500; }
 .pair__light { background: #fff; color: var(--ink); }
@@ -775,8 +791,8 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // The coach's own styles live here, not in styles.css, so they stay when the coach switches the app's CSS off.
 const coachStyle = document.createElement("style");
 coachStyle.textContent = [
-  '#__cursor { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; opacity: 0; margin: -2px 0 0 -3px; transition: transform .55s cubic-bezier(.4, 0, .2, 1), opacity .2s; filter: drop-shadow(0 2px 3px rgba(32,32,32,.35)); }',
-  '#__cursor::before { content: ""; position: absolute; left: -13px; top: -13px; width: 28px; height: 28px; border-radius: 50%; background: rgba(214,173,69,.35); animation: __halo 1.6s ease-in-out infinite; }',
+  '#__cursor { position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; opacity: 0; margin: -13px 0 0 -13px; transition: transform .55s cubic-bezier(.4, 0, .2, 1), opacity .2s; filter: drop-shadow(0 2px 3px rgba(32,32,32,.35)); }',
+  '#__cursor::before { content: ""; position: absolute; left: -1px; top: -1px; width: 28px; height: 28px; border-radius: 50%; background: rgba(214,173,69,.35); animation: __halo 1.6s ease-in-out infinite; }',
   '@keyframes __halo { 50% { transform: scale(1.6); opacity: .15; } }',
   '.__ripple { position: fixed; z-index: 2147483646; width: 28px; height: 28px; margin: -14px 0 0 -14px; border: 2px solid #d6ad45; border-radius: 50%; pointer-events: none; animation: __rip .5s ease-out forwards; }',
   '@keyframes __rip { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }',
@@ -787,8 +803,8 @@ const appCss = () => document.querySelector('style[data-file="styles.css"]');
 const setCss = (on) => { const el = appCss(); if (el && el.sheet) el.sheet.disabled = !on; };
 const cursor = document.createElement("div");
 cursor.id = "__cursor";
-// The coach's hand, the same one that points in the editor, so it never reads as the viewer's own mouse.
-cursor.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" style="position:relative"><path d="M3 2l7 19 2.6-7.4L20 11z" fill="#202020" stroke="#d6ad45" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+// The coach's marker: a gold ring with a dot in it, not an arrow, so it never reads as the viewer's own mouse.
+cursor.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" style="display:block"><circle cx="12" cy="12" r="8.5" fill="#d6ad45" stroke="#202020" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#202020"/></svg>';
 document.body.appendChild(cursor);
 let runId = 0;
 let at = { x: 40, y: 40 };
@@ -863,7 +879,8 @@ window.addEventListener("message", async (e) => {
   if (!d || !d.__intro) return;
   if (d.__intro === "reset") reset(d.view || "home");
   if (d.__intro === "view") go(d.view);
-  if (d.__intro === "stop") runId++;
+  // Pausing stops the run and takes the marker away with it, so a paused app shows no pointer.
+  if (d.__intro === "stop") { runId++; cursor.style.opacity = "0"; }
   if (d.__intro === "hide") cursor.style.opacity = "0";
   if (d.__intro === "css") setCss(!!d.on);
   if (d.__intro === "await") awaitSel = d.selector || null;
@@ -932,3 +949,26 @@ export const QUIZME_APP_FILES = [
   { name: 'styles.css', language: 'css' as const, content: CSS },
   { name: 'script.js', language: 'javascript' as const, content: JS },
 ];
+
+/** A piece of the app on its own, styled as the app styles it, in a column `width` wide. */
+export function quizmeAppPiece(html: string, width: number) {
+  return [
+    {
+      name: 'index.html',
+      language: 'html' as const,
+      content: `<!DOCTYPE html>
+<html>
+  <head>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main style="max-width: ${width}px; margin: 64px auto; padding: 0 16px;">
+      ${html}
+    </main>
+  </body>
+</html>
+`,
+    },
+    { name: 'styles.css', language: 'css' as const, content: CSS },
+  ];
+}

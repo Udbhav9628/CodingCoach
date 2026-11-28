@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { TourRegion, TourTarget } from '@coding-coach/content';
+import type { TourRegion, TourScene, TourTarget } from '@coding-coach/content';
 
 export interface TourView {
   /** `build`: the lesson's own tour, the coach building the page. `help`: a short answer the learner asked for.
@@ -26,6 +26,15 @@ export interface TourView {
   chapters: { label: string; index: number }[];
   yourTurn: boolean;
   openFile?: string;
+  /** The preview across the workspace, hiding the editor. */
+  wide?: boolean;
+  /** The coach is making a file through the explorer's new-file box: its name as typed so far. */
+  creating?: string;
+  /** The page waits: the coach is halfway through putting a tag pair on, and half a pair would show a page
+   *  the step is not about. */
+  holdPage?: boolean;
+  /** Played over the preview. `run` is the step's run, null while it holds still (paused, or not started). */
+  scene?: { id: TourScene; run: string | null };
   /** Shown in the browser pane in place of the learner's page. */
   previewFiles?: { name: string; language: 'html' | 'css' | 'javascript'; content: string }[];
   caption?: string;

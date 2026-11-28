@@ -71,25 +71,13 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
     return () => clearInterval(id);
   }, [lineTarget, editorRef]);
 
+  // Brings the line into view. The ring is the only mark on it: a line highlight and a part fill on top of the
+  // ring made three marks for one thing, and the learner could not tell which one mattered.
   useEffect(() => {
     const editor = editorRef.current;
-    const [lines, cols] = (lineKey.split('#')[1] ?? '').split('@');
-    const [a, b] = lines.split('-').map(Number);
+    const [a, b] = (lineKey.split('#')[1] ?? '').split('@')[0].split('-').map(Number);
     if (!lineTarget || !editor || !a) return;
     editor.revealLinesInCenterIfOutsideViewport(a, b || a);
-    const [from, to] = cols ? cols.split('-').map(Number) : [];
-    const deco = editor.createDecorationsCollection([
-      from
-        ? {
-            range: { startLineNumber: a, startColumn: from, endLineNumber: a, endColumn: to },
-            options: { className: 'tour-part' },
-          }
-        : {
-            range: { startLineNumber: a, startColumn: 1, endLineNumber: b || a, endColumn: 1 },
-            options: { isWholeLine: true, className: 'tour-line' },
-          },
-    ]);
-    return () => deco.clear();
   }, [lineKey, lineTarget, editorRef]);
 
   // When the pointer leaves the code for the page, a line is drawn between them
@@ -149,17 +137,23 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
     return () => root.removeEventListener('pointerdown', onDown);
   }, [rootRef, yourTurn, onHardPause, started]);
 
-  // Before it starts, the coach's column holds the Play button; nothing covers the workspace.
-  if (!tour.started) return null;
+  // Before it starts, the coach's column holds the Play button; nothing covers the workspace. An animation
+  // points with its own labels.
+  // Paused, the coach's marker goes too: nothing is being shown, so nothing should point.
+  if (!tour.started || tour.scene || tour.paused) return null;
   if (!rect && !free) return null;
 
-  // Point at small things' middle; into big regions from their top-left.
   const at0 = rect ?? { x: 0, y: 0, w: 0, h: 0 };
   const big = at0.w > 320 || at0.h > 200;
-  // A ring is for one thing: a line, a tag, an element. A whole region gets just the hand.
-  const ringed = !free && !big && !(at && 'region' in at);
-  const px = big ? at0.x + 48 : at0.x + Math.min(at0.w / 2, 60);
-  const py = big ? at0.y + 48 : at0.y + at0.h / 2;
+  // A ring is for one thing: a line, a tag, an element, a button. A whole area (the editor, the page) gets just
+  // the hand, inside its top-left. The size decides, not the kind of target: a button is a region too.
+  const region = !!at && 'region' in at && big;
+  const ringed = !free && !region;
+  // Under the thing it points at, never on it: a hand on the words hid the very words being named. Above it
+  // when there is no room below.
+  const below = at0.y + at0.h + 10;
+  const px = region ? at0.x + 48 : at0.x + Math.min(at0.w / 2, 60);
+  const py = region ? at0.y + 48 : below + 40 > rootH ? at0.y - 34 : below;
 
   return (
     <div className="absolute inset-0 z-50 pointer-events-none overflow-hidden">
@@ -254,20 +248,17 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
             animate={{ scale: [1, 1.6, 1], opacity: [0.8, 0.15, 0.8] }}
             transition={{ duration: 1.6, repeat: Infinity }}
           />
+          {/* A gold ring, not an arrow, so it never reads as the learner's own mouse. Centred on the point. */}
           <svg
             width="26"
             height="26"
             viewBox="0 0 24 24"
             className="relative drop-shadow-lg"
+            style={{ left: -13, top: -13 }}
             aria-hidden
           >
-            <path
-              d="M3 2l7 19 2.6-7.4L20 11z"
-              fill="#202020"
-              stroke="#d6ad45"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
+            <circle cx="12" cy="12" r="8.5" fill="#d6ad45" stroke="#202020" strokeWidth="2" />
+            <circle cx="12" cy="12" r="3" fill="#202020" />
           </svg>
           <span className="absolute left-5 top-5">
             <CoachMark size="sm" />

@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { DISTINCT_ID_HEADER } from '@coding-coach/analytics';
 import type { z } from 'zod';
-import { coachHelp, courseIntroAsk } from '@coding-coach/ai/server';
-import { CoachHelpRequestSchema, CourseIntroAskRequestSchema } from '@coding-coach/ai';
+import { coachHelp, courseIntroAsk, submitReview } from '@coding-coach/ai/server';
+import {
+  CoachHelpRequestSchema,
+  CourseIntroAskRequestSchema,
+  SubmitReviewRequestSchema,
+} from '@coding-coach/ai';
 
 // No route forwards arbitrary messages, so the key can't be used for anything else.
 
@@ -22,6 +26,7 @@ const feature =
 const FEATURES: Record<string, (body: unknown, distinctId: string) => Promise<NextResponse>> = {
   'coach-help': feature(CoachHelpRequestSchema, coachHelp),
   'course-intro': feature(CourseIntroAskRequestSchema, courseIntroAsk),
+  'submit-review': feature(SubmitReviewRequestSchema, submitReview),
 };
 
 export async function POST(req: Request, { params }: { params: Promise<{ feature: string }> }) {

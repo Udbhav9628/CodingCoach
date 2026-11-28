@@ -30,7 +30,7 @@ export function useIntroPlayer(
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [finished, setFinished] = useState(false);
-  const [epoch, setEpoch] = useState(0);
+  const [runCount, setRunCount] = useState(0);
   const [voiceDone, setVoiceDone] = useState<string | null>(null);
   const [actionsDone, setActionsDone] = useState<string | null>(null);
   const [manifest, setManifest] = useState<Manifest | null>(null);
@@ -63,9 +63,9 @@ export function useIntroPlayer(
   const [wasPlaying, setWasPlaying] = useState(false);
   if (playing !== wasPlaying) {
     setWasPlaying(playing);
-    if (playing) setEpoch((e) => e + 1);
+    if (playing) setRunCount((n) => n + 1);
   }
-  const runKey = playing ? `${index}:${epoch}:${speed}` : null;
+  const runKey = playing ? `${index}:${runCount}:${speed}` : null;
   const clip = step ? manifest?.clips[step.id] : undefined;
 
   useEffect(() => {
@@ -179,6 +179,9 @@ export function useIntroPlayer(
   const jumpTo = (i: number) => {
     setFinished(false);
     setPaused(false);
+    // A fresh run even of a step played before: reusing its key would find its line already said, and the
+    // step would end at once.
+    setRunCount((n) => n + 1);
     setIndex(Math.min(steps.length - 1, Math.max(0, i)));
   };
 

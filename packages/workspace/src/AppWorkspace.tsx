@@ -13,6 +13,7 @@ import {
 } from '@coding-coach/sandbox';
 import {
   CoachDock,
+  ScenePlayer,
   TourPointer,
   useCoachHelp,
   useGoalShow,
@@ -52,7 +53,9 @@ interface Props {
   /** What a hint's fix goes back to. Empty for a project the learner authored. */
   originalFiles: PreviewFile[];
   keep?: StarterKeep;
-  checkScript: string;
+  checkScript?: string;
+  /** Grades Submit in place of `checkScript`: the coach reading the files. */
+  grade?: (files: PreviewFile[]) => Promise<CheckResult[]>;
   reviewStatus: ReviewStatus;
   coachingIssues?: CoachingIssue[];
   onIssueFixed?: () => void;
@@ -98,6 +101,7 @@ export function AppWorkspace({
   originalFiles,
   keep,
   checkScript,
+  grade,
   reviewStatus,
   coachingIssues = [],
   onIssueFixed,
@@ -190,7 +194,7 @@ export function AppWorkspace({
   const introWorkspace = courseIntro?.workspace;
   const { applied, unsaved, dirty, save, setSavedFiles } = useSavedFiles(
     files,
-    followTyping || !!tour || (!!introWorkspace && !introWorkspace.typing),
+    !tour?.holdPage && (followTyping || !!tour || (!!introWorkspace && !introWorkspace.typing)),
     filesRef,
   );
   const [checking, setChecking] = useState(false);
@@ -318,11 +322,11 @@ export function AppWorkspace({
     // A forgotten save must never fail a submit: what is typed is what is graded.
     setSavedFiles(files);
     setChecking(true);
-    runChecks(frame, files).then((results) => {
+    (grade ? grade(files) : runChecks(frame, files)).then((results) => {
       setChecking(false);
       onSubmit(results);
     });
-  }, [checking, runChecks, onSubmit, files, setSavedFiles]);
+  }, [checking, grade, runChecks, onSubmit, files, setSavedFiles]);
 
   const { applyFix, deleteFile, newFile } = useFileEdits({
     files,
@@ -353,21 +357,34 @@ export function AppWorkspace({
     [current?.language],
   );
 
-  const newFileInput = newFile.name !== null && (
+  // The coach naming a new file shows in the same box the learner would use.
+  const creating = tour?.creating;
+  const newFileInput = creating ? (
     <NewFileInput
-      value={newFile.name}
-      error={newFile.error}
-      onChange={newFile.change}
-      onCommit={newFile.commit}
-      onCancel={newFile.cancel}
+      shown
+      value={creating}
+      error={null}
+      onChange={() => {}}
+      onCommit={() => {}}
+      onCancel={() => {}}
     />
+  ) : (
+    newFile.name !== null && (
+      <NewFileInput
+        value={newFile.name}
+        error={newFile.error}
+        onChange={newFile.change}
+        onCommit={newFile.commit}
+        onCancel={newFile.cancel}
+      />
+    )
   );
 
   const [consoleOpen, setConsoleOpen] = useState(false);
   // The page on its own, across the whole workspace. Never while the coach walks through: it may
   // point at the code at any step.
   const [previewWide, setPreviewWide] = useState(false);
-  const wide = courseIntro ? courseIntro.wide : previewWide && !touring;
+  const wide = courseIntro ? courseIntro.wide : !!tour?.wide || (previewWide && !touring);
   useEffect(() => {
     if (!wide) return;
     const onKey = (e: KeyboardEvent) => {
@@ -438,7 +455,7 @@ export function AppWorkspace({
               files={files}
               unsaved={unsaved}
               activeName={activeFile}
-              canAdd={open && canManageFiles && files.length < maxFiles}
+              canAdd={(open && canManageFiles && files.length < maxFiles) || creating !== undefined}
               canDelete={open && canManageFiles}
               newFile={newFileInput}
               // Hidden rather than removed, so the editor keeps its state and undo history.
@@ -447,7 +464,7 @@ export function AppWorkspace({
                 setActiveFile(name);
                 onTourFileTap?.(name);
               }}
-              onNewFile={newFile.start}
+              onNewFile={creating !== undefined ? () => {} : newFile.start}
               onDelete={deleteFile}
             />
             <div className={`flex min-w-0 flex-1 flex-col overflow-hidden ${wide ? 'hidden' : ''}`}>
@@ -537,6 +554,16 @@ export function AppWorkspace({
               status={status}
               statusDot={statusDot}
               courseIntro={courseIntro?.stage ? { stage: courseIntro.stage } : undefined}
+              scene={
+                tour?.scene && (
+                  <ScenePlayer
+                    scene={tour.scene.id}
+                    run={tour.scene.run}
+                    cue={tour.cue ?? 0}
+                    speed={tour.rate}
+                  />
+                )
+              }
               wide={wide}
               canWiden={!touring}
               onToggleWide={() => setPreviewWide((w) => !w)}

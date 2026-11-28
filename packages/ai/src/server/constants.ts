@@ -36,3 +36,6 @@ export const REPEAT_SLIP = {
 
 /** The model used when MODEL_NAME isn't set. */
 export const DEFAULT_MODEL = 'gpt-6-luna';
+
+/** Problems a failed Submit shows at once, so a beginner fixes one or two things, not a list. */
+export const MAX_REVIEW_PROBLEMS = 2;

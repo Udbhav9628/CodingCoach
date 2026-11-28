@@ -181,3 +181,18 @@ export interface CourseIntroAskResponse {
   /** What the coach does in the app while it answers, in order. A closing action, if any, is last. */
   actions: IntroActionCall[];
 }
+
+/** Submit on a task the coach grades (`appProject.review`). The server reads the task, its checklist and its
+ *  target from the content by id, so the browser sends only which task and the learner's files. */
+export const SubmitReviewRequestSchema = z.object({
+  topicId: text(200),
+  taskId: text(200),
+  files: z.array(z.object({ name: text(200), content: text(100_000) })).max(20),
+});
+export type SubmitReviewRequest = z.infer<typeof SubmitReviewRequestSchema>;
+
+export interface SubmitReviewResponse {
+  pass: boolean;
+  /** What is still wrong, most important first. Empty on a pass. */
+  problems: { what: string; why: string; nudge: string }[];
+}

@@ -19,7 +19,8 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
   "font-src 'self' data: https://cdn.jsdelivr.net",
   "img-src 'self' data: blob: https:",
-  "media-src 'self' blob:",
+  // Remotion's shared audio tags start on a silent `data:` mp3 to unlock audio on the first tap.
+  "media-src 'self' blob: data:",
   `connect-src 'self' ${supabaseHost ? `https://${supabaseHost} wss://${supabaseHost}` : ''} ${isDev ? 'ws://localhost:* http://localhost:*' : ''}`.trim(),
   "worker-src 'self' blob:",
   "frame-src 'self' blob: about:",

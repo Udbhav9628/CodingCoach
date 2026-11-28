@@ -11,7 +11,8 @@ import {
 // Hidden iframes, never the learner's preview, so clicking around can't skew the result.
 
 interface Args {
-  checkScript: string;
+  /** None when Submit is graded another way: then there is nothing to run, live or on Submit. */
+  checkScript?: string;
   orders?: OrderSpec;
   files: PreviewFile[];
   onGoals?: (results: CheckResult[]) => void;
@@ -53,6 +54,7 @@ export function useHiddenChecks({ checkScript, orders, files, onGoals, coachLabe
 
   const runChecks = useCallback(
     async (frame: HTMLIFrameElement, source: PreviewFile[] = files): Promise<CheckResult[]> => {
+      if (!checkScript) return [];
       if (!orders) return runOnce(frame, buildSrcDoc(source));
       const target = source.find((f) => f.name === orders.file);
       const [facts] = orders.list;
@@ -80,7 +82,7 @@ export function useHiddenChecks({ checkScript, orders, files, onGoals, coachLabe
       }
       return mergeRuns(runs);
     },
-    [orders, files, runOnce],
+    [checkScript, orders, files, runOnce],
   );
   // Goals are checked live, in a hidden copy of their own, so the learner's
   // session and Submit's copy are both left alone.

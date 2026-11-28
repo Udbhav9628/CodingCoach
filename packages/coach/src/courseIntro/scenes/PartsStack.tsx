@@ -1,7 +1,9 @@
 import { COURSE_PARTS } from '@coding-coach/content';
+import { PartIcon } from './PartIcons';
 import { rise } from './sceneMotion';
 
-/** The four parts as a stack of layers, front end on top. `shown` is how far each layer has arrived. */
+/** The four parts as a stack of layers, front end on top. `shown` is how far each layer has arrived. Each row
+ *  has a picture, the question the part answers, and the tools a learner will use for it. */
 export function PartsStack({
   shown,
   lit,
@@ -16,6 +18,21 @@ export function PartsStack({
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, width }}>
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          padding: '0 22px',
+          fontSize: 14,
+          fontWeight: 600,
+          color: 'var(--color-muted)',
+          textTransform: 'uppercase',
+          letterSpacing: 1,
+        }}
+      >
+        <span>Part</span>
+        <span>Tools you&apos;ll learn</span>
+      </div>
       {COURSE_PARTS.map((part, i) => {
         const p = shown[i] ?? 0;
         const isLit = lit === i;
@@ -27,7 +44,7 @@ export function PartsStack({
               display: 'flex',
               alignItems: 'center',
               gap: 18,
-              padding: '18px 22px',
+              padding: '16px 22px',
               borderRadius: 14,
               background: isLit ? 'var(--color-butter-pale)' : 'var(--color-paper)',
               border: `1px solid ${isLit ? 'var(--color-coach)' : 'var(--color-line)'}`,
@@ -40,35 +57,50 @@ export function PartsStack({
               style={{
                 display: 'grid',
                 placeItems: 'center',
-                width: 40,
-                height: 40,
+                width: 52,
+                height: 52,
                 flexShrink: 0,
                 borderRadius: 999,
                 background: 'var(--color-ink)',
                 color: 'var(--color-paper)',
-                fontSize: 18,
-                fontWeight: 700,
               }}
             >
-              {i + 1}
+              <PartIcon index={i} />
             </span>
             <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
               <span style={{ fontSize: 26, fontWeight: 700, color: 'var(--color-ink)' }}>
+                <span style={{ color: 'var(--color-muted)', fontWeight: 600, marginRight: 10 }}>
+                  {i + 1}
+                </span>
                 {part.name}
               </span>
-              <span style={{ fontSize: 17, color: 'var(--color-secondary)' }}>{part.what}</span>
+              <span style={{ fontSize: 18, color: 'var(--color-secondary)' }}>{part.what}</span>
             </span>
             <span
               style={{
                 marginLeft: 'auto',
-                fontFamily: 'var(--font-mono)',
-                fontSize: 13,
-                color: 'var(--color-muted)',
-                textAlign: 'right',
-                maxWidth: 170,
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'flex-end',
+                gap: 6,
+                maxWidth: 230,
               }}
             >
-              {part.tools}
+              {part.tools.map((tool) => (
+                <span
+                  key={tool}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 14,
+                    color: 'var(--color-ink)',
+                    background: 'var(--color-subtle)',
+                  }}
+                >
+                  {tool}
+                </span>
+              ))}
             </span>
             {/* Above the layer, so it never runs into whatever stands beside the stack. */}
             {isLit && note && (

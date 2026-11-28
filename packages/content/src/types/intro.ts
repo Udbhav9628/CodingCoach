@@ -74,6 +74,4 @@ export type IntroLessonStep = TourStep & {
   files?: IntroFile[];
   /** What covers the preview: the finished app on one screen, or an animation. */
   cover?: { view: IntroView } | { scene: IntroScene };
-  /** The preview across the workspace, as in the first part of the intro. */
-  wide?: boolean;
 };

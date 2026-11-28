@@ -1,17 +1,20 @@
 import { START_WITHIN_MS, FINISH_SLACK_MS } from '../constants';
 
-// For lines with no recorded clip. One sentence at a time (Chrome cuts long utterances off), and
-// restarted rather than resumed after a pause (its pause/resume is unreliable).
+// For lines with no recorded clip. One sentence at a time (Chrome cuts long utterances off). After a pause
+// it starts again from the sentence it stopped in, rather than using the browser's own pause and resume,
+// which is unreliable.
 
 interface SpeakOptions {
   rate?: number;
+  /** Where in the text to start: the sentence holding this character. */
+  from?: number;
   onPosition?: (charIndex: number) => void;
 }
 
 export function speak(
   text: string,
   onEnd: () => void,
-  { rate = 1, onPosition }: SpeakOptions = {},
+  { rate = 1, from: startAt = 0, onPosition }: SpeakOptions = {},
 ): () => void {
   const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
   if (!synth) {
@@ -61,7 +64,13 @@ export function speak(
     u.onerror = next;
     synth.speak(u);
   };
-  from(0);
+  // The sentence holding `startAt`, and how far into the text it begins.
+  let first = 0;
+  while (first < sentences.length - 1 && offset + sentences[first].length <= startAt) {
+    offset += sentences[first].length;
+    first++;
+  }
+  from(first);
   return () => {
     cancelled = true;
     clearTimeout(timer);
