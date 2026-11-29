@@ -3,9 +3,9 @@ import type { TourRegion, TourScene, TourTarget } from '@coding-coach/content';
 
 export interface TourView {
   /** `build`: the lesson's own tour, the coach building the page. `help`: a short answer the learner asked for.
-   *  `bridge`: the coach adding the next goal's page. `courseIntro`: the coach showing the finished app
-   *  before lesson 1, in the preview. */
-  kind: 'build' | 'help' | 'bridge' | 'courseIntro';
+   *  `brief`: the lesson's task, said again when the learner taps Task. `courseIntro`: the coach showing the
+   *  finished app before lesson 1, in the preview. */
+  kind: 'build' | 'help' | 'brief' | 'courseIntro';
   /** False until they press play: browsers only allow sound after a click. */
   started: boolean;
   onStart: () => void;

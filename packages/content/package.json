@@ -4,7 +4,7 @@
   "private": true,
   "exports": {
     ".": "./src/index.ts",
-    "./routes": "./src/projects/routes.ts"
+    "./routes": "./src/lessons/routes.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters",

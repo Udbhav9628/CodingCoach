@@ -1,8 +1,6 @@
-export * from './goals/GoalList';
 export * from './tour/TourPointer';
 export type { TourView } from './tour/types';
 export * from './help/useCoachHelp';
-export * from './goals/useGoalShow';
 export * from './tour/useTour';
 export * from './courseIntro/useCourseIntro';
 export * from './courseIntro/AppFrame';
@@ -15,4 +13,5 @@ export * from './shell/CoachDock';
 export * from './shell/CoachHeaderButton';
 export * from './shell/CoachMark';
 export { STRIP_INPUT, STRIP_LINK, STRIP_OPTION } from './shell/constants';
+export { formatContent, useRevealAfterTyping } from './shell/speechText';
 export * from './tour/TourEnd';

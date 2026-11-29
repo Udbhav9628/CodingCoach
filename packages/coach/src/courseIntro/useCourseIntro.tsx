@@ -18,7 +18,7 @@ import {
   type IntroContext,
 } from '@coding-coach/ai';
 import { track } from '@coding-coach/analytics';
-import { formatContent } from '@coding-coach/coach-core';
+import { formatContent } from '../shell/speechText';
 import type { PreviewFile } from '@coding-coach/sandbox';
 import type { TourView } from '../tour/types';
 import { useTour, type TourEvent } from '../tour/useTour';
@@ -36,7 +36,7 @@ import { useIntroController, type IntroPlayback } from './useIntroController';
 import { APP_LOAD_WAIT_MS } from './constants';
 
 /** The intro's part on the lesson screen: the scratch project the editor shows instead of the learner's own. */
-export interface IntroWorkspace {
+interface IntroWorkspace {
   files: PreviewFile[];
   /** The learner changed the scratch code. */
   edit: (files: PreviewFile[]) => void;

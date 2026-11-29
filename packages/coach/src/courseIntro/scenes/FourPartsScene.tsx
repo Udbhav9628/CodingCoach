@@ -1,6 +1,6 @@
 import { AbsoluteFill, interpolate } from 'remotion';
 import { COURSE_PARTS } from '@coding-coach/content';
-import { PartIcon } from './PartIcons';
+import { PartIcon } from './PartIcon';
 import { rise, sceneText, useArrive, useBeatAge, type SceneProps } from './sceneMotion';
 
 // Beats: "One:" the browser lights up (front end), "Two:" a server takes the request (back end), "Three:" the

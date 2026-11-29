@@ -9,9 +9,6 @@ interface SubmitFacts {
 }
 
 export interface AnalyticsEvents {
-  theory_flow_viewed: { topic_id: string; topic_title: string; beat_count: number };
-  theory_beat_advanced: { topic_id: string; from_beat: number; beat_kind: string | undefined };
-  theory_flow_completed: { topic_id: string; topic_title: string };
   topic_completed: {
     topic_id: string;
     topic_title: string;
@@ -21,7 +18,6 @@ export interface AnalyticsEvents {
   };
   exercise_submitted: SubmitFacts;
   exercise_failed: SubmitFacts & { issue_count: number; failed_issues: string[] };
-  exercise_hint_shown: SubmitFacts & { hint_kind: string };
   exercise_passed: SubmitFacts & { is_last_exercise: boolean };
   ai_chat_requested: { model: string; feature: string };
   ai_chat_completed: {

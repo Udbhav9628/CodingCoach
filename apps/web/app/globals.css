@@ -154,47 +154,6 @@ html:has([data-site])::-webkit-scrollbar {
   display: none;
 }
 
-@keyframes beat-shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  20% {
-    transform: translateX(-6px);
-  }
-  40% {
-    transform: translateX(5px);
-  }
-  60% {
-    transform: translateX(-4px);
-  }
-  80% {
-    transform: translateX(3px);
-  }
-}
-.animate-beat-shake {
-  animation: beat-shake 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-}
-
-@keyframes beat-buzz {
-  0%,
-  100% {
-    transform: translateX(0);
-    box-shadow: 0 0 0 0 rgba(220, 69, 69, 0);
-  }
-  30% {
-    transform: translateX(-4px);
-    box-shadow: 0 0 0 3px rgba(220, 69, 69, 0.18);
-  }
-  60% {
-    transform: translateX(4px);
-    box-shadow: 0 0 0 3px rgba(220, 69, 69, 0.18);
-  }
-}
-.animate-beat-buzz {
-  animation: beat-buzz 0.45s ease both;
-}
-
 /* Coach gold, used small: the line the coach is talking about, and the lines it asks the learner to
    choose from. Hover is the same gold, so a lit line and the element it rings read as one signal.
    These sit on the dark editor. */
@@ -211,11 +170,6 @@ html:has([data-site])::-webkit-scrollbar {
 }
 .answer-mode .view-lines {
   cursor: pointer;
-}
-/* A theory mirror marks the line under discussion. */
-.code-point-line {
-  background: rgba(214, 173, 69, 0.12);
-  box-shadow: inset 2px 0 0 var(--color-coach);
 }
 
 /* Scrollbars on the dark editor surfaces: a thin rounded thumb in code-line, no track. */

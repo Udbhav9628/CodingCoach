@@ -42,7 +42,6 @@ export const MESSAGE_KINDS = [
   'wants-example', // they ask to be shown an example, at any point
   'still-stuck', // they understood it, tried it, and it still doesn't work
   'concept', // a general concept question
-  'back-from-lesson', // they just came back from a lesson the coach sent them to
   'chit-chat',
   'off-topic',
 ] as const;
@@ -87,7 +86,6 @@ const CoachMessageSchema = z.discriminatedUnion('role', [
       representation: z.enum(REPRESENTATIONS).optional(),
       /** What the coach asked them, if it asked: "tap a line of script.js 18-21". */
       asked: text(500).optional(),
-      lesson: text(200).optional(),
       /** What the learner's message was. Not the reply's own kind. */
       about: z.enum(MESSAGE_KINDS),
       example: text(4_000).optional(),
@@ -104,7 +102,6 @@ const ChangesSinceSchema = z.object({
       z.object({ file: text(200), line: z.number(), removed: lines(8, 300), added: lines(8, 300) }),
     )
     .max(6),
-  goals: z.array(z.object({ label: text(500), now: z.enum(['working', 'broken']) })).max(30),
   /** A new error message, or 'cleared'. Absent when the error is the same. */
   error: text(2_000).optional(),
   consoleNew: lines(5, 300),
@@ -117,13 +114,10 @@ export const CoachHelpRequestSchema = z.object({
   since: ChangesSinceSchema.optional(),
   /** The conversation before this question, oldest first. No system message. */
   messages: z.array(CoachMessageSchema).max(40),
-  intent: z
-    .enum(['didnt-understand', 'still-stuck', 'wants-example', 'back-from-lesson'])
-    .optional(),
+  intent: z.enum(['didnt-understand', 'still-stuck', 'wants-example']).optional(),
   /** Lines they selected to ask about. Only on the message that carries them. */
   attached: AttachedCodeSchema.optional(),
   page: z.array(PageItemSchema).max(300),
-  pageSpots: z.record(z.string(), text(500)).optional(),
   files: z
     .array(
       z.object({
@@ -138,9 +132,6 @@ export const CoachHelpRequestSchema = z.object({
     .object({ message: text(2_000), line: z.number().nullable(), file: text(200).optional() })
     .nullable(),
   console: lines(200),
-  goals: z
-    .array(z.object({ label: text(500), pass: z.boolean(), detail: text(1_000).optional() }))
-    .max(30),
 });
 export type CoachHelpRequest = z.infer<typeof CoachHelpRequestSchema>;
 
@@ -158,7 +149,6 @@ export interface CoachHelpResponse {
   representation?: Representation;
   /** The worked example, at the `example` level only. */
   example?: string;
-  lesson?: { id: string; title: string };
   /** The learner's mistake behind this problem, in a few general words. Kept in the thread's metadata. */
   slip?: string;
 }

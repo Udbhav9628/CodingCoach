@@ -3,8 +3,8 @@
 import { useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTour } from '../tour/useTour';
 import type { TourView } from '../tour/types';
-import { findLesson, type Lesson, type TourStep } from '@coding-coach/content';
-import type { PreviewFile, CheckResult } from '@coding-coach/sandbox';
+import type { TourStep } from '@coding-coach/content';
+import type { PreviewFile } from '@coding-coach/sandbox';
 import { askCoachHelp } from '@coding-coach/ai';
 import type {
   AttachedCode,
@@ -18,15 +18,12 @@ import { HelpPanel, attachedLabel, type HelpTurn } from './HelpPanel';
 import { HelpReply } from './HelpReply';
 import { changesSince, snapshot, type Snapshot } from './changesSince';
 import type { ReplyIntent } from './ReplyChips';
-import { LessonDetour } from './LessonDetour';
 
 interface Args {
   frameRef: RefObject<HTMLIFrameElement | null>;
   files: PreviewFile[];
-  pageSpots?: Record<string, string>;
   error: CoachHelpRequest['error'];
   console: string[];
-  goals: RefObject<CheckResult[]>;
   disabled: boolean;
 }
 
@@ -34,7 +31,6 @@ type HelpScript = {
   id: string;
   steps: TourStep[];
   ask?: HelpAsk;
-  lesson?: { id: string; title: string };
 };
 type Answer = Omit<HelpScript, 'id'>;
 
@@ -54,24 +50,11 @@ function replyKind(answer: CoachHelpResponse, content: string): ReplyKind {
   return 'hint';
 }
 
-function stateNow(goals: CheckResult[], error: CoachHelpRequest['error']): string {
-  const done = goals.filter((g) => g.pass).length;
-  const parts = [
-    goals.length ? `${done} of ${goals.length} goals working` : 'no goals checked yet',
-  ];
-  if (error) parts.push(`error: ${error.message}`);
-  return parts.join('; ');
+function stateNow(error: CoachHelpRequest['error']): string {
+  return error ? `error: ${error.message}` : 'no error';
 }
 
-export function useCoachHelp({
-  frameRef,
-  files,
-  pageSpots,
-  error,
-  console: logs,
-  goals,
-  disabled,
-}: Args): {
+export function useCoachHelp({ frameRef, files, error, console: logs, disabled }: Args): {
   view: TourView | undefined;
   /** Asking is open, in the strip. */
   open: boolean;
@@ -83,8 +66,6 @@ export function useCoachHelp({
   /** Asking, for the strip; null while it is closed. */
   thread: ReactNode;
   lineAnswer: LineAnswer | undefined;
-  /** The lesson overlay, while one is open. */
-  detour: ReactNode;
 } {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
@@ -92,7 +73,6 @@ export function useCoachHelp({
   const [pending, setPending] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [script, setScript] = useState<HelpScript | null>(null);
-  const [lesson, setLesson] = useState<Lesson | null>(null);
   // Lines they selected to ask about. They go with the next question only.
   const [attached, setAttached] = useState<AttachedCode | null>(null);
   // Replayed by "Show me again".
@@ -134,17 +114,16 @@ export function useCoachHelp({
     const sentLines = attached;
     setAttached(null);
 
-    const nowGoals = goals.current ?? [];
     const learner: HelpTurn = {
       role: 'user',
       content: text,
       metadata: {
-        state: stateNow(nowGoals, error),
+        state: stateNow(error),
         ...(sentLines ? { attached: attachedLabel(sentLines) } : {}),
       },
     };
-    const since = changesSince(seen.current, files, nowGoals, error, logs);
-    const now = snapshot(files, nowGoals, error, logs);
+    const since = changesSince(seen.current, files, error, logs);
+    const now = snapshot(files, error, logs);
     const page = await readPage(frameRef.current);
 
     const request: CoachHelpRequest = {
@@ -155,10 +134,8 @@ export function useCoachHelp({
       ...(since ? { since } : {}),
       files,
       page,
-      pageSpots,
       error,
       console: logs,
-      goals: goals.current ?? [],
     };
 
     const answer = await askCoachHelp(request);
@@ -185,7 +162,6 @@ export function useCoachHelp({
         ...(chat ? {} : { level: answer.level, representation: answer.representation }),
         ...(answer.asked ? { asked: answer.asked } : {}),
         ...(answer.example ? { example: answer.example } : {}),
-        ...(answer.lesson ? { lesson: answer.lesson.id } : {}),
         ...(answer.slip ? { slip: answer.slip } : {}),
       },
     };
@@ -193,7 +169,7 @@ export function useCoachHelp({
     seen.current = now;
     setThread((t) => [...t, learner, coach]);
     setQuestion('');
-    lastAnswer.current = { steps: answer.steps, ask: answer.ask, lesson: answer.lesson };
+    lastAnswer.current = { steps: answer.steps, ask: answer.ask };
     play(lastAnswer.current);
   }
 
@@ -212,28 +188,8 @@ export function useCoachHelp({
   function attach(lines: AttachedCode) {
     if (disabled) return;
     setScript(null);
-    setLesson(null);
     setOpen(true);
     setAttached(lines);
-  }
-
-  function openLesson(id: string) {
-    const found = findLesson(id);
-    if (!found) return;
-    setScript(null);
-    setOpen(false);
-    setLesson(found);
-  }
-
-  function backFromLesson(finished: boolean) {
-    if (!lesson) return;
-    const title = lesson.title;
-    setLesson(null);
-    setOpen(true);
-    ask(
-      finished ? `I finished the lesson "${title}"` : `I left the lesson "${title}" early`,
-      'back-from-lesson',
-    );
   }
 
   // The answer's last step is where they reply, under it in the strip. Sending
@@ -244,11 +200,7 @@ export function useCoachHelp({
     setOpen(true);
     ask(text, intent);
   };
-  // An offered lesson is answered with its button, not as a question.
-  const asked =
-    !!last &&
-    !script?.lesson &&
-    (!!script?.ask || /\?\s*$/.test(last.say) || /\?\s*$/.test(last.voice));
+  const asked = !!last && (!!script?.ask || /\?\s*$/.test(last.say) || /\?\s*$/.test(last.voice));
   const replying: TourView | undefined =
     view && last
       ? {
@@ -258,8 +210,6 @@ export function useCoachHelp({
               key={script!.id}
               asked={asked}
               ask={script!.ask}
-              lesson={script!.lesson?.title}
-              onLesson={() => script!.lesson && openLesson(script!.lesson.id)}
               onSend={reply}
               onDone={view.onFinish}
             />
@@ -274,7 +224,7 @@ export function useCoachHelp({
     onPick: (line, code) => reply(`Line ${line}: ${code.trim()}`),
   };
 
-  const showing = open && !disabled && !script && !lesson;
+  const showing = open && !disabled && !script;
   const threadNode = showing ? (
     <HelpPanel
       thread={thread}
@@ -292,13 +242,10 @@ export function useCoachHelp({
         ask(text, intent);
       }}
       onReplay={() => lastAnswer.current && play(lastAnswer.current)}
-      onLesson={openLesson}
       onReset={reset}
       onClose={() => setOpen(false)}
     />
   ) : null;
-
-  const detour = lesson ? <LessonDetour lesson={lesson} onReturn={backFromLesson} /> : null;
 
   return {
     view: replying,
@@ -308,6 +255,5 @@ export function useCoachHelp({
     attach,
     thread: threadNode,
     lineAnswer,
-    detour,
   };
 }

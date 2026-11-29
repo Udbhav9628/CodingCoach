@@ -16,7 +16,6 @@
     "@coding-coach/content": "*",
     "@coding-coach/data": "*",
     "@coding-coach/sandbox": "*",
-    "@coding-coach/theory": "*",
     "@coding-coach/ui": "*",
     "@coding-coach/workspace": "*",
     "framer-motion": "^12.40.0",

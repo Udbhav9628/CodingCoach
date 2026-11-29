@@ -10,7 +10,7 @@ import {
   ShrinkIcon,
   Tooltip,
 } from '@coding-coach/ui';
-import { PANE_LABEL } from '../editor/FileNav';
+import { PANE_LABEL } from '../constants';
 
 const PREVIEW_ICON = `grid size-7 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`;
 
@@ -140,7 +140,7 @@ export function PreviewPane({
           />
         )}
         <div className="relative min-h-0 flex-1 overflow-hidden rounded-card bg-paper">
-          {/* Keyed so a reload of unchanged files still starts a fresh page, wiping what the goal walkthrough painted on it. */}
+          {/* Keyed so a reload of unchanged files still starts a fresh page, wiping what a tour or a course intro demo left on it. */}
           <iframe
             key={reloads}
             ref={frameRef}

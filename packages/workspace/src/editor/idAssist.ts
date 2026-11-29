@@ -7,7 +7,7 @@ export interface PageId {
   about: string;
 }
 
-export function pageIds(files: PreviewFile[], authored?: Record<string, string>): PageId[] {
+export function pageIds(files: PreviewFile[]): PageId[] {
   const out: PageId[] = [];
   for (const f of files) {
     if (f.language !== 'html') continue;
@@ -16,7 +16,7 @@ export function pageIds(files: PreviewFile[], authored?: Record<string, string>)
     while ((m = re.exec(f.content))) {
       const [, tag, , id] = m;
       if (out.some((p) => p.id === id)) continue;
-      out.push({ id, about: authored?.[id] ?? guessAbout(f.content, m.index, tag) });
+      out.push({ id, about: guessAbout(f.content, m.index, tag) });
     }
   }
   return out;

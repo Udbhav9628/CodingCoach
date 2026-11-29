@@ -30,7 +30,7 @@ export type IntroScene = 'promise' | 'fourParts' | 'partsInApp' | 'knowsYou' | '
 
 /** A moment in a line, timed to when `word` is said: the step's animation moves on to its next part, and the
  *  instructor may act in the app or ring something else. */
-export interface IntroCue {
+interface IntroCue {
   word: string;
   actions?: IntroAction[];
   point?: string;

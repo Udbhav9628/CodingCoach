@@ -128,9 +128,8 @@ export function TourPointer({ tour, rootRef, frameRef, editorRef }: Props) {
     if (!root || !started) return;
     const onDown = (e: PointerEvent) => {
       if (yourTurn) return;
-      // The coach's card and the task list are part of this moment. Using them is not looking away.
-      if (e.target instanceof Element && e.target.closest('[data-tour-card], [data-goal-list]'))
-        return;
+      // The coach's card is part of this moment. Using it is not looking away.
+      if (e.target instanceof Element && e.target.closest('[data-tour-card]')) return;
       onHardPause();
     };
     root.addEventListener('pointerdown', onDown);

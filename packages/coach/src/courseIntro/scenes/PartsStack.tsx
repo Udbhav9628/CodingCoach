@@ -1,5 +1,5 @@
 import { COURSE_PARTS } from '@coding-coach/content';
-import { PartIcon } from './PartIcons';
+import { PartIcon } from './PartIcon';
 import { rise } from './sceneMotion';
 
 /** The four parts as a stack of layers, front end on top. `shown` is how far each layer has arrived. Each row

@@ -1,6 +1,6 @@
 'use client';
 
-import { formatContent } from '@coding-coach/coach-core';
+import { formatContent } from '../shell/speechText';
 import { ArrowRightIcon, Button } from '@coding-coach/ui';
 import type { TourView } from './types';
 

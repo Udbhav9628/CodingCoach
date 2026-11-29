@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { AbsoluteFill, interpolate } from 'remotion';
 import { COURSE_PARTS, QUIZME_COLORS } from '@coding-coach/content';
-import { PartIcon } from './PartIcons';
+import { PartIcon } from './PartIcon';
 import { rise, sceneText, useArrive, useBeatAge, type SceneProps } from './sceneMotion';
 
 // Beats: "taps Generate" (front end), "Her notes go" (back end), "are saved" (database), "opens the link"

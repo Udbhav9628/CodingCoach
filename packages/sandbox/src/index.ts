@@ -1,11 +1,6 @@
 export * from './preview/previewRuntime';
 export * from './preview/projectFiles';
-export * from './grading/ast';
-export * from './grading/checks';
-export * from './hints/editDistance';
-export * from './hints/addHtmlLineHints';
-export * from './hints/sourceHints';
-export * from './hints/starterHints';
-export * from './hints/starterRepair';
+export * from './grading/results';
+export * from './editDistance';
 export * from './tourAwaits';
 export { VOID_TAGS } from './constants';

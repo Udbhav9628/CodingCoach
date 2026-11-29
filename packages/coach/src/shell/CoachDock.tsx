@@ -2,7 +2,7 @@
 
 import type { ReactNode } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { formatContent } from '@coding-coach/coach-core';
+import { formatContent } from './speechText';
 import {
   Button,
   CaptionsIcon,

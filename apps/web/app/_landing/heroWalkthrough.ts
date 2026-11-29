@@ -91,4 +91,3 @@ export const HERO_WALKTHROUGH: HeroWalkthroughStep[] = AUTHORED.map(({ code, ...
 }));
 
 /** The coach's lines by id, for scripts/tour-voice.mjs to record as hero-<id>.mp3. */
-export const HERO_CAPTIONS = Object.fromEntries(HERO_WALKTHROUGH.map((s) => [s.id, s.say]));

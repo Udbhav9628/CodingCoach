@@ -1,4 +1,4 @@
-// Generates the coach's voice for every capstone tour, the course intro, and the landing page walkthrough's captions.
+// Generates the coach's voice for every lesson's tour, the course intro, and the landing page walkthrough's captions.
 //
 //   node scripts/tour-voice.mjs          only clips whose text changed
 //   node scripts/tour-voice.mjs --all    everything

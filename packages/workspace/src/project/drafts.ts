@@ -34,9 +34,6 @@ export function clearDraft(key: string) {
 // One key per exercise, so two projects can't overwrite each other.
 export const draftKey = (exerciseId: string) => `learn:files:${exerciseId}`;
 
-/** How many of a task's goals the learner has reached. */
-export const goalsKey = (exerciseId: string) => `learn:goals:${exerciseId}`;
-
 /** Set once the learner has seen a task's tour, so it never replays. */
 export const tourKey = (exerciseId: string) => `learn:tour:${exerciseId}`;
 

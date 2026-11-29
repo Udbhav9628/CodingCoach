@@ -1,8 +1,7 @@
 'use client';
 
-import { findLesson } from '@coding-coach/content';
 import type { AttachedCode, CoachMessage } from '@coding-coach/ai';
-import { Button, CloseIcon, CodeBlock, FOCUS_RING, MarkdownRenderer } from '@coding-coach/ui';
+import { CloseIcon, CodeBlock, FOCUS_RING, MarkdownRenderer } from '@coding-coach/ui';
 import { AskBox } from '../shell/AskBox';
 import { Exchange } from '../shell/Exchange';
 import { STRIP_LINK } from '../shell/constants';
@@ -26,7 +25,6 @@ interface Props {
   onQuestion: (q: string) => void;
   onAsk: (text: string, intent?: ReplyIntent) => void;
   onReplay: () => void;
-  onLesson: (id: string) => void;
   onReset: () => void;
   onClose: () => void;
 }
@@ -43,7 +41,6 @@ export function HelpPanel({
   onQuestion,
   onAsk,
   onReplay,
-  onLesson,
   onReset,
   onClose,
 }: Props) {
@@ -72,16 +69,6 @@ export function HelpPanel({
                   <div className="mt-2 min-w-0 overflow-hidden rounded-input bg-code-bg p-3">
                     <CodeBlock code={meta.example} />
                   </div>
-                )}
-                {meta?.lesson && (
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    className="mt-2 h-8"
-                    onClick={() => onLesson(meta.lesson!)}
-                  >
-                    Show me the lesson: {findLesson(meta.lesson)?.title}
-                  </Button>
                 )}
               </>
             }
@@ -134,7 +121,7 @@ export function HelpPanel({
       )}
       {thread.length > 0 && !pending && (
         <div className="flex gap-2">
-          {canFollowUp && !meta?.example && !meta?.lesson && (
+          {canFollowUp && !meta?.example && (
             <button type="button" onClick={onReplay} className={STRIP_LINK}>
               Show me again
             </button>

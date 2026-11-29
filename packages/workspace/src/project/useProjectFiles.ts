@@ -1,41 +1,17 @@
 import { useRef, useState } from 'react';
 import { filesAt, typeInto, type TopicTask, type TourStep } from '@coding-coach/content';
 import { useTour, type TourEvent } from '@coding-coach/coach';
-import type { PreviewFile, CheckResult } from '@coding-coach/sandbox';
-import { draftKey, goalsKey, loadDraft, tourKey } from './drafts';
+import type { PreviewFile } from '@coding-coach/sandbox';
+import { draftKey, loadDraft, tourKey } from './drafts';
 
-function shouldTour(task: TopicTask | undefined, verify: boolean): boolean {
+function shouldTour(task: TopicTask | undefined): boolean {
   const project = task?.appProject;
-  if (!task || !project?.tour || verify) return false;
+  if (!task || !project?.tour) return false;
   try {
     return !localStorage.getItem(tourKey(task.id)) && !loadDraft(draftKey(task.id));
   } catch {
     return false;
   }
-}
-
-/** How many goals the learner has reached. It is saved, so deleting a goal's markup never hides the
- *  goal. A draft saved before progress was is read from its goals' markers. */
-function reachedAt(task: TopicTask | undefined, files: PreviewFile[] | null): number {
-  const goals = task?.appProject?.goals ?? [];
-  if (!task || !goals.length) return 0;
-  let saved = 0;
-  try {
-    saved = Number(localStorage.getItem(goalsKey(task.id))) || 0;
-  } catch {}
-  const html = files?.find((file) => file.name === 'index.html')?.content ?? '';
-  const onPage = goals.reduce(
-    (n, goal, i) => (goal.marker && html.includes(goal.marker) ? i + 1 : n),
-    0,
-  );
-  return Math.min(goals.length, Math.max(1, saved, onPage));
-}
-
-function saveReached(task: TopicTask | undefined, reached: number) {
-  if (!task) return;
-  try {
-    localStorage.setItem(goalsKey(task.id), String(reached));
-  } catch {}
 }
 
 /** After the tour, keep the learner's file unless live state never got a body (empty string). */
@@ -44,6 +20,10 @@ function handoffContent(written: string, mine: PreviewFile | undefined, complete
   const cur = mine.content ?? '';
   return cur.trim() ? cur : written;
 }
+
+/** The page a task's tour opens on: an earlier lesson's finished page, or nothing. */
+const tourStart = (task: TopicTask | undefined): PreviewFile[] =>
+  (task?.appProject?.tour?.start ?? []).map((f) => ({ ...f }));
 
 // A saved draft wins over the starter: the learner's files exist nowhere else. Read here, not in the
 // workspace, so there is no render-phase storage read or hydration mismatch.
@@ -62,28 +42,17 @@ function startingFiles(task: TopicTask | undefined): PreviewFile[] | null {
 
 export function useProjectFiles(task: TopicTask | undefined) {
   const [files, setFiles] = useState<PreviewFile[] | null>(null);
+  // `brief`: the tour's step that sets the task, played again over the learner's page when they tap Task.
   const [coach, setCoach] = useState<
-    | { kind: 'build' }
-    | { kind: 'bridge'; steps: TourStep[]; seed: PreviewFile[]; goal: number }
-    | null
+    { kind: 'build' } | { kind: 'brief'; steps: TourStep[]; seed: PreviewFile[] } | null
   >(null);
-  const [showGoal, setShowGoal] = useState<{ goal: number; run: number } | null>(null);
-  const [reached, setReached] = useState(0);
-  const reach = (count: number) => {
-    if (count <= reached) return;
-    setReached(count);
-    saveReached(task, count);
-  };
   const tourOn = coach?.kind === 'build';
   const tourStash = useRef<PreviewFile[] | null>(null);
 
-  const openTask = (next: TopicTask | undefined, verify: boolean) => {
-    const touring = shouldTour(next, verify);
-    const opening = touring ? [] : startingFiles(next);
-    setFiles(opening);
-    setReached(reachedAt(next, opening));
+  const openTask = (next: TopicTask | undefined) => {
+    const touring = shouldTour(next);
+    setFiles(touring ? tourStart(next) : startingFiles(next));
     setCoach(touring ? { kind: 'build' } : null);
-    setShowGoal(null);
   };
 
   /** `complete`: watched to the end, so what's on screen (their edit included)
@@ -96,7 +65,7 @@ export function useProjectFiles(task: TopicTask | undefined) {
       setFiles(stash);
     } else {
       const steps = task.appProject?.tour?.steps ?? [];
-      const written = filesAt(steps, steps.length);
+      const written = filesAt(steps, steps.length, tourStart(task));
       setFiles((prev) => {
         const current = prev ?? [];
         const page = written.map((w) => {
@@ -120,37 +89,21 @@ export function useProjectFiles(task: TopicTask | undefined) {
   const replayTour = () => {
     if (!task || coach) return;
     tourStash.current = files;
-    setFiles([]);
+    setFiles(tourStart(task));
     setCoach({ kind: 'build' });
   };
 
-  // A passing goal brings in the next goal's page, once. A goal already reached is never brought in
-  // again, and a page that already has the goal's marker is counted as reached, not retyped.
-  const syncGoals = (results: CheckResult[]) => {
-    const goals = task?.appProject?.goals ?? [];
-    if (coach || !files) return;
-    const pass = (label: string) => !!results.find((r) => r.label === label)?.pass;
-    const next = goals.findIndex((goal) => !pass(goal.label));
-    const goal = goals[next];
-    const html = files.find((file) => file.name === 'index.html')?.content ?? '';
-    if (next < 1 || next < reached || !goal?.bringIn || !pass(goals[next - 1].label)) return;
-    if (goal.marker && html.includes(goal.marker)) {
-      reach(next + 1);
-      return;
-    }
-    setCoach({ kind: 'bridge', steps: goal.bringIn, seed: files, goal: next });
-  };
-
-  const finishBridge = () => {
-    if (coach?.kind !== 'bridge') return;
-    setFiles(filesAt(coach.steps, coach.steps.length, coach.seed));
-    reach(coach.goal + 1);
-    setShowGoal({ goal: coach.goal, run: Date.now() });
-    setCoach(null);
-  };
+  const tour = task?.appProject?.tour;
+  const briefStep = tour?.steps.find((step) => step.id === tour.brief);
+  const playBrief =
+    briefStep && files
+      ? () => {
+          if (!coach) setCoach({ kind: 'brief', steps: [briefStep], seed: files });
+        }
+      : undefined;
 
   const { view: coachView, notify } = useTour(
-    coach?.kind === 'bridge' ? coach.steps : task?.appProject?.tour?.steps,
+    coach?.kind === 'brief' ? coach.steps : tour?.steps,
     !!coach,
     {
       onCreate: (name, language) =>
@@ -172,9 +125,11 @@ export function useProjectFiles(task: TopicTask | undefined) {
             f.name === name ? { ...f, content: f.content.replace(from, to) } : f,
           ),
         ),
-      onDone: (complete) => (coach?.kind === 'bridge' ? finishBridge() : finishTour(complete)),
+      onDone: (complete) => (coach?.kind === 'brief' ? setCoach(null) : finishTour(complete)),
     },
-    coach?.kind === 'bridge' ? { kind: 'bridge', seed: coach.seed } : { kind: 'build' },
+    coach?.kind === 'brief'
+      ? { kind: 'brief', seed: coach.seed }
+      : { kind: 'build', seed: tourStart(task) },
   );
 
   const tourNotify = (event: TourEvent) => {
@@ -195,9 +150,6 @@ export function useProjectFiles(task: TopicTask | undefined) {
     coachView,
     tourNotify,
     replayTour,
-    syncGoals,
-    reachedGoals: reached,
-    showGoal,
-    goalShowDone: () => setShowGoal(null),
+    playBrief,
   };
 }

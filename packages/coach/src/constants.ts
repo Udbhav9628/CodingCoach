@@ -12,8 +12,6 @@ export const NUDGE_AFTER_MS = 9000;
 
 export const EDIT_SETTLE_MS = 1200;
 
-export const DONE_SAY = "That's the whole page. Submit for review when you're ready.";
-
 export const MEASURE_MS = 90;
 
 /** A voice that hasn't started this soon isn't going to. */

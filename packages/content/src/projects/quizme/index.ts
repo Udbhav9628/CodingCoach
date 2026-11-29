@@ -15,5 +15,3 @@ export {
 } from './quizmeApp';
 export { MAKE_QUIZ_TEXT } from './makeQuizScreen';
 export { INTRO_TARGET_IDS, INTRO_VIEWS, QUIZME_TARGETS, type IntroTargetId } from './quizmeTargets';
-export { html1Tags } from './html-1-tags';
-export { capstone1ResultCard } from './capstone-1-result-card';

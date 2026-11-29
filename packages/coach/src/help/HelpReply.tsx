@@ -9,28 +9,12 @@ import { ReplyChips, type ReplyIntent } from './ReplyChips';
 interface Props {
   asked: boolean;
   ask?: HelpAsk;
-  lesson?: string;
-  onLesson: () => void;
   onSend: (text: string, intent?: ReplyIntent) => void;
   onDone: () => void;
 }
 
 /** Under the coach's answer in the strip: how the learner answers its question, or carries on. */
-export function HelpReply({ asked, ask, lesson, onLesson, onSend, onDone }: Props) {
-  if (lesson)
-    return (
-      <div className="flex items-center gap-3">
-        <Button variant="secondary" size="sm" className="h-8" onClick={onLesson}>
-          Show me the lesson: {lesson}
-        </Button>
-        <span className="text-caption text-code-text-muted">about 2 minutes</span>
-        <span className="flex-1" />
-        <button type="button" onClick={onDone} className={STRIP_LINK}>
-          Not now
-        </button>
-      </div>
-    );
-
+export function HelpReply({ asked, ask, onSend, onDone }: Props) {
   return (
     <div className="flex flex-col gap-2.5">
       {ask?.kind === 'line' && (

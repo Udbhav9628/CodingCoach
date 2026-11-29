@@ -3,33 +3,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Editor, { type Monaco } from '@monaco-editor/react';
 import { FOCUS_RING } from '@coding-coach/ui';
-import {
-  starterIssue,
-  type CheckResult,
-  type CoachingIssue,
-  type OrderSpec,
-  type PreviewFile,
-  type StarterKeep,
-} from '@coding-coach/sandbox';
+import type { CheckResult, CoachingIssue, PreviewFile } from '@coding-coach/sandbox';
 import {
   CoachDock,
   ScenePlayer,
   TourPointer,
   useCoachHelp,
-  useGoalShow,
   type CourseIntro,
-  type ShownGoal,
   type TourView,
 } from '@coding-coach/coach';
-import type { PageChange } from '@coding-coach/content';
 import type { FileMap } from './editor/codeMap';
 import { autoCloseTags } from './editor/autoCloseTags';
 import { AskAboutSelection } from './editor/AskAboutSelection';
 import { EDITOR_OPTIONS, prepareMonaco } from './editor/editorOptions';
-import { FileExplorer, IdeToolbar, NewFileInput } from './editor/FileNav';
+import { FileExplorer } from './editor/FileExplorer';
+import { IdeToolbar } from './editor/IdeToolbar';
+import { NewFileInput } from './editor/NewFileInput';
 import { useIdAssist } from './editor/useIdAssist';
 import { useLineHover } from './editor/useLineHover';
-import { useTourLanding } from './editor/useTourLanding';
+import { useUnlockEcho } from './editor/useUnlockEcho';
 import { ConsolePanel } from './preview/ConsolePanel';
 import { mergeMaps } from './preview/pageSync';
 import { PreviewPane } from './preview/PreviewPane';
@@ -40,7 +32,6 @@ import { useFileEdits } from './project/useFileEdits';
 import { useSavedFiles } from './project/useSavedFiles';
 import { ReviewFeedbackPanel } from './review/ReviewFeedbackPanel';
 import type { ReviewStatus } from './review/types';
-import { useHiddenChecks } from './review/useHiddenChecks';
 import { useCoachStrip } from './useCoachStrip';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { EDITOR_THEME, RELOAD_DEBOUNCE_MS } from './constants';
@@ -52,40 +43,22 @@ interface Props {
   onFilesChange: (files: PreviewFile[]) => void;
   /** What a hint's fix goes back to. Empty for a project the learner authored. */
   originalFiles: PreviewFile[];
-  keep?: StarterKeep;
-  checkScript?: string;
-  /** Grades Submit in place of `checkScript`: the coach reading the files. */
-  grade?: (files: PreviewFile[]) => Promise<CheckResult[]>;
+  /** Grades Submit: the coach reading the files. */
+  grade: (files: PreviewFile[]) => Promise<CheckResult[]>;
   reviewStatus: ReviewStatus;
   coachingIssues?: CoachingIssue[];
-  onIssueFixed?: () => void;
   onSubmit: (results: CheckResult[]) => void;
-  onBack?: () => void;
-  onAppClick?: (id: string | null) => void;
+  onAppTyped?: (tag: string) => void;
   editorLocked?: boolean;
   editable?: 'fixed' | 'open';
   maxFiles?: number;
-  pageSpots?: Record<string, string>;
-  site?: { title: string; url: string };
   /** Absent means don't persist. */
   persistKey?: string;
   tour?: TourView;
-  tourLeaveAt?: { file: string; line: string };
   onReplayTour?: () => void;
-  onTourFileTap?: (file: string) => void;
+  /** The coach explains the task again: the tour's brief, over the learner's page. */
+  onTask?: () => void;
   followTyping?: boolean;
-  onGoals?: (results: CheckResult[]) => void;
-  goalProgress?: { done: number; total: number };
-  /** Which goals already pass, in checklist order. Task shows the first that doesn't. */
-  goalDone?: boolean[];
-  goals?: ShownGoal[];
-  showBlank?: PageChange[];
-  /** Goal labels the coach may hear about. Later goals stay out until they are on the page. */
-  coachLabels?: string[];
-  /** The coach just added a goal's page: play that goal now, then close by itself. */
-  goalRequest?: { goal: number; run: number } | null;
-  onGoalRequestDone?: () => void;
-  orders?: OrderSpec;
   /** The coach showing the finished app before the lesson: it takes the preview across the workspace. */
   courseIntro?: CourseIntro;
   /** Bring the finished app back, offered from the coach's menus. */
@@ -99,81 +72,24 @@ export function AppWorkspace({
   files,
   onFilesChange,
   originalFiles,
-  keep,
-  checkScript,
   grade,
   reviewStatus,
   coachingIssues = [],
-  onIssueFixed,
   onSubmit,
-  onBack,
-  onAppClick,
+  onAppTyped,
   editorLocked = false,
   editable = 'fixed',
   maxFiles = 8,
-  pageSpots,
-  site,
   persistKey,
   tour,
-  tourLeaveAt,
   onReplayTour,
-  onTourFileTap,
+  onTask,
   followTyping = false,
-  onGoals,
-  goalProgress,
-  goalDone,
-  goals,
-  showBlank,
-  orders,
-  coachLabels,
-  goalRequest = null,
-  onGoalRequestDone,
   courseIntro,
   onShowApp,
 }: Props) {
   const rootRef = useRef<HTMLDivElement>(null);
-  const [goalRun, setGoalRun] = useState<{
-    goal: number;
-    run: number;
-    done: boolean[];
-  } | null>(null);
-  // A coach-opened walkthrough closes itself; one opened with Task stays until dismissed.
-  const [autoRun, setAutoRun] = useState<number | null>(null);
-  if (goalRequest && goalRequest.run !== autoRun) {
-    setAutoRun(goalRequest.run);
-    setGoalRun({
-      goal: goalRequest.goal,
-      run: goalRequest.run,
-      done: (goals ?? []).map((_, i) => !!goalDone?.[i]),
-    });
-  }
-  const goal = useGoalShow({
-    goals: goals ?? [],
-    blank: showBlank ?? [],
-    goalIndex: goalRun?.goal ?? null,
-    run: goalRun?.run ?? 0,
-    onDone: () => {
-      setGoalRun(null);
-      onGoalRequestDone?.();
-    },
-    autoClose: !!goalRequest && goalRun?.run === goalRequest.run,
-  });
-  const goalOn = !!goal.view && !tour && !courseIntro;
-  const tourLock = (tour && !tour.editable) || goalOn ? 'pointer-events-none' : '';
-  // Task on a page that lost its starter would point at parts that are gone, so it says that first.
-  const [taskAsked, setTaskAsked] = useState(false);
-  const taskIssue = taskAsked ? starterIssue({ files, originalFiles, keep }) : null;
-  if (taskAsked && !taskIssue) setTaskAsked(false);
-  const openGoal = () => {
-    if (tour || !goals?.length) return;
-    if (starterIssue({ files, originalFiles, keep })) {
-      setTaskAsked(true);
-      return;
-    }
-    const done = goals.map((_, i) => !!goalDone?.[i]);
-    const next = done.findIndex((ok) => !ok);
-    setGoalRun({ goal: next, run: Date.now(), done });
-  };
+  const tourLock = tour && !tour.editable ? 'pointer-events-none' : '';
   const canManageFiles = !editorLocked;
   const open = editable === 'open';
   const [activeFile, setActiveFile] = useState<string | undefined>(
@@ -199,42 +115,29 @@ export function AppWorkspace({
   );
   const [checking, setChecking] = useState(false);
   const [editorReady, setEditorReady] = useState(0);
-  const picture = goalOn ? goal.picture : null;
-  const checkFrameRef = useRef<HTMLIFrameElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<Monaco | null>(null);
-  const { runChecks, resolveCheck, goalFrameRef, goalsRef } = useHiddenChecks({
-    checkScript,
-    orders,
-    files: applied,
-    onGoals,
-    coachLabels,
-  });
   const preview = usePreviewFrame({
     applied,
     tourPreview: tour?.previewFiles,
     followTyping,
-    picture,
-    onAppClick,
-    resolveCheck,
+    onAppTyped,
   });
   const { frameRef, logs, appError } = preview;
 
   // Help uses the tour pointer, but never locks the editor or hides the app's own notices.
-  const helpDisabled = !!tour || goalOn || !!courseIntro;
+  const helpDisabled = !!tour || !!courseIntro;
   const help = useCoachHelp({
     frameRef,
     files: applied,
-    pageSpots,
     error: appError,
     console: logs.map((l) => l.text),
-    goals: goalsRef,
     disabled: helpDisabled,
   });
   // The walkthrough in charge of the header and the strip: the finished app first, then the lesson's own.
   const lead = courseIntro?.tour ?? tour;
-  const pointer = lead ?? (goalOn ? goal.view : undefined) ?? help.view;
+  const pointer = lead ?? help.view;
   const touring = !!pointer?.started;
   // Everything but what the coach is on fades a little. Never the page: it is where the reaction to the
   // code shows up, and greying it out made the white preview look broken.
@@ -263,13 +166,11 @@ export function AppWorkspace({
   // them reading the current file and map rather than stale ones.
   const liveRef = useRef({ maps, file: current });
   const onFilesChangeRef = useRef(onFilesChange);
-  const originalRef = useRef(originalFiles);
   useEffect(() => {
     liveRef.current = { maps, file: current };
     filesRef.current = files;
     onFilesChangeRef.current = onFilesChange;
-    originalRef.current = originalFiles;
-  }, [maps, current, files, onFilesChange, originalFiles]);
+  }, [maps, current, files, onFilesChange]);
 
   // Typing alone does not rebuild the page. The draft is written on every edit, saved or not, so a refresh loses no work.
   useEffect(() => {
@@ -300,43 +201,23 @@ export function AppWorkspace({
     editor.setPosition({ lineNumber: last, column: model.getLineMaxColumn(last) });
   }, [followTyping, currentContent, editorReady]);
 
-  const blockEcho = useTourLanding({
-    tour,
-    tourLeaveAt,
-    editorLocked,
-    files,
-    activeFile,
-    setActiveFile,
-    editorRef,
-    filesRef,
-    originalRef,
-    onFilesChangeRef,
-    editorReady,
-    currentContent,
-  });
+  const blockEcho = useUnlockEcho({ tour, editorLocked, activeFile, editorReady, currentContent });
 
   const handleSubmit = useCallback(() => {
     if (checking) return;
-    const frame = checkFrameRef.current;
-    if (!frame) return;
     // A forgotten save must never fail a submit: what is typed is what is graded.
     setSavedFiles(files);
     setChecking(true);
-    (grade ? grade(files) : runChecks(frame, files)).then((results) => {
+    grade(files).then((results) => {
       setChecking(false);
       onSubmit(results);
     });
-  }, [checking, grade, runChecks, onSubmit, files, setSavedFiles]);
+  }, [checking, grade, onSubmit, files, setSavedFiles]);
 
-  const { applyFix, deleteFile, newFile } = useFileEdits({
+  const { deleteFile, newFile } = useFileEdits({
     files,
-    originalFiles,
-    keep,
     maxFiles,
     onFilesChange,
-    onIssueFixed,
-    editorRef,
-    setActiveFile,
     setSavedFiles,
   });
 
@@ -350,7 +231,7 @@ export function AppWorkspace({
     blank: preview.blank,
   });
 
-  useIdAssist({ files, current, pageSpots, editorRef, monacoRef, editorReady });
+  useIdAssist({ files, current, editorRef, monacoRef, editorReady });
 
   const monacoLanguage = useMemo(
     () => (current?.language === 'javascript' ? 'javascript' : current?.language),
@@ -402,17 +283,9 @@ export function AppWorkspace({
   const header = (
     <WorkspaceHeader
       crumbs={crumbs}
-      onBack={onBack}
       courseIntro={courseIntro}
       tour={tour}
-      goals={goals}
-      goalProgress={goalProgress}
-      onOpenGoal={openGoal}
-      goalList={
-        goalOn && goalRun
-          ? { goal: goalRun.goal, done: goalRun.done, picked: goal.picked, onPick: goal.pick }
-          : null
-      }
+      onTask={onTask}
       coach={{
         state: strip.dismissed ? 'resume' : preview.struggling ? 'nudge' : 'idle',
         shortcut,
@@ -421,7 +294,7 @@ export function AppWorkspace({
       submit={{
         onClick: handleSubmit,
         checking,
-        disabled: checking || !!tour || goalOn || !!courseIntro,
+        disabled: checking || !!tour || !!courseIntro,
         className: dim('submit'),
       }}
     />
@@ -448,9 +321,7 @@ export function AppWorkspace({
       {header}
       <div className="min-h-0 flex-1">
         <div className="flex h-full flex-col overflow-hidden bg-code-bg">
-          <div
-            className={`relative flex min-h-0 flex-1 flex-row overflow-hidden ${goalOn ? 'pointer-events-none' : ''}`}
-          >
+          <div className="relative flex min-h-0 flex-1 flex-row overflow-hidden">
             <FileExplorer
               files={files}
               unsaved={unsaved}
@@ -460,10 +331,7 @@ export function AppWorkspace({
               newFile={newFileInput}
               // Hidden rather than removed, so the editor keeps its state and undo history.
               className={`${dim('explorer')} ${wide ? 'hidden' : ''}`}
-              onSelect={(name) => {
-                setActiveFile(name);
-                onTourFileTap?.(name);
-              }}
+              onSelect={setActiveFile}
               onNewFile={creating !== undefined ? () => {} : newFile.start}
               onDelete={deleteFile}
             />
@@ -524,7 +392,7 @@ export function AppWorkspace({
                       const changed = editorRef.current?.getModel()?.uri?.path?.replace(/^\//, '');
                       const latest = filesRef.current;
                       const target = latest.find((f) => f.name === changed);
-                      if (!target || target.readOnly || editorLocked || goalOn) return;
+                      if (!target || target.readOnly || editorLocked) return;
                       onFilesChange(
                         latest.map((f) =>
                           f.name === target.name ? { ...f, content: value ?? '' } : f,
@@ -533,7 +401,7 @@ export function AppWorkspace({
                     }}
                     options={{
                       ...EDITOR_OPTIONS,
-                      readOnly: current?.readOnly || editorLocked || goalOn,
+                      readOnly: current?.readOnly || editorLocked,
                     }}
                   />
                 )}
@@ -550,7 +418,7 @@ export function AppWorkspace({
               frameRef={frameRef}
               srcDoc={preview.srcDoc}
               reloads={preview.reloads}
-              title={site?.title ?? 'App preview'}
+              title="App preview"
               status={status}
               statusDot={statusDot}
               courseIntro={courseIntro?.stage ? { stage: courseIntro.stage } : undefined}
@@ -577,29 +445,10 @@ export function AppWorkspace({
               }
               className={dim('browser')}
             >
-              {courseIntro ? null : taskIssue ? (
+              {!courseIntro && reviewStatus === 'failed' && coachingIssues.length > 0 && (
                 <div className="p-3">
-                  <ReviewFeedbackPanel
-                    heading="Before your task"
-                    tone="before"
-                    issues={[
-                      {
-                        what: taskIssue.title,
-                        why: taskIssue.text,
-                        nudge: taskIssue.next,
-                        fix: taskIssue.fix,
-                      },
-                    ]}
-                    onFix={applyFix}
-                  />
+                  <ReviewFeedbackPanel issues={coachingIssues} />
                 </div>
-              ) : (
-                reviewStatus === 'failed' &&
-                coachingIssues.length > 0 && (
-                  <div className="p-3">
-                    <ReviewFeedbackPanel issues={coachingIssues} onFix={applyFix} />
-                  </div>
-                )
               )}
             </PreviewPane>
           </div>
@@ -627,22 +476,6 @@ export function AppWorkspace({
           />
         </div>
       </div>
-      {help.detour}
-
-      <iframe
-        ref={checkFrameRef}
-        title="Verification sandbox"
-        sandbox="allow-scripts"
-        aria-hidden
-        className="absolute w-px h-px opacity-0 pointer-events-none -z-10"
-      />
-      <iframe
-        ref={goalFrameRef}
-        title="Goal check"
-        sandbox="allow-scripts"
-        aria-hidden
-        className="absolute w-px h-px opacity-0 pointer-events-none -z-10"
-      />
     </div>
   );
 }

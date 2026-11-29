@@ -9,7 +9,7 @@ import {
   type TourTarget,
   type TypeAt,
 } from '@coding-coach/content';
-import { firstText, hasElements, sourceHolds, type PreviewFile } from '@coding-coach/sandbox';
+import { sourceHolds, type PreviewFile } from '@coding-coach/sandbox';
 import type { TourView } from './types';
 import { speak } from './speak';
 import { NORMAL_SPEED } from '../shell/constants';
@@ -23,7 +23,7 @@ import {
   EDIT_SETTLE_MS,
 } from '../constants';
 
-type Phase = 'main' | 'nudge' | 'nudge2' | 'wrong' | 'success';
+type Phase = 'main' | 'nudge' | 'nudge2' | 'success';
 interface Clip {
   file: string;
   cues: number[];
@@ -32,10 +32,7 @@ interface Manifest {
   clips: Record<string, Clip>;
 }
 
-export type TourEvent =
-  | { type: 'file'; file: string }
-  | { type: 'app'; id: string | null }
-  | { type: 'edit'; files: PreviewFile[] };
+export type TourEvent = { type: 'typed'; tag: string } | { type: 'edit'; files: PreviewFile[] };
 
 interface Callbacks {
   onCreate: (file: string, language: 'html' | 'css' | 'javascript') => void;
@@ -64,18 +61,15 @@ const regionOf = (at: TourTarget | undefined, typing: boolean): TourRegion => {
   return 'explorer';
 };
 
-const declaredValue = (code: string, name: string) =>
-  code.match(new RegExp(`(?:const|let|var)\\s+${name}\\s*=\\s*([^;\\n]+)`))?.[1]?.trim();
-
 interface PlayerOptions {
   /** `help`: a short script the coach plays when the learner asks for help.
    *  It starts at once (the click on Ask already allowed sound), and the
    *  editor stays theirs the whole time.
-   *  `bridge`: the coach adding the next goal's page. It starts at once, ends
-   *  itself after the last line, and locks the editor like the intro.
+   *  `brief`: the lesson's task, said again when the learner taps Task. It starts
+   *  at once, ends itself after the last line, and locks the editor like the intro.
    *  `courseIntro`: the course intro's steps on the lesson screen. It starts at
    *  once and waits on its last step, like a lesson's tour. */
-  kind?: 'build' | 'help' | 'bridge' | 'courseIntro';
+  kind?: 'build' | 'help' | 'brief' | 'courseIntro';
   /** Files already on screen when this run starts. Back rebuilds from these. */
   seed?: PreviewFile[];
   /** Speed and sound owned by whoever plays this tour inside something longer, so they carry across. */
@@ -185,11 +179,9 @@ export function useTour(
       ? step
       : phase === 'success'
         ? step.await!.success
-        : phase === 'wrong'
-          ? step.await!.wrong!
-          : phase === 'nudge2'
-            ? step.await!.nudge2!
-            : step.await!.nudge;
+        : phase === 'nudge2'
+          ? step.await!.nudge2!
+          : step.await!.nudge;
   const clipId = step ? (phase === 'main' ? step.id : `${step.id}.${phase}`) : '';
   const clip = manifest?.clips[clipId];
   const typeDone = !step || !stepChars(step) || typedDoneFor === index;
@@ -355,7 +347,7 @@ export function useTour(
       if (step.await)
         t = setTimeout(() => setPhase((p) => (p === 'main' ? 'nudge' : p)), NUDGE_AFTER_MS);
       else if (!isLast) t = setTimeout(() => goTo(index + 1, false), NEXT_GAP_MS);
-      else if (kind === 'bridge') t = setTimeout(() => handlers.current.onDone(true), NEXT_GAP_MS);
+      else if (kind === 'brief') t = setTimeout(() => handlers.current.onDone(true), NEXT_GAP_MS);
     }
     if (phase === 'nudge' && ended && step.await?.nudge2) {
       const apply = step.await.nudge2.apply;
@@ -404,40 +396,13 @@ export function useTour(
   function notify(e: TourEvent) {
     const a = step?.await;
     if (!running || !a || !awaitingInput) return;
-    if (a.tapFile && e.type === 'file') {
-      if (e.file === a.tapFile) succeed();
-      else if (a.wrong) {
-        if (phase === 'wrong') setNonce((x) => x + 1);
-        setPhase('wrong');
-        setCueIdx(0);
-      }
-    }
-    if (a.tapApp && e.type === 'app' && e.id === a.tapApp) succeed();
-    if (a.editValue && e.type === 'edit') {
-      const { file, name, to } = a.editValue;
+    if (a.typeApp && e.type === 'typed' && e.tag === a.typeApp) succeed();
+    const source = a.source;
+    if (source && e.type === 'edit') {
       clearTimeout(editTimer.current);
       editTimer.current = setTimeout(() => {
-        if (declaredValue(e.files.find((f) => f.name === file)?.content ?? '', name) === to)
-          succeed();
-      }, EDIT_SETTLE_MS);
-    }
-    if (a.editText && e.type === 'edit') {
-      const { file, selector, original } = a.editText;
-      clearTimeout(editTimer.current);
-      editTimer.current = setTimeout(() => {
-        const text = firstText(e.files.find((f) => f.name === file)?.content ?? '', selector);
-        if (text && text !== original) succeed();
-      }, EDIT_SETTLE_MS);
-    }
-    if ((a.addElement || a.source) && e.type === 'edit') {
-      clearTimeout(editTimer.current);
-      editTimer.current = setTimeout(() => {
-        const content = (name: string) => e.files.find((f) => f.name === name)?.content ?? '';
-        const added = a.addElement;
-        const source = a.source;
-        if (added && !hasElements(content(added.file), added.selector, added.count)) return;
-        if (source && !sourceHolds(content(source.file), source)) return;
-        succeed();
+        const content = e.files.find((f) => f.name === source.file)?.content ?? '';
+        if (sourceHolds(content, source)) succeed();
       }, EDIT_SETTLE_MS);
     }
   }
@@ -496,15 +461,7 @@ export function useTour(
       previewFiles: step.preview,
       caption: step.caption,
       recap: step.recap,
-      editable:
-        kind === 'help' ||
-        (!!(
-          step.await?.editText ||
-          step.await?.editValue ||
-          step.await?.addElement ||
-          step.await?.source
-        ) &&
-          phase !== 'success'),
+      editable: kind === 'help' || (!!step.await?.source && phase !== 'success'),
       muted,
       rate,
       onPause: () => setPaused((p) => !p),

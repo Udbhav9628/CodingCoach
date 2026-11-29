@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { ChevronDownIcon, ChevronRightIcon, FOCUS_RING } from '@coding-coach/ui';
-import { PANE_LABEL } from '../editor/FileNav';
+import { PANE_LABEL } from '../constants';
 
 export type ConsoleLine = { level: string; text: string; id: number };
 

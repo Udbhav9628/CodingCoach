@@ -7,7 +7,6 @@ import { setSuggestedIds, showIdProblems } from './editorAssist';
 interface Args {
   files: PreviewFile[];
   current: PreviewFile | undefined;
-  pageSpots?: Record<string, string>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   editorRef: RefObject<any>;
   monacoRef: RefObject<Monaco | null>;
@@ -15,21 +14,14 @@ interface Args {
 }
 
 /** Hands the page's ids to the editor's suggestions, and marks the ids the open JS file gets wrong. */
-export function useIdAssist({
-  files,
-  current,
-  pageSpots,
-  editorRef,
-  monacoRef,
-  editorReady,
-}: Args) {
+export function useIdAssist({ files, current, editorRef, monacoRef, editorReady }: Args) {
   const htmlText = files
     .filter((f) => f.language === 'html')
     .map((f) => f.content)
     .join('\n');
   const ids = useMemo(
-    () => pageIds([{ name: 'index.html', language: 'html', content: htmlText }], pageSpots),
-    [htmlText, pageSpots],
+    () => pageIds([{ name: 'index.html', language: 'html', content: htmlText }]),
+    [htmlText],
   );
   useEffect(() => {
     setSuggestedIds(ids);

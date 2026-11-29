@@ -3,7 +3,7 @@
 import { Fragment } from 'react';
 import { motion } from 'framer-motion';
 import type { Celebration } from '@coding-coach/content';
-import { formatContent, useRevealAfterTyping } from '@coding-coach/coach-core';
+import { formatContent, useRevealAfterTyping } from '@coding-coach/coach';
 import { Button, NavArrow, EASE } from '@coding-coach/ui';
 
 interface Props {

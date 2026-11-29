@@ -1,14 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { allLessons, type Lesson, type TourStep, type TourTarget } from '@coding-coach/content';
+import type { TourStep, TourTarget } from '@coding-coach/content';
 import { askModel, parseJson } from './askModel';
-import {
-  buildCoachHelpMessage,
-  coachHelpMode,
-  lessonsReference,
-  pointablePage,
-  type Standing,
-} from './coachHelpPrompt';
+import { buildCoachHelpMessage, coachHelpMode, type Standing } from './coachHelpPrompt';
 import {
   HELP_LEVELS,
   MESSAGE_KINDS,
@@ -58,7 +52,6 @@ const ScriptSchema = z.object({
     z.enum(REPRESENTATIONS).optional(),
   ),
   example: z.string().optional(),
-  lesson: z.string().nullish(),
   // "none" is how the model says there was no slip of theirs.
   slip: z.preprocess(
     (v) => (typeof v === 'string' && v.trim() && v.trim().toLowerCase() !== 'none' ? v : undefined),
@@ -86,7 +79,7 @@ function target(at: Raw | null | undefined, req: CoachHelpRequest): Target | und
 
   if (at.page) {
     const id = at.page.replace(/^#/, '');
-    return pointablePage(req).some((p) => p.id === id) ? { at: { app: '#' + id } } : undefined;
+    return req.page.some((p) => p.id === id) ? { at: { app: '#' + id } } : undefined;
   }
 
   if (at.file && typeof at.from === 'number') {
@@ -134,13 +127,6 @@ function standingOf(req: CoachHelpRequest): Standing {
     lastWasLocate: turns.at(-1)?.metadata.representation === 'locate',
     answersOnProblem: turns.length,
     questionsInARow: turns.length - 1 - turns.findLastIndex((t) => !t.metadata.asked),
-    lessonsOffered: [
-      ...new Set(
-        req.messages.flatMap((m) =>
-          m.role === 'assistant' && m.metadata.lesson ? [m.metadata.lesson] : [],
-        ),
-      ),
-    ],
     // All of them, the latest problem's too: only the model, reading the newest message, knows whether it starts a new problem.
     earlierSlips: [
       ...new Set(
@@ -289,14 +275,12 @@ export async function coachHelp(
   distinctId: string,
 ): Promise<CoachHelpResponse | null> {
   const standing = standingOf(req);
-  const lessons = allLessons();
   let correction: string | undefined;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const helpUserMessage = buildCoachHelpMessage(req, standing, correction);
     const raw = await askModel({
       feature: 'coach-help',
       mode: coachHelpMode(req),
-      developer: lessonsReference(lessons),
       messages: [
         // An earlier question that came with attached lines says where, so "this" still means something.
         ...req.messages.map((m) => ({
@@ -341,10 +325,6 @@ export async function coachHelp(
     const chat = isChat(reply.kind);
     const repeat = !chat && repeatsSlip(reply, standing);
 
-    // A lesson id the model made up, or one ahead of them, is dropped.
-    const lesson: Lesson | undefined = chat
-      ? undefined
-      : lessons.find((l) => l.id === reply.lesson);
     const ask = chat ? undefined : toAsk(reply, req);
 
     const asked = chat ? undefined : askedOf(reply, req);
@@ -356,7 +336,6 @@ export async function coachHelp(
       kind: reply.kind,
       ...(chat ? {} : { level: reply.level, representation: reply.representation }),
       ...(reply.level === 'example' && reply.example ? { example: reply.example.trim() } : {}),
-      ...(lesson ? { lesson: { id: lesson.id, title: lesson.title } } : {}),
       ...(!chat && reply.slip ? { slip: reply.slip } : {}),
     };
     return response;

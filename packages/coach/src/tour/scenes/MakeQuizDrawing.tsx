@@ -21,7 +21,7 @@ const IN_PAGE: Spot[] = [
   { y: 414, size: 11 },
 ];
 /** Each line lifted out, without the form between them: large enough to read. */
-export const STYLED: Spot[] = [
+const STYLED: Spot[] = [
   { y: 120, size: 60 },
   { y: 205, size: 22 },
   { y: 300, size: 16 },
@@ -81,7 +81,7 @@ function Ring({ p, children }: { p: number; children: ReactNode }) {
   );
 }
 
-export interface MakeQuizDrawingProps {
+interface MakeQuizDrawingProps {
   /** 0 is the whole Make a quiz page; 1 is its words alone, in the middle of the page. */
   lift?: number;
   /** 0 is the words with their CSS; 1 is the same words with the browser's defaults. */

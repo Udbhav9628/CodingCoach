@@ -4,26 +4,26 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 > **Product flow: a project-first roadmap, HTML → CSS → JS, with content built only up to the 1st capstone.** Where the sections further down describe a multi-topic course or a different roadmap, this note wins.
 >
-> - The course is a **roadmap of projects**, and more projects will be added over time. Two are playable today: **HTML Lesson 1, Tags and elements** (`/learn?topicId=html-1-tags`) and the older **result-card capstone** (`/learn?topicId=capstone-1-result-card`). Each one is the opening demo, the tour, the build, coach chat, and grading.
+> - The course is a **roadmap of projects**, and more projects will be added over time. Two are playable today: **HTML Lesson 1, Tags and elements** (`/learn?topicId=html-1-tags`) and **HTML Lesson 2, Form pieces** (`/learn?topicId=html-2-form`). Each one is the tour, the build, coach chat, and grading by the coach (`appProject.review`, the only grading there is). After the tour, the header's **Task** button has the coach say the task again: it replays the tour's brief step (`tour.brief`) over the learner's page and never touches their files.
 > - The roadmap flows **HTML, then CSS, then JS**. The **complete roadmap is shown** to the learner: every stage and project slot, including the ones with no content yet. It is not built in code yet; the plan below is its source.
 > - **The roadmap up to Capstone 1: nine lessons, then the capstone.** **Capstone 1 is QuizMe's Make a quiz form**: heading and subline, Title and Your name fields, the notes box, a 5/10 toggle, a live character count, and Generate. Generate checks the title, then the name, then at least 120 characters of notes, shows the first problem as an error line, and on success only shows "Writing questions…". Writing and showing the questions (arrays, `map`, `fetch`/`async`) belongs to Capstone 2. Each lesson builds one piece of the form:
 >   1. **HTML 1, Tags and the page frame**: the heading and subline (`h1`, `p`, tag pairs, the frame). Authored: the learner writes the heading, the line under it, and the tip under the form.
->   2. **HTML 2, Form pieces and names**: the fields, notes box and button (`input`, `textarea`, `button`, grouping with `div`, `class` and `id` as the handles CSS and JS grab).
->   3. **CSS 1, Rules and the box**: a selector picks elements, properties change them; padding, margin, background, radius.
->   4. **CSS 2, Layout with flex**: fields side by side, the bottom row spread apart, the column centred.
+>   2. **HTML 2, Form pieces**: the fields, notes box and buttons (`input`, `textarea`, `button`, `label`, the `placeholder` attribute). Authored. HTML has **two types of tags**, taught as two types and never as an exception: **paired tags** (opening and closing tag, something inside) and **void tags** (one tag, nothing inside, like `input`). Lesson 1 names its tags paired tags so Lesson 2 can add the second type. `div`, `class` and `id` are not here: with no CSS or JS they change nothing on the page, so each arrives where it is needed.
+>   3. **CSS 1, Rules and the box**: a selector picks elements, properties change them; `class` as the name a rule picks; padding, margin, background, radius.
+>   4. **CSS 2, Layout with flex**: `div` as the box that groups what flex lays out; fields side by side, the bottom row spread apart, the column centred.
 >   5. **JS 1, Values and text**: variables, `.length`, `.trim()`, joining text with `+`.
 >   6. **JS 2, Decisions** (Level 3): `if`, `!`, an empty string counts as false; the three checks in order.
 >   7. **JS 3, Functions**: a function that returns the error message.
->   8. **JS 4, The page from JS**: read `.value`, write `.textContent`, toggle a class (a class is a state the screen can be in).
+>   8. **JS 4, The page from JS**: `id` as the name JS finds one element by; read `.value`, write `.textContent`, toggle a class (a class is a state the screen can be in).
 >   9. **JS 5, Events and state** (Level 3): typing updates the count, 5/10 changes `count` and redraws. This is where the learner first keeps the screen in step with the data by hand, the problem React later solves.
->   The goal is a full-stack developer who works alongside AI, not syntax coverage. Teach the mental models, reading code and debugging; put each lesson's "read it before you write it" and one "it broke, find why" moment first. Fine styling (`letter-spacing`, `box-shadow`, exact colours), `:hover`/`:focus`, resetting default form styles, `placeholder`/`maxlength`, template literals, `querySelectorAll`/`forEach`, `data-*` and number formatting are not taught before Capstone 1: when the form needs them they come in the starter code. The result-card capstone (`capstone-1-result-card`, `quizme/resultCard.ts`) predates this plan and is **retired**. Keep its code until the Make a quiz capstone is implemented, then delete it in that change. Do not build on it or extend it.
+>      The goal is a full-stack developer who works alongside AI, not syntax coverage. Teach the mental models, reading code and debugging; put each lesson's "read it before you write it" and one "it broke, find why" moment first. Fine styling (`letter-spacing`, `box-shadow`, exact colours), `:hover`/`:focus`, resetting default form styles, `placeholder`/`maxlength`, template literals, `querySelectorAll`/`forEach`, `data-*` and number formatting are not taught before Capstone 1: when the form needs them they come in the starter code. `quizme/resultCard.ts` is the QuizMe app's result screen.
 > - **Content is built only up to the 1st capstone.** Projects and lessons after it appear on the roadmap as upcoming and are not authored or walkable until they are designed. Do not author content past the 1st capstone without being asked.
-> - Earlier topics survive as **theory lessons** the coach can open. When a lesson ends, the learner is back on the project they came from. Those topics have no exercises of their own.
-> - HTML Lesson 1 runs in three parts. First the coach teaches with no turn for the learner. It plays three animations across the workspace: QuizMe's whole Make a quiz page with its words (heading, the line under it, the tip) lifting out of it, the CSS removed from them (`styles.css` struck out, labels showing what the CSS did), then the HTML file they come from, where a tag pair closes around the heading. Then, in the editor, it makes `index.html`, puts tags around two lines of the home page (`QUIZME_HERO`), runs the heading through `h1` to `h6`, and builds the page frame around them (doctype, `html`, `head` with a title, `body`, then indents to show what is inside). Tags always go on in pairs (`wrap`: the page waits for both), so a lone opening tag never turns the rest of the page into a heading. Its lines are in plain English for learners who read English as a second language: short sentences, one name per thing, and every idea also on screen. Next it briefs the task on the real screen's words, alone and styled, saying the learner's will look plain and that the form goes between them later. Last it removes its own lines from `body` (a cue's `change`) and hands over: the frame stays, and the learner writes the three (heading, the line under it, the tip) inside `body`, deciding which is the main heading. Submit asks the coach (`appProject.review`, the `submit-review` AI feature) instead of running a check script. The words live in `quizme/makeQuizScreen.ts` and the app's create screen is built from them, so the lesson's target always matches the real screen. Tour steps can point at part of a line (`part`), show another page in the preview (`preview`, with `quizmeAppPiece` for one piece of the app on its own), put a tag pair around text (`wrap`), change a file at once on a cue word (`change`), hold the typing until a cue word (`typeHere`, so the coach types what it is saying as it says it), make a file through the explorer's new-file box (`create`), play an animation over it (`scene`, drawn with Remotion in `coach/src/tour/scenes/` and played by the course intro's `ScenePlayer`), spread the preview across the workspace (`wide`), keep a `caption` on screen, and end on a `recap`.
-> - An unknown `topicId` still lands on the result-card capstone page (`capstone-1-result-card`).
-> - **The product is QuizMe, a notes-to-quiz app for students**: paste notes, AI writes the questions (5 or 10, four options each), review and edit them, publish one link, friends play on their phones, and everyone lands on a leaderboard. It was chosen because the learners (college students in India, mostly in 1st or 2nd year) want something they would really use with their class, and because it grows into a real full-stack app (saved quizzes and scores, an AI call on the server). The look follows the QuizMe screen designs: near-black and white, one orange accent, rounded cards, Geist; no emoji art, no pastel tiles. Sample data is a DBMS unit quiz by Riya with 23 classmates on the leaderboard; in the sample, Generate always writes the same canned questions. Lesson 1 opens on a one-time **course intro** (`useCourseIntro`, `?intro=1` or "Show me the finished app" replays it). It is not a separate screen or a video: inside Lesson 1's own workspace the preview spreads across the editor and shows the finished QuizMe app (`quizmeApp.ts`, hash views: the maker's screens, then the player's, which are just responsive, with no device frame), and the coach walks through it a step at a time in the same strip it uses to build the page, with its hand clicking through the app. A press in the app pauses it, one step is the learner's own tap, ⌘K asks a question, and "Start lesson 1" goes straight into the coach building the page. Some theory lessons (`operators`, `primitive-types`, `on-the-page`) still use the earlier shop context (carts) and are not yet moved to QuizMe.
+> - HTML Lesson 1 runs in three parts. First the coach teaches with no turn for the learner. It plays three animations across the workspace: QuizMe's whole Make a quiz page with its words (heading, the line under it, the tip) lifting out of it, the CSS removed from them (`styles.css` struck out, labels showing what the CSS did), then the HTML file they come from, where a tag pair closes around the heading. Then, in the editor, it makes `index.html`, puts tags around two lines of the home page (`QUIZME_HERO`), runs the heading through `h1` to `h6`, and builds the page frame around them (doctype, `html`, `head` with a title, `body`, then indents to show what is inside). Tags always go on in pairs (`wrap`: the page waits for both), so a lone opening tag never turns the rest of the page into a heading. Its lines are in plain English for learners who read English as a second language: short sentences, one name per thing, and every idea also on screen. Next it briefs the task on the real screen's words, alone and styled, saying the learner's will look plain and that the form goes between them later. Last it removes its own lines from `body` (a cue's `change`) and hands over: the frame stays, and the learner writes the three (heading, the line under it, the tip) inside `body`, deciding which is the main heading. Submit asks the coach (`appProject.review`, the `submit-review` AI feature). The words live in `quizme/makeQuizScreen.ts` and the app's create screen is built from them, so the lesson's target always matches the real screen. Tour steps can point at part of a line (`part`), show another page in the preview (`preview`, with `quizmeAppPiece` for one piece of the app on its own), put a tag pair around text (`wrap`), change a file at once on a cue word (`change`), hold the typing until a cue word (`typeHere`, so the coach types what it is saying as it says it), make a file through the explorer's new-file box (`create`), play an animation over it (`scene`, drawn with Remotion in `coach/src/tour/scenes/` and played by the course intro's `ScenePlayer`), spread the preview across the workspace (`wide`), keep a `caption` on screen, and end on a `recap`. A lesson that builds on the one before opens on its finished page (`tour.start`), and a step can wait for the learner to type into a box on the page (`await.typeApp`).
+> - HTML Lesson 2 opens on Lesson 1's finished page. The learner types into the real Make a quiz form's notes box. Then, in their file, the coach builds the box Riya uses to change a question: `input` (the learner types into it), the two types of tags, `label`, `placeholder`, `textarea` and a `Save` button. It briefs the task on the real form, removes its own lines, and the learner writes the form's pieces between the line under the heading and the tip. The form's words and pieces live in `quizme/makeQuizScreen.ts` with the rest of the screen.
+> - An unknown `topicId` lands on Lesson 1.
+> - **The product is QuizMe, a notes-to-quiz app for students**: paste notes, AI writes the questions (5 or 10, four options each), review and edit them, publish one link, friends play on their phones, and everyone lands on a leaderboard. It was chosen because the learners (college students in India, mostly in 1st or 2nd year) want something they would really use with their class, and because it grows into a real full-stack app (saved quizzes and scores, an AI call on the server). The look follows the QuizMe screen designs: near-black and white, one orange accent, rounded cards, Geist; no emoji art, no pastel tiles. Sample data is a DBMS unit quiz by Riya with 23 classmates on the leaderboard; in the sample, Generate always writes the same canned questions. Lesson 1 opens on a one-time **course intro** (`useCourseIntro`, `?intro=1` or "Show me the finished app" replays it). It is not a separate screen or a video: inside Lesson 1's own workspace the preview spreads across the editor and shows the finished QuizMe app (`quizmeApp.ts`, hash views: the maker's screens, then the player's, which are just responsive, with no device frame), and the coach walks through it a step at a time in the same strip it uses to build the page, with its hand clicking through the app. A press in the app pauses it, one step is the learner's own tap, ⌘K asks a question, and "Start lesson 1" goes straight into the coach building the page.
 > - There is no onboarding or verify flow. The roadmap is the learner's map of where they are and what comes next.
-> - The sections below on **Course Structure**, **Running Application / Story**, **Applied Practice** and the **Learn Page Flow** describe the earlier sequential model. Do not implement product flow from them. Their authoring rules for beats, the real-app exercise, the check script, coach walkthroughs and styling still apply to every project and its theory lessons.
+> - The sections below on **Course Structure**, **Running Application / Story** and **Applied Practice** describe the course's long-term shape, not today's flow. Do not implement product flow from them. Their authoring rules still apply to every project and lesson.
 > - The product rests on **three pillars**, described in [Product Pillars](#product-pillars-planned). Most of their extra behavior is **planned, not built**. The scope there (a real backend) overrides the frontend-only endpoint in [Product Scope & Endpoint](#product-scope--endpoint).
 
 ---
@@ -47,7 +47,7 @@ After the coach-led lesson, the learner **builds it themselves**. The exercise i
 
 - Example: after the HTML lessons, the learner is asked to build the page's whole structure using everything they have learned, with nothing typed for them.
 - Over the course the learner builds **one full project on their own, piece by piece**, one lesson's worth at a time. The project is the thread through the roadmap, not a separate capstone at the end.
-- Grading is the existing check script against a fresh hidden copy of the app. A typed-in answer must fail it.
+- Grading is the coach's review of their files against the task (`appProject.review`).
 - All the exercise rules above still hold: no leaking the implementation in `task` or `checklist`, starter code must not hand over the concept, and difficulty belongs in the search, not the fix.
 
 ## 3. A coach that knows the learner
@@ -278,10 +278,10 @@ Apply the test: _if this learner were asked in an interview to "declare a variab
 Concretely:
 
 - Introduce the metaphor and build intuition with **zero** jargon first (per the `Problem → intuition → visual model` sequence above).
-- The moment the metaphor turns into real syntax is the right place to name it — e.g., the beat that reveals `let playerName = "Alex";` for the "box" the learner just built is where "this box is called a **variable**, and writing this line is called **declaring** one" belongs. Don't leave the term implicit just because the metaphor is doing the emotional work.
-- Reinforce the term again at the moment the learner has just done it themselves (a completion/success message, a handoff beat's success line) — the term lands better right after the felt experience than only once, in passing, during theory.
+- The moment the metaphor turns into real syntax is the right place to name it — e.g., the step that reveals `let playerName = "Alex";` for the "box" the learner just built is where "this box is called a **variable**, and writing this line is called **declaring** one" belongs. Don't leave the term implicit just because the metaphor is doing the emotional work.
+- Reinforce the term again at the moment the learner has just done it themselves (a completion/success message, a step's success line) — the term lands better right after the felt experience than only once, in passing, during theory.
 - **The thing a term names must be on screen when the term is said.** A payoff reading "that symbol is an operator," shown while only boxes and a bare glyph were visible, pointed at nothing. Reveal the real line first, then name the term _beneath_ it. Unfamiliar symbols work the same way: a footnote saying "`*` is ×" meant nothing to a learner who had only ever seen `+`. Show the symbol doing something instead (tap `*` and watch `12 * 4` become `48`).
-- This is a content-authoring discipline, not a beat-kind or UI concern — no component change is needed, just making sure the standard term actually gets said somewhere the learner sees, tied explicitly to the metaphor that taught it.
+- This is a content-authoring discipline, not a UI concern — no component change is needed, just making sure the standard term actually gets said somewhere the learner sees, tied explicitly to the metaphor that taught it.
 
 ---
 
@@ -303,7 +303,7 @@ Stated as a rule:
 
 The operational test for the top of that range — when a concept earns a full running application with a real bug in it, rather than a small exercise: **is the wrong mental model surprising, silent, and consequential in production?** All three, not one.
 
-`primitive-types-2` earns the live cart because a quoted quantity satisfies all three: `"2" + 1` gives `"21"` (surprising), nothing throws (silent), and the customer is charged ₹105,289 (consequential). Most concepts hit none of the three — nothing about them is startling, nothing hides, nothing breaks — and a small exercise teaches them better. Reaching for a cart-sized treatment there spends several minutes of the learner's attention on a distinction that would have landed in ninety seconds.
+A quoted quantity in a shop's cart earns a live app because it satisfies all three: `"2" + 1` gives `"21"` (surprising), nothing throws (silent), and the customer is charged ₹105,289 (consequential). Most concepts hit none of the three — nothing about them is startling, nothing hides, nothing breaks — and a small exercise teaches them better. Reaching for a cart-sized treatment there spends several minutes of the learner's attention on a distinction that would have landed in ninety seconds.
 
 Do not try to build "the best possible way for everyone to learn JavaScript." Decide whose learning problem this concept-level decision is solving, and accept that a maximal interactive treatment is wrong for most concepts. The goal is not to minimize screens. The goal is to minimize unnecessary cognitive and interaction load.
 
@@ -329,11 +329,11 @@ For concepts where a weak mental model causes problems later — where beginners
 
 Examples: `&&`, `||`, `!`, truthy/falsy, `=` vs `===`, `null` vs `undefined`, scope, reference vs. value, callbacks, `map`/`filter`, arrays + objects, async/await, state-related reasoning later in React.
 
-This is where the full interaction budget belongs: deliberate visual explanations, multiple beats, simulations, interactive comparisons. Spend the effort here, not everywhere.
+This is where the full interaction budget belongs: deliberate visual explanations, multiple steps, simulations, interactive comparisons. Spend the effort here, not everywhere.
 
 ## Applying this
 
-- Before writing theory for a topic, explicitly decide: Level 1, 2, or 3 — and let that decision, not habit, determine the number of beats.
+- Before writing theory for a topic, explicitly decide: Level 1, 2, or 3 — and let that decision, not habit, determine the number of steps.
 - Do not reach for `simulation`, `collide`, `machine`, multi-step `predict` chains, etc. for Level 1/2 concepts just because the primitive exists.
 - A topic list like "Operators — 14 exercises — estimated 2 hours" is a warning sign, not a badge of thoroughness. Most operators are Level 1 or 2.
 - When unsure which tier a concept belongs to, ask: _does a beginner already have a working mental model for this from outside programming?_ If yes, it's Level 1 or 2. If beginners routinely get this wrong even after being told the answer, it's Level 3.
@@ -388,7 +388,7 @@ Do not introduce React because the syllabus says so. The strongest transition is
 
 # Course Structure
 
-> **Legacy (pre-pivot).** This phase sequence describes content and scope, not the learner flow. The learner flow is project-first.
+> This phase sequence describes content and scope, not the learner flow. The learner flow is project-first.
 
 The course launches as a JavaScript + React frontend development course. JavaScript should cover what is necessary to become competent enough to understand and build React applications. Do not attempt to turn the JavaScript section into an exhaustive encyclopedia of the language. Low-priority JavaScript features that are not necessary for beginning React development can be minimized or deferred.
 
@@ -431,7 +431,7 @@ Do not preserve a game context simply for narrative consistency if it starts bec
 
 A small player/game context remains useful for early Foundations-phase topics (variables, operators, conditions), but it should not be stretched to cover `useEffect`, API fetching, complex forms, or application architecture — those phases should use contexts that look like real frontend applications (dashboards, product lists, forms, data-driven features).
 
-**The story has to make the concept's rule necessary, not just decorate it.** Operators exercise 1 first used a coin purse and told the learner to "leave her starting coins untouched." That constraint was arbitrary, because nothing in the story needed the old value, and beginners couldn't relate to it. A receipt fixed it: a receipt prints every line, so overwriting the subtotal visibly loses a line it has to show. If a constraint only exists because the task says so, look for the everyday context where it's obvious.
+**The story has to make the concept's rule necessary, not just decorate it.** Telling the learner to "leave her starting coins untouched" when nothing in a coin-purse story needs the old value is arbitrary, and beginners can't relate to it. A receipt makes the same rule necessary: a receipt prints every line, so overwriting the subtotal visibly loses a line it has to show. If a constraint only exists because the task says so, look for the everyday context where it's obvious.
 
 ### 70/30 rule
 
@@ -564,43 +564,7 @@ The capstone should intentionally leave decisions to the learner: function bound
 
 ## Later capstone philosophy
 
-> **Legacy (pre-pivot).** In the current architecture, projects are the course and the Buy Box is Project 1 on a journey of project slots; later projects are not designed yet.
-
-The first capstone is only the beginning. The application should progressively grow through additional vertical slices, e.g.:
-
-```text
-Capstone 1
-Cart
-
-      ↓
-
-Browser / DOM
-
-      ↓
-
-Capstone 2
-Interactive Store UI
-
-      ↓
-
-Async / APIs
-
-      ↓
-
-Capstone 3
-Real Product Data
-
-      ↓
-
-React
-
-      ↓
-
-Capstone 4+
-React Store Application
-```
-
-Exact later capstones are defined in later roadmap documents. The important principle: capstones should appear frequently enough that the learner repeatedly experiences building something real. Do not make the learner wait until the end of an entire technology section before allowing them to build.
+The first capstone is only the beginning. The application should progressively grow through additional vertical slices. Capstones should appear frequently enough that the learner repeatedly experiences building something real. Do not make the learner wait until the end of an entire technology section before allowing them to build.
 
 ---
 
@@ -640,7 +604,7 @@ A normal exercise should generally contain:
 - a clear task
 - starter code where appropriate
 - a small, understandable goal
-- a precise checklist the check script can judge unambiguously
+- a precise checklist the coach's review can judge unambiguously
 - immediate visual feedback where useful
 - contextual hints
 - AI-assisted help when the learner is stuck
@@ -655,19 +619,19 @@ The task should answer: _"Why am I writing this code?"_ without requiring the le
 `TopicTask.task` and `TopicTask.checklist` are the goal the learner is building toward. Tapping Task does not open a second screen: the workspace dims and the coach shows the current goal on the page itself. This is not a stylistic detail; it changes what's safe to write in each field:
 
 - `task` and `checklist` describe the **outcome/behavior** the learner must produce. Never name the specific function, method, or syntax to use here — that's the thing the exercise is supposed to test recall of. Writing it where the learner is supposed to be recalling it hands over the answer before they have a chance to retrieve it themselves.
-- Explicit syntax belongs in a theory beat, or in help the learner asks the coach for. Being explicit there is fine — the learner asked for it.
+- Explicit syntax belongs in a lesson step, or in help the learner asks the coach for. Being explicit there is fine — the learner asked for it.
 
-Good pattern (`console-log-4`): `task: 'The player scores 9 points, then earns 6 bonus points. Show their total score.'`, `checklist: ['Output is 15']` — describes the outcome, leaves both the arithmetic and the tool (`console.log()`) for the learner to supply.
+Good pattern (`html-1-tags`): `task: "Write the words of QuizMe's Make a quiz page in HTML: the heading, the line under it and the tip, from top to bottom."`, `checklist: ['The main heading is the line the screen shows biggest.', …]` — describes the outcome, and leaves the learner to decide which line is the main heading and that it takes `<h1>`.
 
-Bad pattern (caught and fixed in `console-log-2`/`console-log-3`): `task: 'Print your name using console.log()'`, `checklist: ['Used console.log()']` / `['Used two separate console.log() calls']` — states the exact syntax right where the learner is supposed to be recalling it.
+Bad pattern: `task: 'Put the heading in an h1 tag'`, `checklist: ['Used <h1>']` — states the exact tag right where the learner is supposed to be recalling it.
 
 This applies even to early, explicitly-scaffolded exercises (see the progression above) — "early exercises may tell the learner what to write" refers to the _starter code_ and _hints_ **when introducing syntax for the first time**, not to naming the answer inside `task`/`checklist`, and not to letting starter code silently pre-format the specific decision (representation, keyword, structure) that the exercise exists to test once theory has already taught it. See below.
 
 ## Starter code must not hand over the concept being taught
 
-When an exercise's job is to test whether the learner can apply a concept the theory beat _just_ taught — as opposed to walking them through brand-new syntax for the first time — the starter code must not already model the correct answer in the shape the learner needs to produce. A starter line like `const isOnline = false;`, where the task is just "change `false` to `true`," hands over the exact thing being tested (do booleans get quotes?) before the learner ever has to decide. That turns the exercise into "find this value, replace it, keep the punctuation," which a learner can pass by pattern-matching alone, with zero engagement with the rule theory just taught.
+When an exercise's job is to test whether the learner can apply a concept the lesson step _just_ taught — as opposed to walking them through brand-new syntax for the first time — the starter code must not already model the correct answer in the shape the learner needs to produce. A starter line like `const isOnline = false;`, where the task is just "change `false` to `true`," hands over the exact thing being tested (do booleans get quotes?) before the learner ever has to decide. That turns the exercise into "find this value, replace it, keep the punctuation," which a learner can pass by pattern-matching alone, with zero engagement with the rule theory just taught.
 
-This is distinct from a guided teaching moment (e.g. a `blueprint`/`handoff` beat sequence introducing the very first `let`/`const` declaration), where typing the exact syntax alongside the learner _is_ the point — see the caveat above. The test: did theory already teach this specific decision? If yes, the exercise that immediately follows must require the learner to make that decision themselves, from a starter that doesn't already show it.
+This is distinct from a guided teaching moment (e.g. a guided step sequence introducing the very first `let`/`const` declaration), where typing the exact syntax alongside the learner _is_ the point — see the caveat above. The test: did theory already teach this specific decision? If yes, the exercise that immediately follows must require the learner to make that decision themselves, from a starter that doesn't already show it.
 
 Two concrete techniques:
 
@@ -676,7 +640,7 @@ Two concrete techniques:
 
 The same rule scales up: in a real-app exercise, locking one or two lines of a file is the identical mistake wearing different clothes — see [Locking: by file, never by line](#locking-by-file-never-by-line).
 
-The AI-checklist grader (see [Code Execution & AST Utilities](#code-execution--ast-utilities)) catches the mistake at Submit if `task.checklist` actually names the constraint (e.g. "`isOnline` is a real boolean, not a string") — the missing piece is usually the starter code quietly foreclosing the mistake before the learner ever gets the chance to make it. The Run-time visualization matters just as much here: see [The visualization must encode the concept, not just the values](#the-visualization-must-encode-the-concept-not-just-the-values) below — if the exact mistake the exercise now invites (e.g. `isOnline = "true"`) gets silently coerced into looking correct on Run, the learner never sees the consequence, and only finds out at Submit.
+The coach review (see [Code Execution](#code-execution)) catches the mistake at Submit if `task.checklist` actually names the constraint (e.g. "`isOnline` is a real boolean, not a string") — the missing piece is usually the starter code quietly foreclosing the mistake before the learner ever gets the chance to make it. The Run-time visualization matters just as much here: see [The picture must encode the concept, not just the values](#the-picture-must-encode-the-concept-not-just-the-values) below — if the exact mistake the exercise now invites (e.g. `isOnline = "true"`) gets silently coerced into looking correct on Run, the learner never sees the consequence, and only finds out at Submit.
 
 ## Theory must not hand it over either
 
@@ -684,10 +648,10 @@ The same leak can happen one step earlier. A `handoff` or `predict` that writes 
 
 When the exercise is a **build**:
 
-- give theory a different scenario, or different numbers, from the exercise (Operators exercise 1's theory uses pasta at ₹260 × 3; the exercise is a margherita at ₹320 × 2);
+- give theory a different scenario, or different numbers, from the exercise;
 - make the handoff's blank a _different_ line of the same shape.
 
-A **bug hunt** is the exception. There is nothing to transcribe, so its theory can work the exercise's real lines and numbers (see [Theory steps must be real lines of the exercise's code](#theory-steps-must-be-real-lines-of-the-exercises-code)).
+A **bug hunt** is the exception. There is nothing to transcribe, so its theory can work the exercise's real lines and numbers.
 
 ---
 
@@ -723,7 +687,7 @@ coins = coins + reward
 
 should ideally result in a visible change to the game's coin balance. The learner should see that code is not merely text — it changes state. This creates the connection _"I wrote this → the application changed,"_ one of the core differentiators of the platform.
 
-Use a theory beat, or the running app beside the code, whenever a concept benefits from seeing program state.
+Use a picture, or the running app beside the code, whenever a concept benefits from seeing program state.
 
 ## Success-screen design
 
@@ -731,7 +695,7 @@ Every exercise pass fires the same `CelebrationMoment` overlay from `TopicTask.c
 
 `celebration.headline` is the coach's short "you just did X" line. `celebration.subline` explains why it matters, in one sentence. `celebration.teaser` previews what's coming next. Author all three for an exercise that closes out a concept.
 
-**Never hero-echo the learner's own output as giant text.** This was tried (a 5xl/6xl display of the first printed output line) and removed everywhere — it only reads well when the output _is_ a bare value (a printed name), and breaks the moment the output is a composed sentence (`"Welcome, HI!"` blown up to hero size looks bloated, not celebratory, and there's no reliable way to tell "bare value" from "sentence" from the output text alone). Use the checkmark + badge + headline/subline pattern instead, for every exercise, without exception.
+**Never hero-echo the learner's own output as giant text.** It only reads well when the output _is_ a bare value (a printed name), and breaks the moment the output is a composed sentence (`"Welcome, HI!"` blown up to hero size looks bloated, not celebratory, and there's no reliable way to tell "bare value" from "sentence" from the output text alone). Use the checkmark + badge + headline/subline pattern instead, for every exercise, without exception.
 
 ---
 
@@ -946,7 +910,7 @@ A **Yarn-workspaces + Turborepo monorepo**. `apps/web` is a Next.js 16 App Route
 ```text
 apps/web/                  routes and wiring only
   app/layout.tsx  providers.tsx  auth.ts  globals.css
-  app/learn/page.tsx       /learn?topicId=capstone-1-result-card; Submit in useSubmitReview.ts, the intro in useLearnIntro.ts
+  app/learn/page.tsx       /learn?topicId=html-1-tags; Submit in useSubmitReview.ts, the intro in useLearnIntro.ts
   app/api/ai/[feature]/    POST /api/ai/coach-help and /api/ai/course-intro
   app/ingest/              PostHog proxy
   proxy.ts  instrumentation-client.ts  public/  scripts/tour-voice.mjs
@@ -954,18 +918,17 @@ apps/web/                  routes and wiring only
 packages/                  import as @coding-coach/<name>, entry is src/index.ts
   config/      tsconfig.base/next, eslint, prettier
   ui/          Button, Icons, CodeBlock, MarkdownRenderer, motion
-  sandbox/     pure logic, no React: src/preview/ (previewRuntime, projectFiles), src/grading/ (checks, ast),
-               src/hints/ (source and starter hints), tourAwaits
+  sandbox/     pure logic, no React: src/preview/ (previewRuntime, projectFiles), src/grading/ (result and issue types),
+               editDistance (near-miss ids), tourAwaits
   analytics/   PostHog: events.ts (every event and its properties), browser track(), /server
-  content/     src/projects/ one folder per app (quizme/: the mock app, its targets, the course intro,
-                 and one folder per lesson or project, named by topic id: html-1-tags/, capstone-1-result-card/),
-                 plus topics.ts (the registry), routes.ts (ids and paths), tourFiles.ts (tour helpers)
-               src/lessons/ theory lessons; src/types/ exercise, beats, tour, intro and lesson types
+  content/     src/lessons/ one folder per lesson, named by topic id (html-1-tags/, html-2-form/), plus topics.ts
+                 (the registry: playableTopics, findTopic), routes.ts (ids and paths) and htmlPage.ts (the page frame)
+               src/projects/ quizme/: the QuizMe app, its targets, the course intro, the Make a quiz screen's words;
+                 tourFiles.ts (tour helpers)
+               src/types/ exercise, tour and intro types
   ai/          index: wire types, browser client, course-intro tools. /server: askModel, askObject, prompts, coach-help, course-intro
-  coach-core/  the coach's voice and face: CoachSpeech, CoachAvatar, CoachContext, DemoNarrator
-  coach/       src/tour/ (tour player + pointer), src/goals/, src/help/ ("Stuck? Ask me", lesson detour),
-               src/courseIntro/ (the course intro's player), src/shell/ (the coach strip's parts)
-  theory/      TheoryFlow; src/beats/ one file per beat; src/parts/ pieces a beat draws with
+  coach/       src/tour/ (tour player + pointer), src/help/ ("Stuck? Ask me"),
+               src/courseIntro/ (the course intro's player), src/shell/ (the coach strip's parts, and speechText.tsx: formatContent and useRevealAfterTyping)
   workspace/   AppWorkspace wires the pieces, with WorkspaceHeader and useCoachStrip beside it: src/editor/ (Monaco, hover rings, ids, tour landing),
                src/preview/ (the iframe, its pane, live/stopped status, console), src/project/ (drafts, saved files, file edits),
                src/review/ (hidden checks, feedback panel, celebration)
@@ -979,14 +942,12 @@ A feature often spans several packages because of the dependency order below. To
 | Feature                                                 | Files                                                                                                                                                                                                                                                                                                                                                             |
 | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Course intro (the finished QuizMe app, before Lesson 1) | script, mock app and targets in `content/src/projects/quizme/`, types in `content/src/types/intro.ts`; tools in `ai/src/courseIntroTools.ts`, model call in `ai/src/server/courseIntro*.ts`; player in `coach/src/courseIntro/`                                                                                                                                   |
-| A project or lesson (content)                           | `content/src/projects/quizme/<topic-id>/`; registered in `projects/topics.ts`, its id and path in `projects/routes.ts`                                                                                                                                                                                                                                            |
+| A project or lesson (content)                           | `content/src/lessons/<topic-id>/`; registered in `lessons/topics.ts`, its id and path in `lessons/routes.ts`                                                                                                                                                                                                                                                      |
 | Tour (the coach builds the page step by step)           | steps in the project's own file, types in `content/src/types/tour.ts`, `filesAt` in `projects/tourFiles.ts`; player in `coach/src/tour/`; what it waits for in `sandbox/src/tourAwaits.ts`; voice from `apps/web/scripts/tour-voice.mjs` into `public/audio/tour/`                                                                                                |
 | Build and Submit                                        | `workspace/src/AppWorkspace.tsx` wires it; the preview in `workspace/src/preview/`, saving and file edits in `workspace/src/project/`; grading and its result in `workspace/src/review/`, with `sandbox/src/grading/`; a task graded by the coach (`appProject.review`) goes through `ai/src/server/submitReview.ts` from `apps/web/app/learn/useSubmitReview.ts` |
-| Hints and starter repair                                | `sandbox/src/hints/`                                                                                                                                                                                                                                                                                                                                              |
 | "Stuck? Ask me"                                         | `coach/src/help/`; `ai/src/server/coachHelp.ts` and `coachHelpPrompt.ts`; `apps/web/app/api/ai/[feature]/route.ts`                                                                                                                                                                                                                                                |
-| The goal on the page (Task button)                      | `coach/src/goals/`                                                                                                                                                                                                                                                                                                                                                |
-| The coach strip and header                              | the strip's parts in `coach/src/shell/`; which moment it shows, and ⌘K, in `workspace/src/useCoachStrip.tsx`; the header in `workspace/src/WorkspaceHeader.tsx`; voice, face and the demo beat's narrator (`DemoNarrator`) in `coach-core`                                                                                                                        |
-| Theory lessons                                          | content in `content/src/lessons/`; player in `theory/src/TheoryFlow.tsx`, `beats/`, `parts/`                                                                                                                                                                                                                                                                      |
+| The Task button (the coach says the task again)         | the tour's `brief` step, replayed by `playBrief` in `workspace/src/project/useProjectFiles.ts`                                                                                                                                                                                                                                                                    |
+| The coach strip and header                              | the strip's parts in `coach/src/shell/`; which moment it shows, and ⌘K, in `workspace/src/useCoachStrip.tsx`; the header in `workspace/src/WorkspaceHeader.tsx`; the coach's text formatting and typing in `coach/src/shell/speechText.tsx`                                                                                                                       |
 | The learn page's flow                                   | `apps/web/app/learn/page.tsx`; what Submit does with the results in `useSubmitReview.ts`; when the course intro shows in `useLearnIntro.ts`                                                                                                                                                                                                                       |
 | Landing page                                            | `apps/web/app/_landing/`. Its hero walkthrough (`heroWalkthrough.ts`, `useHeroWalkthrough.ts`) is its own thing, not the lesson tour                                                                                                                                                                                                                              |
 | Sign-in and progress                                    | `apps/web/app/auth.ts`, `apps/web/proxy.ts`, `packages/data`                                                                                                                                                                                                                                                                                                      |
@@ -996,29 +957,27 @@ Words that name one thing each, so a search finds all of it:
 - **course intro**: the finished QuizMe app shown before Lesson 1 (`courseIntro`, `useCourseIntro`). Nothing else is called "intro".
 - **tour**: a scripted run of the coach in the workspace (`useTour`). Its kinds: `build` (the lesson's own tour), `help`, `bridge`, `courseIntro`.
 - **walkthrough**: the landing page's hero demo (`heroWalkthrough.ts`).
-- **demo**: the `demo` theory beat, narrated by `DemoNarrator`.
 
 Dependencies run one way, and a package never imports one to its right:
-`config` → `ui`, `sandbox`, `analytics` → `content` → `ai` → `coach-core` → `theory` → `coach` → `workspace` → `apps/web`. (`data` only needs `next` and Supabase.)
+`config` → `ui`, `sandbox`, `analytics` → `content` → `ai` → `coach` → `workspace` → `apps/web`. (`data` only needs `next` and Supabase.)
 
 ## Where new code goes
 
-| You're adding                              | Put it here                                                                                                                                                                                                                                                                                   |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A project, or a theory lesson              | `packages/content/src/projects/quizme/<topic-id>/` or `/lessons`                                                                                                                                                                                                                              |
-| A field on an exercise, beat, or tour step | `packages/content/src/types/exercise.ts`                                                                                                                                                                                                                                                      |
-| A theory beat                              | its type in `content/src/types/beats.ts`, a component in `packages/theory/src/beats`, a case in `TheoryFlow.tsx`                                                                                                                                                                              |
-| A piece of the editor                      | `packages/workspace/src/<editor, preview, project or review>/`, wired in `AppWorkspace.tsx`                                                                                                                                                                                                   |
-| Pure preview or grading logic (no React)   | `packages/sandbox/src`                                                                                                                                                                                                                                                                        |
-| Coach UI                                   | `packages/coach/src` (voice, avatar, speech: `coach-core`)                                                                                                                                                                                                                                    |
-| A button, icon, or animation constant      | `packages/ui/src`                                                                                                                                                                                                                                                                             |
-| An AI feature                              | mode block (task and reply format only; `askObject` puts the master prompt before it) and feature in `packages/ai/src/server`, schema in `ai/src/types.ts`, register in `app/api/ai/[feature]/route.ts`, browser call in `ai/src/client.ts`                                                   |
-| An analytics event                         | its name and properties in `packages/analytics/src/events.ts`, sent with `track()` (browser) or `trackServer()`                                                                                                                                                                               |
-| A Supabase read or write                   | `packages/data/src`                                                                                                                                                                                                                                                                           |
-| A page or an API endpoint                  | `apps/web/app/<route>/page.tsx` or `apps/web/app/api/<name>/route.ts`                                                                                                                                                                                                                         |
-| A fixed value (string, timing, limit, id)  | the owning package's `src/constants.ts` (`apps/web/app/constants.ts`; the app's on-screen name and domain in `content/src/constants.ts`); in `ai`, server-only values go in `src/server/constants.ts` and browser ones in `src/constants.ts`; cross-package ones are exported from its barrel |
-| An app-wide switch                         | `apps/web/app/auth.ts`                                                                                                                                                                                                                                                                        |
-| A dev script or static asset               | `apps/web/scripts/` or `apps/web/public/`                                                                                                                                                                                                                                                     |
+| You're adding                             | Put it here                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A lesson, or a QuizMe piece it uses       | `packages/content/src/lessons/<topic-id>/`; QuizMe's screens and targets in `packages/content/src/projects/quizme/`                                                                                                                                                                           |
+| A field on an exercise or tour step       | `packages/content/src/types/exercise.ts`                                                                                                                                                                                                                                                      |
+| A piece of the editor                     | `packages/workspace/src/<editor, preview, project or review>/`, wired in `AppWorkspace.tsx`                                                                                                                                                                                                   |
+| Pure preview or grading logic (no React)  | `packages/sandbox/src`                                                                                                                                                                                                                                                                        |
+| Coach UI                                  | `packages/coach/src`                                                                                                                                                                                                                                                                          |
+| A button, icon, or animation constant     | `packages/ui/src`                                                                                                                                                                                                                                                                             |
+| An AI feature                             | mode block (task and reply format only; `askObject` puts the master prompt before it) and feature in `packages/ai/src/server`, schema in `ai/src/types.ts`, register in `app/api/ai/[feature]/route.ts`, browser call in `ai/src/client.ts`                                                   |
+| An analytics event                        | its name and properties in `packages/analytics/src/events.ts`, sent with `track()` (browser) or `trackServer()`                                                                                                                                                                               |
+| A Supabase read or write                  | `packages/data/src`                                                                                                                                                                                                                                                                           |
+| A page or an API endpoint                 | `apps/web/app/<route>/page.tsx` or `apps/web/app/api/<name>/route.ts`                                                                                                                                                                                                                         |
+| A fixed value (string, timing, limit, id) | the owning package's `src/constants.ts` (`apps/web/app/constants.ts`; the app's on-screen name and domain in `content/src/constants.ts`); in `ai`, server-only values go in `src/server/constants.ts` and browser ones in `src/constants.ts`; cross-package ones are exported from its barrel |
+| An app-wide switch                        | `apps/web/app/auth.ts`                                                                                                                                                                                                                                                                        |
+| A dev script or static asset              | `apps/web/scripts/` or `apps/web/public/`                                                                                                                                                                                                                                                     |
 
 A package exposes only what its `src/index.ts` exports; import other packages by `@coding-coach/<name>`, never by deep path. The only subpaths are declared in a package's `exports`: `ai/server` and `analytics/server` (server only), `data/proxy` (for `proxy.ts`), and `content/routes` (ids and paths without loading the lessons, for `proxy.ts` and the landing page). A new export used by another package goes in that barrel. If nothing fits, ask before creating a new package or folder.
 
@@ -1048,70 +1007,14 @@ A package exposes only what its `src/index.ts` exports; import other packages by
 
 ## Curriculum data
 
-`packages/content` is the single source of truth for the Capstone 1 page and the theory lessons. Content decisions live there, not scattered through UI components.
+`packages/content` is the single source of truth for the lessons and the QuizMe app's screens. Content decisions live there, not scattered through UI components.
 
 Key types:
 
-- `TopicTask`: an exercise with `task`, `checklist`, and optional `appProject` / `celebration` / `theory`.
-- `Beat`: the union of interactive theory primitives (see Theory Beats below).
-- `TheorySection`: holds `beats?: Beat[]`; every authored topic uses it.
-- `ModuleTopic`: a topic's `theory?: TheorySection[]` and `exercises?: TopicTask[]`.
+- `TopicTask`: an exercise with `task`, `checklist`, and optional `appProject` / `celebration`.
+- `ModuleTopic`: a topic's `overview` (what the course intro reads) and `exercises?: TopicTask[]`.
 
-The Capstone 1 page is graded by driving the running app (see [Real-App Exercises](#real-app-exercises)): click the real button, read the real text. `checklist` names those outcomes. The check script is the grade.
-
----
-
-# Theory Beats
-
-Interactive theory is composed from small, reusable **beat** primitives rather than one monolithic article. Each `TopicTask`/`ModuleTopic`'s `theory[].beats` is a `Beat[]` sequence rendered by `packages/theory/src/TheoryFlow.tsx`.
-
-Beat kinds (each with a matching component in `packages/theory/src/beats/`): `cause`, `predict`, `blueprint`, `memory-box`, `arena`, `lock`, `lock-pick`, `edit-lock`, `quotes-reveal`, `value-tap`, `collide`, `machine`, `mismatch`, `queue`, `eval`, `operate`, `reduce`, `ask`, `demo`.
-
-`operate` is the Operators topic's defining picture — two values in their own boxes, an operator reading both, a new box born below with the result while the sources stay put — and it is built to carry every operator moment in the topic (`640 + 45`, `"₹" + 640`, `level >= 10`, `true && false`), because one picture for all of them _is_ the lesson. It shows **one** operation only.
-
-`reduce` is for lines with more than one operator, and the learner does the work instead of watching it. The line stays in code form. A window frames the first two values, and everything to its right is blurred, because JavaScript can't see it yet. The learner answers one yes/no question about the pair ("is either side text?"), the pair collapses in place into its value, and the window slides right. This extends the `7 + 5 → 12` collapse the learner already met in the first topic's `eval` beat.
-
-It replaced an `operate` variant that animated the result flying up into the next step. That was built, and it didn't explain anything: it showed _that_ the result carries, when the real misconception is that JavaScript pairs the values that "belong together" (a person reads `"₹" + 640 + 45` and sees 640 and 45). So `reduce` first asks the learner which two values get combined first, surfacing that belief. It then shows only two values at a time, and catches a wrong add/join call at the exact step where the misconception lives. The authored step results must match real evaluation; check them, don't assume.
-
-**When a concept is about evaluation order, have the learner perform the evaluation.** An animation of the right answer shows what happens, but not why the learner's intuition was wrong.
-
-Beginner testing then forced four more things on `reduce`, and they're general lessons:
-
-- **Teach the rule before asking the learner to apply it.** The first version asked "is either side text?" without the theory ever having _established_ that text on either side means join and two numbers means maths. So exercise 2 now opens with a `machine` beat that states the rule, and only then asks the learner to use it.
-- **An instruction belongs in the coach line.** "Tap two" written as small text under the code went unread. It is now the coach line itself, with a tap counter, and only tappable things pulse.
-- **Every choice shows what it does to the pair in front of the learner.** "Join" and "add" read as synonyms until each button shows its own outcome (`"₹640" + 45 → "₹64045"` beside `→ 685`).
-- **Animate the mechanism, not a fade.** A number joined with text gains quotes first, the pieces slide together, and the quotes between them drop out. A maths step becomes a column sum. And end on a picture (what you expected beside what JavaScript did, with the step that made text marked), not a sentence to decode.
-
-## Theory beside the real app (`mirror`)
-
-When an exercise has a real app (`appProject`), its theory beats can show that **same app** beside them, read-only, and script it step by step. The Subtotal row lights when the `"₹" + 640` lane runs, and the confirmation fills in "Ram paid ₹640…" as the learner collapses that pair. A beginner should never have to picture the screen they're reasoning about, and should never have to map a drawn stand-in onto the real one a minute later.
-
-- Beats author `mirror.at`: a list of `{ when, set, point, flash }` entries keyed to milestones the beat emits (`start`, `lane-N`, `step-N`, `done`).
-- `TheoryAppMirror` renders the exercise's own files and applies the entries through the preview runtime's `set` / `point` / `flash` commands. It sits in its own column, so it stays put while beats change (the "nothing moves" rule).
-- It remounts per beat and replays that beat's milestones on a freshly loaded app, so going back never leaves a later beat's state behind.
-- Scripted text in the mirror is an illustration, and it must stay honest: every selector it touches should exist in the real `index.html`, and every value it shows should be what the real line would produce. Verify both, don't eyeball them.
-
-## Theory steps must be real lines of the exercise's code
-
-Showing the real app beside theory still left it **feeling disconnected from the code**. The beats worked on bare values (`"₹" + 640 + 45`, `640 + 45 + " paid"`) that the file never contains. The step from theory to `currency + subtotal + delivery` in `script.js` then had to happen in the learner's head, and some of the beat lines weren't in the file at all.
-
-So when an exercise has a real app:
-
-- **Every expression a beat works on is a line the learner will actually open.** A `mirror` entry's `code: { line, expr }` boxes that expression in a `script.js` excerpt shown above the app, drawn in the same style as the beat's own working window. Lines are matched by content, not line number.
-- **Values carry their variable names.** A `reduce` line opens _as written_ (`subtotal + delivery`), and each variable flips to its value with its name kept above it. Machine lanes label their operands the same way. JavaScript reading a variable's value is the step between the file and the maths, so the learner should watch it happen.
-- **Be honest about what JavaScript actually has on its left.** Inside a sentence-building line, nothing is evaluated on its own: by the time it reaches `currency`, the left side is already `"Order placed! Ram paid "`. The beat shows that as a first value labelled _the sentence so far_, rather than pretending `currency + subtotal + delivery` stands alone.
-- **Connect what's about the code; leave illustrations alone.** This is additive. Anchor the beats that work on the file's own lines, and add a beat drawn from the file where it helps (exercise 2's Total line, where the same two amounts are added _before_ any text arrives, which is why that row is right and the message is wrong). But a beat or visual that is an illustration rather than a line of the file stays exactly as it was. Exercise 2's bare `"₹" + 640 + 45` beat is an illustration like this, and it isn't anchored to the file. (An earlier pass removed that exercise's illustration beats _for not being in the file_, and that was wrong: they were never claiming to be.) A beat that names no code shows just the app, with no code panel.
-- **Once the rule has landed, stop re-asking it.** Exercise 2 used to ask "is either side text?" at every step of three separate `reduce` beats, so the learner kept re-proving a rule they already had. It now runs one discovery (`machine`: add vs join), one manipulation (`reduce` on `"₹" + 640 + 45`: predict, tap the first pair, then each `+` collapses on a button press with no question, ending on the step trail), and one transfer (`predict` on Ram's real line: where does it first become text?). The model to leave the learner with is _the result of each step becomes the next value_, not "if either side is text, it joins."
-
-`TheoryFlow` moves between beats with a plain cross-fade: no slide, and no celebration overlay between beats, because the win belongs in the beat's own content. When the current beat authors a `mirror` and the exercise has an `appProject`, it adds the project column beside the beat. The last beat's completion returns the learner to the Capstone 1 page. Every authored `TheorySection` has `beats`; there is no legacy fallback.
-
-`predict` and `operate` also accept an optional `panel`: a small receipt-style artifact (`RowPanel`) shown beside the question, so a question about something on screen is asked next to that thing. It's the drawn stand-in for a lesson without a real app. Where there is one, `mirror` shows the real app instead.
-
-To add a new beat kind:
-
-1. Add its interface to `packages/content/src/types/beats.ts` and include it in the `Beat` union.
-2. Create the component in `packages/theory/src/beats/`.
-3. Register it in `TheoryFlow.tsx`'s beat-kind switch.
+A lesson is graded by the coach (`appProject.review`): it reads the learner's files against the task's `target`, and `checklist` names the outcomes it must find.
 
 ---
 
@@ -1119,21 +1022,13 @@ To add a new beat kind:
 
 Some exercises should not be a snippet in a box. `TopicTask.appProject` gives the learner a genuine front-end app — `index.html`, `styles.css`, `script.js` in real file tabs — rendered in an iframe by `AppWorkspace`. **Nothing on screen is drawn by us.** The product appears because their markup says so; its buttons work because their JS wired them.
 
-## Why this exists: the synthetic gap
+## The code they edit is the product
 
-The first version of the shopping-cart debugging exercise had the learner editing `let total = price * quantity;` while a React component (`CartApp.tsx`) read those values out of `variableTimeline` and drew a cart. The `+` button did not exist in their code at all — taps were faked by appending a snippet and re-running.
+If an exercise claims the learner is working on a real product, **the code they are editing has to actually be that product.** Never a stand-in component that draws the product from their values, and never taps faked by appending code and re-running: then "there's a bug in this app" is a fiction, and fixing it doesn't feel like fixing a real bug.
 
-So when the coach said _"this cart is already shipping, there's a bug in it,"_ that was a fiction. It didn't feel like fixing a production bug because it wasn't one. If an exercise claims the learner is working on a real product, **the code they are editing has to actually be that product.**
+## When to use a real app
 
-## When to use which mode
-
-|         | theory beat                                                                      | `appProject` real app          |
-| ------- | -------------------------------------------------------------------------------- | ------------------------------ |
-| teaches | something **invisible** — what's in the box, is it locked, how a value travelled | working in a **real codebase** |
-| where   | a lesson the coach can open                                                      | a QuizMe screen                |
-| example | a memory box, an operator collapsing                                             | the card the learner builds    |
-
-Do not replace a theory beat with the real app when the picture is the teaching. A running DOM cannot show a memory box or a padlock, and those are precisely the things beginners get wrong. Use the real app where the point is the experience of real software.
+Use the real app where the point is the experience of real software. A running DOM cannot show something invisible, such as a memory box or a padlock; that picture needs a diagram or an animation instead.
 
 ## Locking: by file, never by line
 
@@ -1141,19 +1036,9 @@ An editable region of one or two lines is an arrow pointing straight at the bug 
 
 Corollary: **difficulty belongs in the search, not the fix.** Real production bugs are usually a one-character change found after an hour of hunting. Keep the fix small; make the finding earned — a file long enough not to take in at a glance, decoys that could plausibly be the culprit (a legitimately-quoted `const currency = "₹"` sitting beside a wrongly-quoted `let quantity = "2"`), and a symptom that doesn't name its own cause.
 
-## Submit runs `check` against a fresh copy
+## Submit asks the coach
 
-`check` is a script run against a **fresh hidden copy** of the app, so a learner who has been clicking around can't skew their own result (and its synthetic clicks can't reach the coach or the console — messages are filtered by source). It drives the real DOM: click the real button, read the real text. That script is the grade. A hardcoded literal that merely looks right has to fail it.
-
-**The app has to have an interaction that changes its inputs, and `check` has to use it.** The pattern is read → click → read again:
-
-```ts
-out.push({ label: '…all three fill in', pass: amount('#toPay') === 685 });
-document.querySelector('#add').click(); // the customer orders one more
-out.push({ label: '…all three move', pass: amount('#toPay') === 1005 });
-```
-
-A typed-in answer survives the first assertion and dies on the second. `detail` states the symptom and never the expected value.
+Submit sends the learner's files to the coach (`appProject.review`), which judges them against the task's `target` and `checklist` and reports one result per checklist item. A failed item's `detail` states the symptom and never the expected value.
 
 ## Breaking the app is allowed; being stuck is not
 
@@ -1183,43 +1068,39 @@ Related: a real DOM shows `21`, plain. It does not tell you the value is a strin
 
 # Coach Walkthroughs
 
-The Capstone 1 page opens with `appProject.tour`: the workspace loads with the app already running, the rest of the screen fades back, and the coach walks the learner through it. `useTour` plays the steps; `TourPointer` draws the pointer. A `demo` beat uses `DemoNarrator` the same way, under the finished page, before the learner builds.
+A lesson opens with `appProject.tour`: the workspace loads with the app already running, the rest of the screen fades back, and the coach walks the learner through it. `useTour` plays the steps; `TourPointer` draws the pointer.
 
 ## Two jobs, one mechanic
 
-- **Bug demo** — the learner taps the app's real button and the app really breaks. Ends by pointing at the file: _"find it, fix it, then tap + again to prove it."_
-- **Requirement brief** — the coach points out the facts of a half-built screen the way a client would (_"one margherita at ₹320, and he's asked for two"_), the learner presses the button that exposes the gap, and the feature they have to write is one they just watched fail to happen.
+- **Bug demo** — the learner taps the app's real button and the app really breaks. Ends by pointing at the file: _"find it, fix it, then press it again to prove it."_
+- **Requirement brief** — the coach points out the facts of a half-built screen the way a client would (_"Riya's notes are too short, and Generate should say so"_), the learner presses the button that exposes the gap, and the feature they have to write is one they just watched fail to happen.
 
 The brief exists because a requirement handed over as a paragraph of prose is the wrong shape for this work. These exercises are not maths problems with the numbers renamed — they are _"here is a screen, here is what the client wants, work out what that means in code."_ Reading that off a wall of text is a different, harder, and less real task than being shown it. So the task text says what outcome to produce, and the coach does the explaining, pointing at the actual rows as it goes.
 
-A brief where the learner only presses Continue is a slideshow. **At least one beat must be theirs** — pick the interaction that makes the gap undeniable (applying the coupon and watching the amount owed not move), not an arbitrary tap.
+A brief where the learner only presses Continue is a slideshow. **At least one step must be theirs** — pick the interaction that makes the gap undeniable (pressing Generate with short notes and seeing no error), not an arbitrary tap.
 
 ## Principles
 
-Each of these was arrived at by getting it wrong first:
-
-- **The learner acts; the coach narrates.** A beat with `await: 'tap'` does not advance until they press the app's own button. "I broke it" is a completely different memory from "I watched it break." The coach asks — it never taps for them.
+- **The learner acts; the coach narrates.** A step with `await` does not advance until they act themselves (type into the page's box, or change their file). "I broke it" is a completely different memory from "I watched it break." The coach asks — it never taps for them.
 - **The coach lives in the bottom strip, never a floating card.** `CoachDock` sits under the editor and preview, so it never covers the code or the page the learner is reading. Only the pointer (ring, hand, trail) moves.
-- **Nothing moves.** An earlier version flew the product from the side panel to centre stage. It was unreadable, and it broke the learner's map of the screen ("where did it go / where did it come back to"). The product stays exactly where it will live for the rest of the exercise; the room dims around it instead.
+- **Nothing moves.** Flying the product to centre stage is unreadable, and it breaks the learner's map of the screen ("where did it go / where did it come back to"). The product stays exactly where it will live for the rest of the exercise; the room dims around it instead.
 - **Dim everything except the product, the coach, and the code the coach is talking about.** Those are the attention. The tour dims the regions it is not on. Fading the preview would hide the thing the coach is pointing at.
 - **A pointing finger only on something tappable.** A ring says "look here"; a finger says "press here." A finger on a number a beginner can't press is an instruction they will try to follow.
-- **Beat economy.** The first draft took five button presses and two taps to demonstrate one bug the learner had just been taught. It shipped at three beats. Ask of every beat: does this change their understanding, or is it ceremony?
-- **Hand off explicitly.** End by saying what to do next and how they'll know it worked — _"the bug is in `script.js`. Find it, fix it, then tap + again to prove it."_ Never end on a rhetorical question the product can't receive an answer to ("what do you think is going on? I'm all ears") — there is no input, and it reads as nonsense.
-- **A half-built app must render, not throw.** A brief opens on an app whose feature is missing, so every unwritten value has to print as a dash rather than crash or show `undefined`. Give it a `show()` helper and let the blanks read as blanks — the receipt then doubles as a progress bar while the learner works, filling in line by line instead of staying dead until everything is right.
+- **Step economy.** Showing one bug the learner was just taught takes a few steps, not five button presses and two taps. Ask of every step: does this change their understanding, or is it ceremony?
+- **Hand off explicitly.** End by saying what to do next and how they'll know it worked — _"the bug is in `script.js`. Find it, fix it, then press it again to prove it."_ Never end on a rhetorical question the product can't receive an answer to ("what do you think is going on? I'm all ears") — there is no input, and it reads as nonsense.
+- **A half-built app must render, not throw.** A brief opens on an app whose feature is missing, so every unwritten value has to print as a dash rather than crash or show `undefined`. Give it a `show()` helper and let the blanks read as blanks — the screen then doubles as a progress bar while the learner works, filling in line by line instead of staying dead until everything is right.
 
 # Learn Page Flow
 
-## The Capstone 1 page is desktop-only
+## The lesson page is desktop-only
 
 The build needs the product on screen beside its code. On a narrow viewport the learner gets `DesktopOnlyNotice`. Do not try to make the editor work on mobile — the whole point is code and product side by side, and there is no room for both.
 
 ---
 
-`/learn?topicId=capstone-1-result-card` is the main walkable project page (Lesson 1 at `/learn?topicId=html-1-tags` is the other). Any unknown `topicId` is replaced with it. The flow is:
+`/learn?topicId=html-1-tags` is Lesson 1 and `/learn?topicId=html-2-form` is Lesson 2. Any unknown `topicId` is replaced with Lesson 1. The flow is:
 
 ```text
-Opening demo, when the exercise has theory
-↓
 Tour
 ↓
 Build in the real files
@@ -1231,12 +1112,11 @@ Submit
 
 Implementation, in `app/learn/page.tsx`:
 
-1. Reads `topicId` and, if it is unknown, redirects to `capstone-1-result-card`.
-2. The exercise is the first task on `capstone1ResultCard`.
-3. Theory, when the exercise has it, renders via `TheoryFlow`. Finishing it returns to the editor.
-4. The editor is `AppWorkspace`: the learner's HTML, CSS, and JS, saved to reload the preview.
-5. **Submit** runs `appProject.check` against a fresh hidden copy of that app. A failure shows the failed checks beside the preview. A pass shows `CelebrationMoment`.
-6. "Stuck? Ask me" calls `/api/ai/coach-help`. The model coaches; it does not grade.
+1. Reads `topicId` and, if it is unknown, redirects to Lesson 1.
+2. The exercise is the first task of the topic.
+3. The editor is `AppWorkspace`: the learner's HTML, CSS, and JS, saved to reload the preview.
+4. **Submit** asks the coach (`appProject.review`) whether the page meets the checklist. A failure shows the failed items beside the preview. A pass shows `CelebrationMoment`.
+5. "Stuck? Ask me" calls `/api/ai/coach-help`. The model coaches; it does not grade.
 
 Do not force unnecessary "Continue" screens. Every transition should earn itself through an interaction, a meaningful explanation, a prediction, an observation, a decision, or a change in code.
 
@@ -1244,23 +1124,21 @@ Do not force unnecessary "Continue" screens. Every transition should earn itself
 
 # Code Execution
 
-The learner's page runs in a preview iframe. `sandbox/src/preview/previewRuntime.ts` is injected before their script: it forwards `console` output and errors, reports clicks, draws the coach's ring, and runs the check script against the real DOM.
+The learner's page runs in a preview iframe. `sandbox/src/preview/previewRuntime.ts` is injected before their script: it forwards `console` output and errors, reports clicks and the page's size, draws the coach's ring and the hover rings, and tells the coach where an element is and what the page shows.
 
-`sandbox/src/grading/ast.ts` swaps values into the learner's top-level declarations and leaves every other line untouched. `withInputs(code, facts, order)` finds them by the number the task gave them, so any variable name works, and Submit uses it to grade one page against several orders.
-
-The grade is the check script, not a model. `checklist` is what that script reports. Failed checks become the issues shown beside the editor (`CoachingIssue` in `sandbox/src/grading/checks.ts`).
+Submit asks the coach (`appProject.review`): `ai/src/server/submitReview.ts` reads the learner's files against the task's `target` and `checklist` and returns one `CheckResult` per item. Failed items become the issues shown beside the editor (`CoachingIssue` in `sandbox/src/grading/results.ts`), built in `apps/web/app/learn/useSubmitReview.ts`.
 
 ---
 
 # Concept visuals
 
-A theory beat should answer: _"What invisible thing is happening that would otherwise be difficult for a beginner to see?"_ Variables changing, a value moving through an operation, a condition choosing a branch. Do not add decorative animation — animation should communicate the idea.
+A lesson's picture should answer: _"What invisible thing is happening that would otherwise be difficult for a beginner to see?"_ Variables changing, a value moving through an operation, a condition choosing a branch. Do not add decorative animation — animation should communicate the idea.
 
 When the point is working in a real codebase, use [Real-App Exercises](#real-app-exercises) and let the learner's own HTML/CSS/JS render the product.
 
 ## The picture must encode the concept, not just the values
 
-Apply this test before shipping a beat:
+Apply this test before shipping a picture:
 
 > **Would this picture look different if the learner had the wrong idea?**
 
@@ -1280,7 +1158,7 @@ Non-negotiables, in short (the doc has the full rules):
 - Reserved colours: progress violet is progress only, success green is Run and success only, danger red is errors only, the coach gold marks only what the coach is doing and is used small.
 - Type, spacing and radius come from the scale. No arbitrary `[px]` sizes or spacing.
 - Buttons are `Button` / `buttonClass`, icons come from `packages/ui/src/Icons.tsx`.
-- Legacy dark tokens, raw palette classes and `legacy-*` button variants remain only in the theory beats and a few `/learn` shell pieces (listed in the doc's Migration status); do not use them in new code.
+- Legacy dark tokens, raw palette classes and `legacy-*` button variants remain only in a few `/learn` shell pieces (listed in the doc's Migration status); do not use them in new code.
 
 ---
 
@@ -1293,11 +1171,7 @@ yarn typecheck  # tsc in every package
 yarn lint       # ESLint for the whole repo
 ```
 
-`yarn test` runs vitest in `packages/content` (the HTML exercise's check and hints, in jsdom). Everything else is **verified, not eyeballed**, using throwaway scripts run from the repo root (where `jiti` resolves) and deleted afterwards:
-
-- Load the Capstone 1 page and the theory lessons through `jiti` and check every authored claim against real JavaScript: `predict` answers, `reduce` steps and choice previews, and `machine` lane results.
-- **Real-app exercises:** run `script.js` against a minimal DOM shim and replay `check`. The untouched starter must fail, every reasonable fix must pass, and a hardcoded answer must fail.
-- **Theory that mirrors an app:** replay each beat's milestones against the real `script.js` and `index.html`. Every selector must exist, every `code` anchor must match exactly one line, and every named value must equal that variable's real value.
+`yarn test` runs vitest in `packages/content`, in jsdom. The lesson tests check each tour against its own files: every pointer lands on a line that is there at that step, tags always go on in pairs, cue words come in order, the hand-over never types the answer, and the target matches the real QuizMe screen. Change a lesson, and extend its test.
 
 ---
 
@@ -1342,7 +1216,7 @@ Do not optimize only for engineering elegance. The product exists to teach.
 
 ## Code/validation
 
-- Submit runs the exercise's `check` script. Write `checklist` entries as the outcomes that script reports — they are the grading criteria, one per goal.
+- Submit asks the coach to review the page. Write `checklist` entries as outcomes it can judge — they are the grading criteria, one per item.
 - Avoid unnecessary backend complexity.
 - Keep code execution simple and predictable.
 - Code conventions (file placement, naming, the React Compiler lint patterns) are in [Architecture](#architecture).
@@ -1390,7 +1264,7 @@ Do NOT:
 - have the coach perform the interaction the learner should be performing themselves
 - hand a real-world requirement over as a wall of prose when the coach could point at it on the running screen
 - ship a real-app exercise whose app has no interaction, leaving a hardcoded answer no way to fail
-- let a theory beat pre-write the exact line the following build exercise asks for
+- let a lesson step pre-write the exact line the following build exercise asks for
 - name a term, or introduce a symbol, while the thing it refers to isn't on screen
 - give a story a constraint that the context itself doesn't make necessary
 

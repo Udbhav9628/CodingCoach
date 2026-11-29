@@ -9,7 +9,7 @@ import {
 } from '@coding-coach/coach';
 
 interface Args {
-  /** The walkthrough the coach is on, if any: the course intro, the lesson's tour, a goal, or an answer. */
+  /** The walkthrough the coach is on, if any: the course intro, the lesson's tour, or an answer. */
   pointer: TourView | undefined;
   courseIntro?: CourseIntro;
   help: ReturnType<typeof useCoachHelp>;

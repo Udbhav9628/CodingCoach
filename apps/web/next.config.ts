@@ -10,9 +10,9 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
 
 // The learner's preview iframes are srcdoc frames, which inherit this policy, so `connect-src`
 // is also what stops a learner's script from sending anything off-site. Their frames need
-// 'unsafe-inline' (the page's own script) and 'unsafe-eval' (the check script runs through
-// `new Function`); Next's inline bootstrap scripts need 'unsafe-inline' too. Monaco loads from
-// jsDelivr and builds its workers from blob: URLs.
+// 'unsafe-inline' (the page's own script); Next's inline bootstrap scripts need it too. Nothing in the
+// app's own code evaluates strings; 'unsafe-eval' stays until Monaco and the preview are checked
+// without it. Monaco loads from jsDelivr and builds its workers from blob: URLs.
 const contentSecurityPolicy = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net`,
@@ -48,11 +48,9 @@ const nextConfig: NextConfig = {
     '@coding-coach/ai',
     '@coding-coach/analytics',
     '@coding-coach/coach',
-    '@coding-coach/coach-core',
     '@coding-coach/content',
     '@coding-coach/data',
     '@coding-coach/sandbox',
-    '@coding-coach/theory',
     '@coding-coach/ui',
     '@coding-coach/workspace',
   ],

@@ -13,7 +13,7 @@ import {
 // The order here is the order the prompt lists them in.
 
 /** One step of the intro, as the model sees it. `lessonScreen` marks the steps on the lesson screen. */
-export interface IntroScriptStep {
+interface IntroScriptStep {
   id: string;
   chapter: string;
   voice: string;
@@ -44,7 +44,7 @@ const target = z.enum(INTRO_TARGET_IDS);
 // One step of a demo. Every field is required and nullable, and the rules are refinements, because OpenAI's
 // strict mode accepts neither optional fields nor string length limits inside an array. Only CSS can be
 // switched off for now, so "layer" has the one value.
-export const demoStep = z
+const demoStep = z
   .object({
     say: z.string(),
     act: z.enum(['click', 'type', 'look', 'strip', 'restore', 'none']),

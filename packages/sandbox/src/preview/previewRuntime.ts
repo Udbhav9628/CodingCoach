@@ -32,13 +32,10 @@ const PREVIEW_RUNTIME = String.raw`
     send({ type: 'error', message: String((e.reason && e.reason.message) || e.reason) });
   });
 
-  // Capture phase, so the coach hears the tap even if the app's own handler
-  // stops propagation.
-  document.addEventListener('click', function (e) {
+  // Typing into a box: the coach can wait for the learner to try the box it just made.
+  document.addEventListener('input', function (e) {
     var t = e.target;
-    if (!t || !t.closest) return;
-    var withId = t.closest('[id]');
-    send({ type: 'click', id: withId ? withId.id : null });
+    if (t && t.tagName) send({ type: 'typed', tag: t.tagName.toLowerCase() });
   }, true);
 
   var style = document.createElement('style');
@@ -51,12 +48,7 @@ const PREVIEW_RUNTIME = String.raw`
     'animation:__coachNudge 1.1s ease-in-out infinite}' +
     '@keyframes __coachNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(-6px)}}' +
     // Hover: quieter than the coach's ring, so the two never read as the same signal.
-    '.__hover-ring{outline:2px solid rgba(250,204,21,.85)!important;outline-offset:3px;border-radius:8px}' +
-    // Trace: one pulse as the line that painted this element runs, then gone.
-    '.__trace-flash{animation:__traceFlash .9s ease-out}' +
-    '@keyframes __traceFlash{0%{outline:2px solid rgba(250,204,21,0);outline-offset:6px;border-radius:8px}' +
-    '25%{outline:2px solid rgba(250,204,21,.9);outline-offset:3px;border-radius:8px}' +
-    '100%{outline:2px solid rgba(250,204,21,0);outline-offset:3px;border-radius:8px}}';
+    '.__hover-ring{outline:2px solid rgba(250,204,21,.85)!important;outline-offset:3px;border-radius:8px}';
   document.head.appendChild(style);
 
   var finger = null;
@@ -114,18 +106,6 @@ const PREVIEW_RUNTIME = String.raw`
     });
   };
 
-  var flash = function (selectors) {
-    (selectors || []).forEach(function (sel) {
-      try {
-        document.querySelectorAll(sel).forEach(function (el) {
-          el.classList.remove('__trace-flash');
-          void el.offsetWidth; // restart the animation if it's already running
-          el.classList.add('__trace-flash');
-        });
-      } catch (e) {}
-    });
-  };
-
   var lastHeight = 0;
   var reportSize = function () {
     var body = document.body;
@@ -153,10 +133,6 @@ const PREVIEW_RUNTIME = String.raw`
 
     if (data.type === 'highlight') {
       highlight(data.selectors);
-    }
-
-    if (data.type === 'flash') {
-      flash(data.selectors);
     }
 
     // The tour pointer lives outside this sandbox, so it asks where an
@@ -194,29 +170,6 @@ const PREVIEW_RUNTIME = String.raw`
         });
       });
       send({ type: 'page', id: data.id, items: items });
-    }
-
-    // Theory's mirror of the app: set what an element shows, scripted by the
-    // beat rather than by the app's own logic (the mirror isn't interactive).
-    if (data.type === 'set') {
-      (data.changes || []).forEach(function (c) {
-        var el = null;
-        try { el = document.querySelector(c.selector); } catch (e) {}
-        if (!el) return;
-        if (typeof c.text === 'string') el.textContent = c.text;
-        if (typeof c.hidden === 'boolean') el.hidden = c.hidden;
-      });
-      reportSize();
-    }
-
-    if (data.type === 'check') {
-      var results;
-      try {
-        results = new Function('__order', data.script)(data.order);
-      } catch (err) {
-        results = [{ label: String((err && err.message) || err), pass: false }];
-      }
-      send({ type: 'check-result', id: data.id, results: results || [] });
     }
   });
 

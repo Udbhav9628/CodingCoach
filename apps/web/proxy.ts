@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { updateSession } from '@coding-coach/data/proxy';
-import { CAPSTONE_1_PATH } from '@coding-coach/content/routes';
+import { HTML_1_PATH } from '@coding-coach/content/routes';
 import { PROTECTED_ROUTES, REQUIRE_SIGN_IN } from '@/app/auth';
 
 export async function proxy(request: NextRequest) {
@@ -9,13 +9,13 @@ export async function proxy(request: NextRequest) {
   // Refresh session cookies (required by Supabase SSR)
   const { response, user } = await updateSession(request);
 
-  // Old /login links land on the Capstone 1 page. There is no separate sign-in screen.
+  // Old /login links land on Lesson 1. There is no separate sign-in screen.
   if (pathname === '/login') {
-    return NextResponse.redirect(new URL(CAPSTONE_1_PATH, request.url));
+    return NextResponse.redirect(new URL(HTML_1_PATH, request.url));
   }
 
   if (REQUIRE_SIGN_IN && !user && PROTECTED_ROUTES.some((route) => pathname.startsWith(route))) {
-    return NextResponse.redirect(new URL(CAPSTONE_1_PATH, request.url));
+    return NextResponse.redirect(new URL(HTML_1_PATH, request.url));
   }
 
   return response;

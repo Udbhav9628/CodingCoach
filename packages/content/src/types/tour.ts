@@ -80,14 +80,8 @@ export type TourStep = TourLine & {
     typeHere?: boolean;
   }[];
   await?: {
-    tapFile?: string;
-    tapApp?: string;
-    /** Change the text of the first element in `file` matching `selector` to something else that isn't empty. */
-    editText?: { file: string; selector: string; original: string };
-    /** Change the value `name` is declared with in `file` to exactly `to`. */
-    editValue?: { file: string; name: string; to: string };
-    /** At least `count` elements in `file` match `selector`, each with text in it. */
-    addElement?: { file: string; selector: string; count: number };
+    /** The learner types into a box of this tag on the page, like `input`: trying the box the coach made. */
+    typeApp?: 'input' | 'textarea';
     /** The file's text has `has` in it and/or no longer has `lacks`. For what the page can't show. */
     source?: { file: string; has?: string; lacks?: string };
     nudge: TourLine;
@@ -97,7 +91,6 @@ export type TourStep = TourLine & {
       at?: TourTarget;
       apply?: { file: string; from: string; to: string };
     };
-    wrong?: TourLine;
     success: TourLine & { at?: TourTarget };
   };
   /** Ms the caption holds when there is no audio. Defaults from word count. */

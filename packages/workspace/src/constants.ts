@@ -18,3 +18,6 @@ export const UNDO_TIP_MAC = 'Tip: press ⌘Z to undo your last change (⇧⌘Z t
 export const UNDO_TIP_OTHER = 'Tip: press Ctrl+Z to undo your last change (Ctrl+Y to redo).';
 
 export const PAGE_RENDERED_NOTHING = 'The page rendered nothing.';
+
+/** The small label over a pane: Files, Preview, Console. */
+export const PANE_LABEL = 'text-micro font-semibold uppercase tracking-widest text-code-text-muted';

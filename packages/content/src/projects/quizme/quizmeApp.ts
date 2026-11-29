@@ -3,7 +3,7 @@
 // can also click through it.
 
 import { QUIZME_TARGETS } from './quizmeTargets';
-import { MAKE_QUIZ_ABOVE_FORM, MAKE_QUIZ_TIP } from './makeQuizScreen';
+import { MAKE_QUIZ_ABOVE_FORM, MAKE_QUIZ_FORM_HTML, MAKE_QUIZ_TIP } from './makeQuizScreen';
 import { RESULT_CARD_HTML } from './resultCard';
 import { QUIZME_DOMAIN, QUIZME_NAME } from '../../constants';
 
@@ -203,23 +203,7 @@ const HTML = `<!DOCTYPE html>
       <section class="view" id="view-create">
         <div class="narrow">
           ${MAKE_QUIZ_ABOVE_FORM}
-          <form class="card form" id="createForm" novalidate>
-            <div class="form__fields">
-              <label class="fld">Title <input id="quizTitle" /></label>
-              <label class="fld">Your name <input id="makerName" /></label>
-            </div>
-            <label class="notes"><span class="sr">Notes</span><textarea id="notes" rows="9" maxlength="5000" placeholder="Paste one unit of notes here"></textarea></label>
-            <div class="form__bar">
-              <div class="row-gap">
-                <div class="toggle" id="countToggle" role="group" aria-label="Number of questions">
-                  <button type="button" data-count="5">5</button>
-                  <button type="button" data-count="10">10</button>
-                </div>
-                <span class="mono muted small" id="charCount"></span>
-              </div>
-              <button class="btn btn--dark" id="generateBtn" type="button">Generate →</button>
-            </div>
-          </form>
+          ${MAKE_QUIZ_FORM_HTML}
           <p class="error center" id="createError" hidden></p>
           ${MAKE_QUIZ_TIP}
         </div>
@@ -309,7 +293,7 @@ const HTML = `<!DOCTYPE html>
 </html>
 `;
 
-/** The app's own colours, for a drawing of one of its screens (Lesson 1's animation of the result card). */
+/** The app's own colours, for a drawing of one of its screens (the course intro's scenes and Lesson 1's animation of the Make a quiz page). */
 export const QUIZME_COLORS = {
   ink: '#0a0a0a',
   soft: '#525252',

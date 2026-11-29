@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { buildSrcDoc, type CheckResult, type PreviewFile } from '@coding-coach/sandbox';
-import type { PageChange } from '@coding-coach/content';
+import { buildSrcDoc, type PreviewFile } from '@coding-coach/sandbox';
 import type { ConsoleLine } from './ConsolePanel';
 import { lineInFile } from './pageSync';
 import { useErrorStreak } from './useErrorStreak';
@@ -18,21 +17,12 @@ interface Args {
   /** A tour step can show a different page (the finished one) while the editor stays the learner's. */
   tourPreview?: PreviewFile[];
   followTyping: boolean;
-  /** What the goal walkthrough paints onto the live page. */
-  picture: { changes: PageChange[]; flash: string[] } | null;
-  onAppClick?: (id: string | null) => void;
-  resolveCheck: (id: string, results: CheckResult[]) => void;
+  /** The learner typed into a box on the page: its tag, like `input`. */
+  onAppTyped?: (tag: string) => void;
 }
 
 /** The learner's page in its iframe: rebuilt from the files, and what it reports back (console, errors, clicks). */
-export function usePreviewFrame({
-  applied,
-  tourPreview,
-  followTyping,
-  picture,
-  onAppClick,
-  resolveCheck,
-}: Args) {
+export function usePreviewFrame({ applied, tourPreview, followTyping, onAppTyped }: Args) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [reloads, setReloads] = useState(0);
   // Address-bar reload rebuilds from the files as they stand, not a browser reload of the iframe.
@@ -47,7 +37,6 @@ export function usePreviewFrame({
   useEffect(() => {
     srcDocRef.current = srcDoc;
   }, [srcDoc]);
-  const pictureRef = useRef(picture);
   const logIdRef = useRef(0);
 
   useEffect(() => {
@@ -70,17 +59,9 @@ export function usePreviewFrame({
       const d = e.data;
       if (!d || !d.__coach) return;
 
-      // Submit runs a second, hidden copy of the app and clicks its buttons.
-      // Everything except the check result has to be ignored from that copy, or
-      // its synthetic clicks would reach the workspace and its logs would appear
-      // in the learner's console.
-      const fromLearnersApp = e.source === frameRef.current?.contentWindow;
-
-      if (d.type === 'check-result') {
-        resolveCheck(d.id, d.results ?? []);
-        return;
-      }
-      if (!fromLearnersApp) return;
+      // Other pages on screen run the same runtime (the course intro's app, for one); only the learner's own
+      // page reaches the workspace and its console.
+      if (e.source !== frameRef.current?.contentWindow) return;
 
       if (d.type === 'console') {
         setLogs((prev) => [
@@ -106,42 +87,18 @@ export function usePreviewFrame({
       if (d.type === 'ready') {
         loadReady();
         setBlank(!d.hasContent);
-        const shot = pictureRef.current;
-        if (shot) {
-          frameRef.current?.contentWindow?.postMessage(
-            { __coachCmd: true, type: 'set', changes: shot.changes },
-            '*',
-          );
-        }
       }
-      if (d.type === 'click') {
-        onAppClick?.(d.id);
+      if (d.type === 'typed') {
+        onAppTyped?.(d.tag);
       }
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [onAppClick, resolveCheck, errorSeen, loadReady]);
+  }, [onAppTyped, errorSeen, loadReady]);
 
   const postToApp = useCallback((msg: Record<string, unknown>) => {
     frameRef.current?.contentWindow?.postMessage({ __coachCmd: true, ...msg }, '*');
   }, []);
-
-  // The goal walkthrough paints the target onto the live page, then a reload
-  // puts the learner's own page back.
-  const painted = useRef(false);
-  useEffect(() => {
-    pictureRef.current = picture;
-    if (!picture) {
-      if (painted.current) {
-        painted.current = false;
-        setReloadNonce((n) => n + 1);
-      }
-      return;
-    }
-    painted.current = true;
-    postToApp({ type: 'set', changes: picture.changes });
-    if (picture.flash.length) postToApp({ type: 'flash', selectors: picture.flash });
-  }, [picture, postToApp]);
 
   const reload = () => setReloadNonce((n) => n + 1);
 

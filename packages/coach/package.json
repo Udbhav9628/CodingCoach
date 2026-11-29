@@ -11,17 +11,14 @@
   "dependencies": {
     "@coding-coach/ai": "*",
     "@coding-coach/analytics": "*",
-    "@coding-coach/coach-core": "*",
     "@coding-coach/content": "*",
     "@coding-coach/sandbox": "*",
-    "@coding-coach/theory": "*",
     "@coding-coach/ui": "*",
     "@remotion/player": "4.0.547",
     "framer-motion": "^12.40.0",
     "remotion": "4.0.547"
   },
   "peerDependencies": {
-    "react": "*",
-    "react-dom": "*"
+    "react": "*"
   }
 }

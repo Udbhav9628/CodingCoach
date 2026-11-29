@@ -16,10 +16,10 @@
     "@coding-coach/ui": "*",
     "@coding-coach/sandbox": "*",
     "@coding-coach/coach": "*",
-    "@coding-coach/content": "*",
-    "@coding-coach/coach-core": "*"
+    "@coding-coach/content": "*"
   },
   "peerDependencies": {
-    "react": "*"
+    "react": "*",
+    "react-dom": "*"
   }
 }

@@ -1,4 +1,4 @@
-import type { PreviewFile, CheckResult } from '@coding-coach/sandbox';
+import type { PreviewFile } from '@coding-coach/sandbox';
 import type { ChangesSince, CoachHelpRequest } from '@coding-coach/ai';
 import { MAX_EDITS, MAX_LINES, LINE_CAP } from '../constants';
 
@@ -7,20 +7,17 @@ import { MAX_EDITS, MAX_LINES, LINE_CAP } from '../constants';
 
 export interface Snapshot {
   files: Record<string, string>;
-  goals: CheckResult[];
   error: string | null;
   consoleCount: number;
 }
 
 export function snapshot(
   files: PreviewFile[],
-  goals: CheckResult[],
   error: CoachHelpRequest['error'],
   logs: string[],
 ): Snapshot {
   return {
     files: Object.fromEntries(files.map((f) => [f.name, f.content])),
-    goals,
     error: error?.message ?? null,
     consoleCount: logs.length,
   };
@@ -61,7 +58,6 @@ function editsOf(file: string, before: string, after: string): ChangesSince['edi
 export function changesSince(
   then: Snapshot | null,
   files: PreviewFile[],
-  goals: CheckResult[],
   error: CoachHelpRequest['error'],
   logs: string[],
 ): ChangesSince | null {
@@ -73,11 +69,6 @@ export function changesSince(
     .flatMap((f) => editsOf(f.name, then.files[f.name], f.content))
     .slice(0, MAX_EDITS);
 
-  const before = new Map(then.goals.map((g) => [g.label, g.pass]));
-  const goalChanges = goals
-    .filter((g) => before.has(g.label) && before.get(g.label) !== g.pass)
-    .map((g) => ({ label: g.label, now: g.pass ? ('working' as const) : ('broken' as const) }));
-
   const now = error?.message ?? null;
   const errorChange = now === then.error ? undefined : (now ?? 'cleared');
 
@@ -87,5 +78,5 @@ export function changesSince(
     .slice(-5)
     .map((l) => l.slice(0, LINE_CAP));
 
-  return { edits, goals: goalChanges, ...(errorChange ? { error: errorChange } : {}), consoleNew };
+  return { edits, ...(errorChange ? { error: errorChange } : {}), consoleNew };
 }
