@@ -9,15 +9,19 @@ import { ReplyChips, type ReplyIntent } from './ReplyChips';
 
 export type HelpTurn = CoachMessage;
 
+/** Waiting on the coach: the question they asked, or nothing for a Submit. */
+export type Pending = { question?: string };
+
 /** Where attached lines were, in words: "script.js, lines 3 to 5". */
-export function attachedLabel(a: AttachedCode): string {
+function attachedLabel(a: AttachedCode): string {
   return a.from === a.to ? `${a.file}, line ${a.from}` : `${a.file}, lines ${a.from} to ${a.to}`;
 }
 
 interface Props {
   thread: HelpTurn[];
-  pending: string | null;
-  failed: boolean;
+  pending: Pending | null;
+  /** Why the last ask or Submit got no answer, in words for the learner. */
+  failed: string | null;
   question: string;
   /** Lines of their code that go with the next question. */
   attached: AttachedCode | null;
@@ -25,7 +29,6 @@ interface Props {
   onQuestion: (q: string) => void;
   onAsk: (text: string, intent?: ReplyIntent) => void;
   onReplay: () => void;
-  onReset: () => void;
   onClose: () => void;
 }
 
@@ -41,21 +44,23 @@ export function HelpPanel({
   onQuestion,
   onAsk,
   onReplay,
-  onReset,
   onClose,
 }: Props) {
   const last = thread.at(-1);
   const answer = last?.role === 'assistant' ? last : undefined;
-  const asked = answer ? thread.at(-2) : undefined;
-  const meta = answer?.metadata;
-  const talk = meta?.about === 'chit-chat' || meta?.about === 'off-topic';
-  const canFollowUp = !pending && !!meta && !talk;
+  // Their turn before the answer: a question, or a Submit, which has no words to show.
+  const before = answer ? thread.at(-2) : undefined;
+  const theirs = before?.role === 'user' ? before : undefined;
+  const asked = theirs?.metadata.about === 'submitted' ? undefined : theirs;
+  const reply = answer?.metadata.reply;
+  const talk = theirs?.metadata.about === 'chit-chat' || theirs?.metadata.about === 'off-topic';
+  const canFollowUp = !pending && !!reply && !talk;
 
   return (
     <div className="flex flex-col gap-3">
       {pending ? (
         <Exchange
-          question={pending}
+          question={pending.question}
           answer={<span className="text-code-text-muted">Let me look at your page…</span>}
         />
       ) : (
@@ -65,9 +70,9 @@ export function HelpPanel({
             answer={
               <>
                 <MarkdownRenderer text={answer.content} />
-                {meta?.example && (
+                {(reply?.example || reply?.fix) && (
                   <div className="mt-2 min-w-0 overflow-hidden rounded-input bg-code-bg p-3">
-                    <CodeBlock code={meta.example} />
+                    <CodeBlock code={(reply.fix ?? reply.example)!} />
                   </div>
                 )}
               </>
@@ -114,20 +119,11 @@ export function HelpPanel({
               : "What's got you stuck?"
         }
       />
-      {failed && (
-        <p className="text-small text-warning">
-          I couldn&apos;t work that out just now. Try asking again, or say it another way.
-        </p>
-      )}
-      {thread.length > 0 && !pending && (
+      {failed && <p className="text-small text-warning">{failed}</p>}
+      {canFollowUp && !reply?.example && !reply?.fix && (
         <div className="flex gap-2">
-          {canFollowUp && !meta?.example && (
-            <button type="button" onClick={onReplay} className={STRIP_LINK}>
-              Show me again
-            </button>
-          )}
-          <button type="button" onClick={onReset} className={STRIP_LINK}>
-            New question
+          <button type="button" onClick={onReplay} className={STRIP_LINK}>
+            Show me again
           </button>
         </div>
       )}

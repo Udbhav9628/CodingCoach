@@ -52,8 +52,8 @@ interface LessonOverview {
   learn: string[];
   /** How the lesson goes, in a sentence or two. */
   how: string;
-  /** What they can do afterwards, and where it shows up in what they build. */
-  after: string;
+  /** Which part of the QuizMe app this lesson builds, and what that part is for on the real screen. */
+  builds: string;
 }
 
 export interface ModuleTopic {

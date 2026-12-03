@@ -1,11 +1,10 @@
 import { DISTINCT_ID_HEADER, getDistinctId } from '@coding-coach/analytics';
 import type {
   CoachHelpRequest,
-  CoachHelpResponse,
+  CoachResponse,
   CourseIntroAskRequest,
   CourseIntroAskResponse,
   SubmitReviewRequest,
-  SubmitReviewResponse,
 } from './types';
 import { AI_REQUEST_TIMEOUT_MS } from './constants';
 
@@ -35,7 +34,7 @@ async function post<T>(feature: string, body: unknown, timeoutMs?: number): Prom
 
 /** "Stuck? Ask me": a short spoken script that points at the learner's screen. */
 export const askCoachHelp = (req: CoachHelpRequest) =>
-  post<CoachHelpResponse>('coach-help', req, AI_REQUEST_TIMEOUT_MS);
+  post<CoachResponse>('coach-help', req, AI_REQUEST_TIMEOUT_MS);
 
 /** A question asked during the course intro, answered about the course and the finished store. */
 export const askCourseIntro = (req: CourseIntroAskRequest) =>
@@ -43,4 +42,4 @@ export const askCourseIntro = (req: CourseIntroAskRequest) =>
 
 /** Submit on a task the coach grades: pass or fail, and what to fix. */
 export const reviewSubmission = (req: SubmitReviewRequest) =>
-  post<SubmitReviewResponse>('submit-review', req, AI_REQUEST_TIMEOUT_MS);
+  post<CoachResponse>('submit-review', req, AI_REQUEST_TIMEOUT_MS);

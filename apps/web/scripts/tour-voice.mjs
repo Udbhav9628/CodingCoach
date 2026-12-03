@@ -135,11 +135,5 @@ for (const clip of clips) {
       (x) => Math.round(x * 100) / 100,
     ),
   };
-  console.log(
-    `✓ ${clip.id}  ${duration.toFixed(1)}s  cues ${JSON.stringify(manifest.clips[clip.id].cues)}`,
-  );
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 }
-
-const total = clips.reduce((s, c) => s + (manifest.clips[c.id]?.duration ?? 0), 0);
-console.log(`${clips.length} clips, ${total.toFixed(0)}s of audio in total`);

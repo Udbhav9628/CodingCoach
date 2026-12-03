@@ -1,4 +1,10 @@
-import { HTML_1_TOPIC_ID, QUIZME_RULES, QUIZME_TARGETS, findTopic } from '@coding-coach/content';
+import {
+  HTML_1_TOPIC_ID,
+  QUIZME_RULES,
+  QUIZME_TARGETS,
+  findTopic,
+  nextTopic,
+} from '@coding-coach/content';
 import { INTRO_SCRIPT, INTRO_TOOLS } from '../courseIntroTools';
 
 // What the learner can ask before lesson 1. The coach answers only about the course and the finished app.
@@ -15,13 +21,14 @@ const SCRIPT = INTRO_SCRIPT.map(
 // when asked what the lesson is for or what they will learn.
 const lesson1Topic = findTopic(HTML_1_TOPIC_ID);
 const overview = lesson1Topic?.overview;
+const next = nextTopic(HTML_1_TOPIC_ID)?.overview;
 const LESSON_1 = overview
   ? [
       `Lesson 1: ${lesson1Topic.title}.`,
       `The goal: ${overview.goal}`,
       `What they learn:\n${overview.learn.map((l) => `- ${l}`).join('\n')}`,
       `How it goes: ${overview.how}`,
-      `Afterwards: ${overview.after}`,
+      ...(next ? [`The next lesson is for: ${next.goal}`] : []),
     ].join('\n')
   : '';
 

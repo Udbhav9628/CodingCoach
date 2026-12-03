@@ -34,8 +34,8 @@ interface Props {
   /** Ring the page once after a reload, when the coach is pointing somewhere else. */
   flash: boolean;
   className: string;
-  /** What shows under the page: review feedback, or what to fix before the task. */
-  children?: ReactNode;
+  /** The coach is showing the goal page in place of theirs, so the tab says so. */
+  goal?: boolean;
 }
 
 export function PreviewPane({
@@ -54,7 +54,7 @@ export function PreviewPane({
   onOpenInTab,
   flash,
   className,
-  children,
+  goal = false,
 }: Props) {
   const intro = !!courseIntro;
   // What a browser tab shows: the page's title, or the file's name when it has none.
@@ -69,16 +69,22 @@ export function PreviewPane({
           <span className="text-micro text-code-text-muted">The finished app</span>
         ) : (
           <>
-            <span className="flex items-center gap-1.5 text-micro text-code-text-muted">
-              <span className={`size-1.5 rounded-full ${statusDot}`} />
-              {status}
-            </span>
+            {goal ? (
+              <span className="text-micro text-code-text-muted">What you&apos;re building</span>
+            ) : (
+              <span className="flex items-center gap-1.5 text-micro text-code-text-muted">
+                <span className={`size-1.5 rounded-full ${statusDot}`} />
+                {status}
+              </span>
+            )}
             <span
               data-tour="tab"
-              title="The page's title, as a browser tab shows it"
+              title={
+                goal ? 'The goal page, not yours' : "The page's title, as a browser tab shows it"
+              }
               className="ml-2 max-w-[200px] truncate rounded-t-input border border-b-0 border-code-line bg-code-hover px-3 py-1 text-micro text-code-text"
             >
-              {tab}
+              {goal ? 'Goal' : tab}
             </span>
           </>
         )}
@@ -154,8 +160,6 @@ export function PreviewPane({
           {scene && <div className="absolute inset-0 bg-ivory">{scene}</div>}
         </div>
       </div>
-
-      {children}
     </div>
   );
 }

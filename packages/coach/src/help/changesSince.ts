@@ -1,9 +1,9 @@
+import { structuredPatch } from 'diff';
 import type { PreviewFile } from '@coding-coach/sandbox';
-import type { ChangesSince, CoachHelpRequest } from '@coding-coach/ai';
-import { MAX_EDITS, MAX_LINES, LINE_CAP } from '../constants';
+import type { ChangesSince, Screen } from '@coding-coach/ai';
 
-// "Still stuck" only means something if the coach sees what they tried: one snapshot per ask,
-// compared with now at the next one.
+// "Still stuck" only means something if the coach sees what they tried: one snapshot per coach turn,
+// compared with now at the next one. Nothing is cut: every changed line goes, in full.
 
 export interface Snapshot {
   files: Record<string, string>;
@@ -11,72 +11,48 @@ export interface Snapshot {
   consoleCount: number;
 }
 
-export function snapshot(
-  files: PreviewFile[],
-  error: CoachHelpRequest['error'],
-  logs: string[],
-): Snapshot {
+export function snapshot(files: PreviewFile[], error: Screen['error'], logs: string[]): Snapshot {
   return {
-    files: Object.fromEntries(files.map((f) => [f.name, f.content])),
+    files: Object.fromEntries(files.filter((f) => !f.readOnly).map((f) => [f.name, f.content])),
     error: error?.message ?? null,
     consoleCount: logs.length,
   };
 }
 
-// A longest-common-subsequence match on lines, cheap at these file sizes.
+/** Each run of changed lines, with no lines around it: where it starts in the file now, what was there and
+ *  what is there now. */
 function editsOf(file: string, before: string, after: string): ChangesSince['edits'] {
   if (before === after) return [];
-  const a = before.split('\n');
-  const b = after.split('\n');
-  const lcs = Array.from({ length: a.length + 1 }, () => new Array<number>(b.length + 1).fill(0));
-  for (let i = a.length - 1; i >= 0; i--)
-    for (let j = b.length - 1; j >= 0; j--)
-      lcs[i][j] = a[i] === b[j] ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1]);
-
-  const cut = (lines: string[]) => lines.slice(0, MAX_LINES).map((l) => l.slice(0, LINE_CAP));
-  const edits: ChangesSince['edits'] = [];
-  let i = 0;
-  let j = 0;
-  while (i < a.length || j < b.length) {
-    if (i < a.length && j < b.length && a[i] === b[j]) {
-      i++;
-      j++;
-      continue;
-    }
-    const at = j + 1;
-    const removed: string[] = [];
-    const added: string[] = [];
-    while ((i < a.length || j < b.length) && !(i < a.length && j < b.length && a[i] === b[j])) {
-      if (j >= b.length || (i < a.length && lcs[i + 1][j] >= lcs[i][j + 1])) removed.push(a[i++]);
-      else added.push(b[j++]);
-    }
-    edits.push({ file, line: at, removed: cut(removed), added: cut(added) });
-  }
-  return edits;
+  return structuredPatch(file, file, before, after, '', '', { context: 0 }).hunks.map((h) => ({
+    file,
+    line: h.newStart,
+    // "\ No newline at end of file" is a note of the diff format, not a line of theirs.
+    removed: h.lines.filter((l) => l.startsWith('-')).map((l) => l.slice(1)),
+    added: h.lines.filter((l) => l.startsWith('+')).map((l) => l.slice(1)),
+  }));
 }
 
 export function changesSince(
   then: Snapshot | null,
   files: PreviewFile[],
-  error: CoachHelpRequest['error'],
+  error: Screen['error'],
   logs: string[],
-): ChangesSince | null {
-  if (!then) return null;
+): ChangesSince | undefined {
+  if (!then) return undefined;
 
-  // Their own code only: the page and styles are the coach's and read-only.
-  const edits = files
-    .filter((f) => !f.readOnly && f.name in then.files)
-    .flatMap((f) => editsOf(f.name, then.files[f.name], f.content))
-    .slice(0, MAX_EDITS);
+  // Their own code only: the coach's read-only files never change. A file they made or deleted since
+  // counts too, as all lines added or all removed.
+  const own = files.filter((f) => !f.readOnly);
+  const names = [...new Set([...Object.keys(then.files), ...own.map((f) => f.name)])];
+  const edits = names.flatMap((name) =>
+    editsOf(name, then.files[name] ?? '', own.find((f) => f.name === name)?.content ?? ''),
+  );
 
   const now = error?.message ?? null;
   const errorChange = now === then.error ? undefined : (now ?? 'cleared');
 
-  // The console only grows while the app runs, so new lines are new output.
-  const consoleNew = logs
-    .slice(then.consoleCount)
-    .slice(-5)
-    .map((l) => l.slice(0, LINE_CAP));
+  // The console only grows while the app runs, so the lines after the snapshot's count are new output.
+  const consoleNew = logs.slice(then.consoleCount);
 
   return { edits, ...(errorChange ? { error: errorChange } : {}), consoleNew };
 }

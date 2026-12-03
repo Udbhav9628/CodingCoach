@@ -69,10 +69,29 @@ const PREVIEW_RUNTIME = String.raw`
     pointedAt = null;
   };
 
+  // "text=words" finds the smallest element whose words include them, for pages with no ids (the coach quotes
+  // what it means instead of guessing a selector). Anything else is a CSS selector.
+  var squash = function (t) { return (t || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+  var find = function (selector) {
+    if (!selector) return null;
+    if (selector.indexOf('text=') === 0) {
+      var want = squash(selector.slice(5));
+      if (!want || !document.body) return null;
+      var best = null;
+      Array.prototype.forEach.call(document.body.querySelectorAll('*'), function (el) {
+        if (el.id && el.id.indexOf('__') === 0) return;
+        if (squash(el.textContent).indexOf(want) === -1) return;
+        if (!best || best.contains(el)) best = el;
+      });
+      return best;
+    }
+    try { return document.querySelector(selector); } catch (e) { return null; }
+  };
+
   var point = function (selector, withFinger) {
     clearPoint();
     if (!selector) return;
-    var el = document.querySelector(selector);
+    var el = find(selector);
     if (!el) return;
     el.classList.add('__coach-ring');
     pointedAt = el;
@@ -138,8 +157,7 @@ const PREVIEW_RUNTIME = String.raw`
     // The tour pointer lives outside this sandbox, so it asks where an
     // element is. Scrolled into view first, so the answer is on screen.
     if (data.type === 'rect') {
-      var target = null;
-      try { target = document.querySelector(data.selector); } catch (e) {}
+      var target = find(data.selector);
       if (target) target.scrollIntoView({ block: 'nearest' });
       var r = target ? target.getBoundingClientRect() : null;
       // Text alone (a heading, a paragraph, a page of loose words): ring the words, not the full-width
@@ -169,9 +187,23 @@ const PREVIEW_RUNTIME = String.raw`
           hidden: !!el.closest('[hidden]'), // hidden itself, or inside something hidden
         });
       });
-      send({ type: 'page', id: data.id, items: items });
+      // The words the page shows, top to bottom, for a page with no ids (an HTML lesson's).
+      var text = document.body ? (document.body.innerText || '').slice(0, 5000) : '';
+      send({ type: 'page', id: data.id, items: items, text: text });
     }
   });
+
+  // Any words, or any element with a size (an image, a box). A short page, one heading, still counts.
+  var hasContent = function () {
+    var body = document.body;
+    if (!body) return false;
+    if ((body.innerText || '').trim()) return true;
+    return Array.prototype.some.call(body.querySelectorAll('*'), function (el) {
+      if (el.id && el.id.indexOf('__') === 0) return false;
+      var r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+  };
 
   var announce = function () {
     reportSize();
@@ -180,7 +212,7 @@ const PREVIEW_RUNTIME = String.raw`
       type: 'ready',
       // "Did anything actually render?" — a blank body means the learner has
       // broken the app badly enough that they need a way back.
-      hasContent: !!(document.body && document.body.innerHTML.trim().length > 40),
+      hasContent: hasContent(),
     });
   };
   if (document.readyState === 'complete') setTimeout(announce, 0);

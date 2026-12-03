@@ -77,7 +77,7 @@ function LearnPageContent() {
             files={introSpace?.files ?? project.files}
             originalFiles={introSpace?.files ?? appProject.files}
             onFilesChange={introSpace?.edit ?? project.edit}
-            grade={review.grade}
+            task={currentTask && { topicId: currentTopic.id, taskId: currentTask.id }}
             editable={appProject.editable}
             maxFiles={appProject.maxFiles}
             persistKey={
@@ -87,9 +87,7 @@ function LearnPageContent() {
             onReplayTour={appProject.tour && !project.coachOn ? project.replayTour : undefined}
             onTask={!introSpace ? project.playBrief : undefined}
             followTyping={!!(introSpace ? intro.courseIntro?.tour.typing : lessonTour?.typing)}
-            reviewStatus={review.reviewStatus}
-            coachingIssues={review.coachingIssues}
-            onSubmit={review.onSubmit}
+            onReviewed={review.onReviewed}
             onAppTyped={(tag) => notifyTour({ type: 'typed', tag })}
             editorLocked={
               introSpace ? !intro.courseIntro?.tour.editable : !!lessonTour && !lessonTour.editable

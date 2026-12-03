@@ -1,10 +1,10 @@
-import type { ModuleTopic, TourStep } from '../../types';
-import { filesAt } from '../../projects/tourFiles';
 import { QUIZME_NAME } from '../../constants';
-import { HTML_1_TOPIC_ID } from '../routes';
-import { QUIZME_HERO, quizmeAppPiece } from '../../projects/quizme/quizmeApp';
-import { htmlPage, inBody } from '../htmlPage';
 import { MAKE_QUIZ_LESSON_1, MAKE_QUIZ_LESSON_1_HTML } from '../../projects/quizme/makeQuizScreen';
+import { QUIZME_HERO, quizmeAppPiece } from '../../projects/quizme/quizmeApp';
+import { filesAt } from '../../projects/tourFiles';
+import type { ModuleTopic, TourStep } from '../../types';
+import { htmlPage, inBody } from '../htmlPage';
+import { HTML_1_TOPIC_ID } from '../routes';
 
 // Lesson 1 in three parts. First the coach shows what HTML is made of, in three animations: QuizMe's Make a
 // quiz page with its words lifting out of it, the CSS removed from them, then the HTML file they come from.
@@ -372,9 +372,9 @@ export const html1Tags: ModuleTopic = {
       'The opening tag, the content and the closing tag make one element, like <p>Hello</p>.',
       'Every HTML file has the same frame. head holds information about the page; body holds what people see.',
     ],
-    how: "The coach takes the words of QuizMe's Make a quiz page, removes their CSS, and shows you their HTML. Then it makes index.html, puts tags around two lines of the home page, and builds the frame every page has, while you watch. Then you write the Make a quiz page's words inside the frame. Press Submit, and the coach checks it.",
-    after:
-      'You can write headings and paragraphs. They are the first lines of the Make a quiz page. Next, you add the form between them: the fields and the button.',
+    how: "The coach takes the words of QuizMe's Make a quiz page, removes their CSS, and shows you their HTML. Then it makes index.html, puts tags around two lines of the home page, and builds the frame every page has, while you watch.",
+    builds:
+      "The words of QuizMe's Make a quiz screen, without its form: the heading at the top, the line under it, and the tip under where the form will go. They are what a student reads first when they open Make a quiz: what the page is for, and how to get good questions from it.",
   },
 
   exercises: [

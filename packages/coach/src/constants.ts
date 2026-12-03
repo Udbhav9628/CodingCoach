@@ -22,8 +22,8 @@ export const FINISH_SLACK_MS = 1500;
 
 export const PAGE_TIMEOUT_MS = 800;
 
-export const MAX_EDITS = 6;
+export const ASK_FAILED =
+  "I couldn't work that out just now. Try asking again, or say it another way.";
 
-export const MAX_LINES = 8;
-
-export const LINE_CAP = 200;
+export const SUBMIT_FAILED =
+  "I couldn't check your page just now. That's on my side, not your code. Press Submit again in a moment.";

@@ -17,7 +17,7 @@ export interface AnalyticsEvents {
     time_spent_ms: number;
   };
   exercise_submitted: SubmitFacts;
-  exercise_failed: SubmitFacts & { issue_count: number; failed_issues: string[] };
+  exercise_failed: SubmitFacts;
   exercise_passed: SubmitFacts & { is_last_exercise: boolean };
   ai_chat_requested: { model: string; feature: string };
   ai_chat_completed: {
@@ -35,8 +35,8 @@ export interface AnalyticsEvents {
     /** The HTTP status, or null when the call never got one (a timeout, a network failure, a bad reply). */
     status: number | null;
     error: unknown;
-    /** What failed. askModel's events predate it and leave it out. */
-    kind?: 'http' | 'timeout' | 'network' | 'invalid_output' | 'no_output';
+    /** What failed. */
+    kind: 'http' | 'timeout' | 'network' | 'invalid_output' | 'no_output';
   };
   /** One action from a course-intro answer, after the browser ran it. `status` is the tool's own result. */
   intro_action_run: { name: string; status: string };

@@ -1,28 +1,28 @@
 'use client';
 
-import { useRef, useState, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { useTour } from '../tour/useTour';
 import type { TourView } from '../tour/types';
 import type { TourStep } from '@coding-coach/content';
 import type { PreviewFile } from '@coding-coach/sandbox';
-import { askCoachHelp } from '@coding-coach/ai';
-import type {
-  AttachedCode,
-  CoachHelpRequest,
-  CoachHelpResponse,
-  HelpAsk,
-  ReplyKind,
-} from '@coding-coach/ai';
+import { askCoachHelp, reviewSubmission } from '@coding-coach/ai';
+import type { AttachedCode, CoachHelpRequest, HelpAsk, Screen } from '@coding-coach/ai';
 import { readPage } from './readPage';
-import { HelpPanel, attachedLabel, type HelpTurn } from './HelpPanel';
+import { HelpPanel, type HelpTurn, type Pending } from './HelpPanel';
 import { HelpReply } from './HelpReply';
 import { changesSince, snapshot, type Snapshot } from './changesSince';
 import type { ReplyIntent } from './ReplyChips';
+import { ASK_FAILED, SUBMIT_FAILED } from '../constants';
 
 interface Args {
   frameRef: RefObject<HTMLIFrameElement | null>;
+  /** The saved page, as the preview shows it. */
   files: PreviewFile[];
-  error: CoachHelpRequest['error'];
+  /** The files as typed, saved or not: the strip left open after a Submit closes on their first edit. */
+  draft: PreviewFile[];
+  /** The task Submit grades. Absent when there is nothing to submit. */
+  task?: { topicId: string; taskId: string };
+  error: Screen['error'];
   console: string[];
   disabled: boolean;
 }
@@ -31,7 +31,10 @@ type HelpScript = {
   id: string;
   steps: TourStep[];
   ask?: HelpAsk;
+  /** A Submit's walkthrough: when it ends, its last line stays up until they edit. */
+  review?: boolean;
 };
+
 type Answer = Omit<HelpScript, 'id'>;
 
 interface LineAnswer {
@@ -41,20 +44,15 @@ interface LineAnswer {
   onPick: (line: number, code: string) => void;
 }
 
-/** What the coach's reply is doing. A pointer or an instruction is a hint, even
- *  when the learner's message was a question. */
-function replyKind(answer: CoachHelpResponse, content: string): ReplyKind {
-  if (answer.kind === 'chit-chat' || answer.kind === 'off-topic') return answer.kind;
-  if (answer.asked || /\?\s*$/.test(content)) return 'question';
-  if (answer.level === 'explain' || answer.level === 'example') return answer.level;
-  return 'hint';
-}
-
-function stateNow(error: CoachHelpRequest['error']): string {
-  return error ? `error: ${error.message}` : 'no error';
-}
-
-export function useCoachHelp({ frameRef, files, error, console: logs, disabled }: Args): {
+export function useCoachHelp({
+  frameRef,
+  files,
+  draft,
+  task,
+  error,
+  console: logs,
+  disabled,
+}: Args): {
   view: TourView | undefined;
   /** Asking is open, in the strip. */
   open: boolean;
@@ -66,26 +64,66 @@ export function useCoachHelp({ frameRef, files, error, console: logs, disabled }
   /** Asking, for the strip; null while it is closed. */
   thread: ReactNode;
   lineAnswer: LineAnswer | undefined;
+  /** Submit as a turn with the coach: true on a pass, false on a fail (its walkthrough plays), null when
+   *  the coach couldn't be reached (the strip says so). */
+  submit: (files: PreviewFile[]) => Promise<boolean | null>;
 } {
   const [open, setOpen] = useState(false);
   const [question, setQuestion] = useState('');
   const [thread, setThread] = useState<HelpTurn[]>([]);
-  const [pending, setPending] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  // The files when a Submit's walkthrough ended: the strip stays open on its last line until these change.
+  const [held, setHeld] = useState<PreviewFile[] | null>(null);
+  if (held && draft !== held) {
+    setHeld(null);
+    setOpen(false);
+  }
+  const draftRef = useRef(draft);
+  const startedAt = useRef(0);
+  useEffect(() => {
+    draftRef.current = draft;
+  }, [draft]);
+  useEffect(() => {
+    startedAt.current = Date.now();
+  }, []);
   const [script, setScript] = useState<HelpScript | null>(null);
   // Lines they selected to ask about. They go with the next question only.
   const [attached, setAttached] = useState<AttachedCode | null>(null);
   // Replayed by "Show me again".
   const lastAnswer = useRef<Answer | null>(null);
-  // How the screen looked at the last ask, to tell what they've done since.
+  // How the screen looked at the coach's last turn, to tell what they've done since.
   const seen = useRef<Snapshot | null>(null);
   const seq = useRef(0);
-  // An answer that comes back after a newer ask, or a reset, is dropped.
+  // An answer that comes back after a newer ask or Submit is dropped.
   const latest = useRef(0);
+
+  /** Everything on their screen now, sent with the request and kept on their turn; and the snapshot that
+   *  becomes `seen` once the coach answers. */
+  async function screenOf(shown: PreviewFile[], at: number): Promise<[Screen, Snapshot]> {
+    const since = changesSince(seen.current, shown, error, logs);
+    const { items, text } = await readPage(frameRef.current);
+    const screen: Screen = {
+      files: shown.map(({ name, language, content, readOnly }) => ({
+        name,
+        language,
+        content,
+        ...(readOnly ? { readOnly } : {}),
+      })),
+      page: items,
+      pageText: text,
+      error,
+      console: logs,
+      ...(since ? { since } : {}),
+      secondsOnTask: (at - startedAt.current) / 1000,
+    };
+    return [screen, snapshot(shown, error, logs)];
+  }
 
   const play = (answer: Answer) => {
     setScript({ id: `help-${++seq.current}`, ...answer });
     setOpen(false);
+    setHeld(null);
   };
 
   const { view } = useTour(
@@ -96,6 +134,7 @@ export function useCoachHelp({ frameRef, files, error, console: logs, disabled }
       onAppend: () => {},
       onReset: () => {},
       onDone: () => {
+        if (script?.review) setHeld(draftRef.current);
         setScript(null);
         setOpen(true);
       },
@@ -108,34 +147,22 @@ export function useCoachHelp({ frameRef, files, error, console: logs, disabled }
 
     const mine = ++latest.current;
 
-    setPending(text);
-    setFailed(false);
+    setPending({ question: text });
+    setFailed(null);
     // Sent with this question and no later one. Put back below if the answer never comes.
     const sentLines = attached;
     setAttached(null);
 
-    const learner: HelpTurn = {
-      role: 'user',
-      content: text,
-      metadata: {
-        state: stateNow(error),
-        ...(sentLines ? { attached: attachedLabel(sentLines) } : {}),
-      },
-    };
-    const since = changesSince(seen.current, files, error, logs);
-    const now = snapshot(files, error, logs);
-    const page = await readPage(frameRef.current);
-
+    const at = Date.now();
+    const [screen, now] = await screenOf(files, at);
     const request: CoachHelpRequest = {
+      ...task,
       question: text,
-      messages: thread.slice(-40),
-      intent,
+      ...(intent ? { intent } : {}),
       ...(sentLines ? { attached: sentLines } : {}),
-      ...(since ? { since } : {}),
-      files,
-      page,
-      error,
-      console: logs,
+      messages: thread.slice(-40),
+      sentAt: at,
+      screen,
     };
 
     const answer = await askCoachHelp(request);
@@ -145,25 +172,28 @@ export function useCoachHelp({ frameRef, files, error, console: logs, disabled }
     setPending(null);
 
     if (!answer) {
-      setFailed(true);
+      setFailed(ASK_FAILED);
       if (!intent) setQuestion(text);
       setAttached((a) => a ?? sentLines);
       return;
     }
 
-    const content = answer.steps.map((s) => s.say).join(' ');
-    const chat = answer.kind === 'chit-chat' || answer.kind === 'off-topic';
+    // Kept exactly as it was sent, with what the coach read their message as.
+    const learner: HelpTurn = {
+      role: 'user',
+      content: text,
+      metadata: {
+        at,
+        about: answer.reply.kind ?? 'question',
+        screen,
+        ...(sentLines ? { attached: sentLines } : {}),
+        ...(intent ? { intent } : {}),
+      },
+    };
     const coach: HelpTurn = {
       role: 'assistant',
-      content,
-      metadata: {
-        kind: replyKind(answer, content),
-        about: answer.kind,
-        ...(chat ? {} : { level: answer.level, representation: answer.representation }),
-        ...(answer.asked ? { asked: answer.asked } : {}),
-        ...(answer.example ? { example: answer.example } : {}),
-        ...(answer.slip ? { slip: answer.slip } : {}),
-      },
+      content: answer.steps.map((s) => s.say).join(' '),
+      metadata: { at: Date.now(), reply: answer.reply },
     };
 
     seen.current = now;
@@ -173,15 +203,57 @@ export function useCoachHelp({ frameRef, files, error, console: logs, disabled }
     play(lastAnswer.current);
   }
 
-  function reset() {
-    latest.current++;
-    setThread([]);
+  async function submit(submitted: PreviewFile[]): Promise<boolean | null> {
+    if (!task) return null;
+    const mine = ++latest.current;
+    // A Submit takes over from whatever the coach was saying.
+    setScript(null);
+    setHeld(null);
+    setFailed(null);
+    setPending({});
+    setOpen(true);
+
+    const at = Date.now();
+    const [screen, now] = await screenOf(submitted, at);
+    const verdict = await reviewSubmission({
+      ...task,
+      messages: thread.slice(-40),
+      sentAt: at,
+      // Counted from the whole conversation: only its latest turns are sent.
+      submits: thread.filter((m) => m.role === 'user' && m.metadata.about === 'submitted').length,
+      screen,
+    });
+
+    if (mine !== latest.current) return null;
     setPending(null);
-    setFailed(false);
-    setQuestion('');
-    setAttached(null);
-    lastAnswer.current = null;
-    seen.current = null;
+    if (!verdict) {
+      setFailed(SUBMIT_FAILED);
+      return null;
+    }
+
+    const pass = verdict.reply.pass === true;
+    // Pressing Submit has no words: the turn is everything on their screen then.
+    const learner: HelpTurn = {
+      role: 'user',
+      content: '',
+      metadata: { at, about: 'submitted', screen },
+    };
+    const coach: HelpTurn = {
+      role: 'assistant',
+      content: pass
+        ? 'Your page does what the task asks.'
+        : verdict.steps.map((s) => s.say).join(' '),
+      metadata: { at: Date.now(), reply: verdict.reply },
+    };
+    seen.current = now;
+    setThread((t) => [...t, learner, coach]);
+    if (pass) {
+      setOpen(false);
+      return true;
+    }
+    lastAnswer.current = { steps: verdict.steps, ask: verdict.ask, review: true };
+    play(lastAnswer.current);
+    return false;
   }
 
   // Attaching while an answer is playing ends it and brings the conversation back, as replying does.
@@ -235,14 +307,13 @@ export function useCoachHelp({ frameRef, files, error, console: logs, disabled }
       onDetach={() => setAttached(null)}
       onQuestion={(q) => {
         setQuestion(q);
-        if (failed) setFailed(false);
+        if (failed) setFailed(null);
       }}
       onAsk={(text, intent) => {
         if (!intent) setQuestion('');
         ask(text, intent);
       }}
       onReplay={() => lastAnswer.current && play(lastAnswer.current)}
-      onReset={reset}
       onClose={() => setOpen(false)}
     />
   ) : null;
@@ -255,5 +326,6 @@ export function useCoachHelp({ frameRef, files, error, console: logs, disabled }
     attach,
     thread: threadNode,
     lineAnswer,
+    submit,
   };
 }

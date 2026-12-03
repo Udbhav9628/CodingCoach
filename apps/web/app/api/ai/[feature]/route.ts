@@ -1,12 +1,12 @@
-import { NextResponse } from 'next/server';
-import { DISTINCT_ID_HEADER } from '@coding-coach/analytics';
-import type { z } from 'zod';
-import { coachHelp, courseIntroAsk, submitReview } from '@coding-coach/ai/server';
 import {
   CoachHelpRequestSchema,
   CourseIntroAskRequestSchema,
   SubmitReviewRequestSchema,
 } from '@coding-coach/ai';
+import { coachHelp, courseIntroAsk, submitReview } from '@coding-coach/ai/server';
+import { DISTINCT_ID_HEADER } from '@coding-coach/analytics';
+import { NextResponse } from 'next/server';
+import type { z } from 'zod';
 
 // No route forwards arbitrary messages, so the key can't be used for anything else.
 
@@ -36,7 +36,6 @@ export async function POST(req: Request, { params }: { params: Promise<{ feature
 
   const body = await req.json().catch(() => null);
   const distinctId = req.headers.get(DISTINCT_ID_HEADER) ?? 'anonymous';
-  console.log(`[api/ai] POST ${featureName} (distinctId=${distinctId})`);
   try {
     return await handler(body, distinctId);
   } catch (error) {

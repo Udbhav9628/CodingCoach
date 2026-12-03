@@ -12,6 +12,7 @@ import {
 import { sourceHolds, type PreviewFile } from '@coding-coach/sandbox';
 import type { TourView } from './types';
 import { speak } from './speak';
+import { loadVoiceManifest } from './voiceManifest';
 import { NORMAL_SPEED } from '../shell/constants';
 import {
   AUDIO_DIR,
@@ -154,10 +155,7 @@ export function useTour(
   }, [active]);
 
   useEffect(() => {
-    fetch(`${AUDIO_DIR}/manifest.json`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((m) => setManifest(m))
-      .catch(() => setManifest(null));
+    void loadVoiceManifest<Manifest>().then(setManifest);
   }, []);
 
   // Looking away pauses it, like a video would.

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Editor, { type Monaco } from '@monaco-editor/react';
 import { FOCUS_RING } from '@coding-coach/ui';
-import type { CheckResult, CoachingIssue, PreviewFile } from '@coding-coach/sandbox';
+import type { PreviewFile } from '@coding-coach/sandbox';
 import {
   CoachDock,
   ScenePlayer,
@@ -30,8 +30,6 @@ import { usePreviewFrame } from './preview/usePreviewFrame';
 import { saveDraft } from './project/drafts';
 import { useFileEdits } from './project/useFileEdits';
 import { useSavedFiles } from './project/useSavedFiles';
-import { ReviewFeedbackPanel } from './review/ReviewFeedbackPanel';
-import type { ReviewStatus } from './review/types';
 import { useCoachStrip } from './useCoachStrip';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { EDITOR_THEME, RELOAD_DEBOUNCE_MS } from './constants';
@@ -43,11 +41,11 @@ interface Props {
   onFilesChange: (files: PreviewFile[]) => void;
   /** What a hint's fix goes back to. Empty for a project the learner authored. */
   originalFiles: PreviewFile[];
-  /** Grades Submit: the coach reading the files. */
-  grade: (files: PreviewFile[]) => Promise<CheckResult[]>;
-  reviewStatus: ReviewStatus;
-  coachingIssues?: CoachingIssue[];
-  onSubmit: (results: CheckResult[]) => void;
+  /** The task Submit sends to the coach. Absent when there is nothing to submit. */
+  task?: { topicId: string; taskId: string };
+  /** What the coach decided on Submit: true on a pass, false on a fail (it walks them through it in the
+   *  strip), null when it couldn't be reached. */
+  onReviewed: (pass: boolean | null) => void;
   onAppTyped?: (tag: string) => void;
   editorLocked?: boolean;
   editable?: 'fixed' | 'open';
@@ -72,10 +70,8 @@ export function AppWorkspace({
   files,
   onFilesChange,
   originalFiles,
-  grade,
-  reviewStatus,
-  coachingIssues = [],
-  onSubmit,
+  task,
+  onReviewed,
   onAppTyped,
   editorLocked = false,
   editable = 'fixed',
@@ -118,9 +114,12 @@ export function AppWorkspace({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<Monaco | null>(null);
+  // A Submit's walkthrough can show the goal page in place of theirs. It comes from the coach's help, which
+  // reads this preview, so it is carried over from the render before.
+  const [goalPage, setGoalPage] = useState<PreviewFile[] | undefined>(undefined);
   const preview = usePreviewFrame({
     applied,
-    tourPreview: tour?.previewFiles,
+    tourPreview: tour?.previewFiles ?? goalPage,
     followTyping,
     onAppTyped,
   });
@@ -131,10 +130,14 @@ export function AppWorkspace({
   const help = useCoachHelp({
     frameRef,
     files: applied,
+    draft: files,
+    task,
     error: appError,
     console: logs.map((l) => l.text),
     disabled: helpDisabled,
   });
+  const helpPage = helpDisabled ? undefined : help.view?.previewFiles;
+  if (helpPage !== goalPage) setGoalPage(helpPage);
   // The walkthrough in charge of the header and the strip: the finished app first, then the lesson's own.
   const lead = courseIntro?.tour ?? tour;
   const pointer = lead ?? help.view;
@@ -203,16 +206,17 @@ export function AppWorkspace({
 
   const blockEcho = useUnlockEcho({ tour, editorLocked, activeFile, editorReady, currentContent });
 
-  const handleSubmit = useCallback(() => {
+  const handleSubmit = useCallback(async () => {
     if (checking) return;
     // A forgotten save must never fail a submit: what is typed is what is graded.
     setSavedFiles(files);
     setChecking(true);
-    grade(files).then((results) => {
+    try {
+      onReviewed(await help.submit(files));
+    } finally {
       setChecking(false);
-      onSubmit(results);
-    });
-  }, [checking, grade, onSubmit, files, setSavedFiles]);
+    }
+  }, [checking, help, onReviewed, files, setSavedFiles]);
 
   const { deleteFile, newFile } = useFileEdits({
     files,
@@ -294,7 +298,8 @@ export function AppWorkspace({
       submit={{
         onClick: handleSubmit,
         checking,
-        disabled: checking || !!tour || !!courseIntro,
+        // Not while the goal page is in the preview: Submit reads their page.
+        disabled: checking || !!tour || !!courseIntro || !task || !!goalPage,
         className: dim('submit'),
       }}
     />
@@ -421,6 +426,7 @@ export function AppWorkspace({
               title="App preview"
               status={status}
               statusDot={statusDot}
+              goal={!!goalPage}
               courseIntro={courseIntro?.stage ? { stage: courseIntro.stage } : undefined}
               scene={
                 tour?.scene && (
@@ -444,13 +450,7 @@ export function AppWorkspace({
                 preview.reloads > 0
               }
               className={dim('browser')}
-            >
-              {!courseIntro && reviewStatus === 'failed' && coachingIssues.length > 0 && (
-                <div className="p-3">
-                  <ReviewFeedbackPanel issues={coachingIssues} />
-                </div>
-              )}
-            </PreviewPane>
+            />
           </div>
 
           {strip.moment && (

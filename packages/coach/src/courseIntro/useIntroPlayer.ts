@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { IntroStep } from '@coding-coach/content';
 import { AUDIO_DIR, NEXT_GAP_MS, NUDGE_AFTER_MS } from '../constants';
 import { holdFor, speak } from '../tour/speak';
+import { loadVoiceManifest } from '../tour/voiceManifest';
 import { ACTIONS_GIVE_UP_MS } from './constants';
 
 interface Manifest {
@@ -41,10 +42,7 @@ export function useIntroPlayer(
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
-    fetch(`${AUDIO_DIR}/manifest.json`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then(setManifest)
-      .catch(() => setManifest(null));
+    void loadVoiceManifest<Manifest>().then(setManifest);
   }, []);
 
   // Looking away pauses it.

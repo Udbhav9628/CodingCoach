@@ -1,3 +1,6 @@
+import { createOpenAI, type OpenAILanguageModelResponsesOptions } from '@ai-sdk/openai';
+import type { AnalyticsEvents } from '@coding-coach/analytics';
+import { flushServerEvents, trackServer } from '@coding-coach/analytics/server';
 import {
   APICallError,
   NoObjectGeneratedError,
@@ -6,40 +9,42 @@ import {
   RetryError,
   generateText,
 } from 'ai';
-import { createOpenAI, type OpenAILanguageModelResponsesOptions } from '@ai-sdk/openai';
 import type { z } from 'zod';
-import type { AnalyticsEvents } from '@coding-coach/analytics';
-import { flushServerEvents, trackServer } from '@coding-coach/analytics/server';
 import { DEFAULT_MODEL, MODEL_MAX_RETRIES, MODEL_TIMEOUT_MS } from './constants';
 import { MASTER_PROMPT } from './masterPrompt';
 
-// Server only. A model call whose reply is one object, through the AI SDK. The system prompt is the shared
-// master then the feature's mode block, exactly as askModel sends it, so the cached prefix is the same.
+// Server only. Every model call goes through here: the reply is one object, through the AI SDK. The input
+// starts with developer messages: the master prompt, the feature's mode block, then any context the feature
+// adds (the lesson and its task); then the conversation. What is the same on every call comes first, so the
+// provider can cache it. Not the top-level `instructions`: newer models put it after the input and never
+// cache it.
 
 const model = process.env.MODEL_NAME || DEFAULT_MODEL;
 // Sent only when set: a model that doesn't reason rejects it.
 const reasoningEffort = process.env.MODEL_REASONING_EFFORT;
 
 // provider(model) is the Responses API. If it causes problems, provider.chat(model) is the fallback: the
-// Chat Completions endpoint askModel calls (drop the Responses-only options below when switching).
+// Chat Completions endpoint (drop the Responses-only options below when switching).
 const provider = createOpenAI({ apiKey: process.env.LLM_KEY });
 
 const openaiOptions: OpenAILanguageModelResponsesOptions = {
   // Learner messages are personal data, so OpenAI must not keep the replies.
   store: false,
-  // The SDK sends the system prompt as a developer message to reasoning models. Same role as askModel.
-  systemMessageMode: 'system',
+  // Every system message goes to OpenAI as a developer message.
+  systemMessageMode: 'developer',
   // Asked for by default when reasoning is on; nothing reads it, and it costs output tokens.
   reasoningSummary: null,
   ...(reasoningEffort ? { reasoningEffort } : {}),
 };
 
-type Kind = NonNullable<AnalyticsEvents['ai_chat_error']['kind']>;
+type Kind = AnalyticsEvents['ai_chat_error']['kind'];
 
 interface ObjectCall<W> {
   feature: string;
   /** This feature's task and reply format. The master prompt goes before it. */
   mode: string;
+  /** What this call is about that stays the same across its turns (the lesson and its task), after the mode. */
+  context?: string;
   messages: { role: 'user' | 'assistant'; content: string }[];
   /** The shape sent to OpenAI's strict mode, which shapes the reply. Every field required, no length limits. */
   schema: z.ZodType<W>;
@@ -65,10 +70,12 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 export async function askObject<W>({
   feature,
   mode,
+  context,
   messages,
   schema,
   distinctId,
 }: ObjectCall<W>): Promise<W | null> {
+  console.log('REQUEST =', messages);
   if (!process.env.LLM_KEY) throw new Error('LLM_KEY is not configured');
 
   trackServer(distinctId, 'ai_chat_requested', { model, feature });
@@ -80,13 +87,18 @@ export async function askObject<W>({
   try {
     const reply = await generateText({
       model: provider(model),
-      instructions: `${MASTER_PROMPT}\n\n${mode}`,
-      messages,
+      messages: [
+        { role: 'system', content: MASTER_PROMPT },
+        { role: 'system', content: mode },
+        ...(context ? [{ role: 'system' as const, content: context }] : []),
+        ...messages,
+      ],
       output: Output.object({ schema, name: feature }),
       maxRetries: MODEL_MAX_RETRIES,
       abortSignal: signal,
       providerOptions: { openai: openaiOptions },
     });
+    console.log('RESPONSE =', reply);
     const latencyMs = Date.now() - started;
     const { usage } = reply;
     trackServer(distinctId, 'ai_chat_completed', {

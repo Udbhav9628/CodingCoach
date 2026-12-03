@@ -252,8 +252,8 @@ export const html2Form: ModuleTopic = {
       'An attribute is extra information inside a tag, like placeholder, the grey hint in a box.',
     ],
     how: 'You start on your page from lesson one. You type into the real Make a quiz form. Then the coach builds a different form in your file, while you watch, and you try the box it makes. Then you write the Make a quiz form between the line under the heading and the tip. Press Submit, and the coach checks it.',
-    after:
-      'Your page has the whole Make a quiz form. It looks plain, and its buttons do nothing yet. Next, CSS makes it look like QuizMe.',
+    builds:
+      "The form in the middle of QuizMe's Make a quiz screen: the Title and Your name boxes, the notes box where a student pastes a unit, and the 5, 10 and Generate buttons. It is the part a student uses to turn their notes into a quiz. In this lesson it only appears on the page; it looks like QuizMe after CSS, and its buttons work after JavaScript.",
   },
 
   exercises: [

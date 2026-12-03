@@ -17,13 +17,12 @@ const PageItemSchema = z.object({
 });
 export type PageItem = z.infer<typeof PageItemSchema>;
 
-/** How much help an answer gives, lightest first. The top is a worked example
- *  on a different problem; the coach never shows their own fixed line. */
-export const HELP_LEVELS = ['nudge', 'hint', 'explain', 'example', 'direction'] as const;
-export type HelpLevel = (typeof HELP_LEVELS)[number];
+/** How much help an answer gives, lightest first. "answer" shows their own fixed line: a last resort, open
+ *  only after "direction" has been given on the problem and they are still stuck. */
+const HELP_LEVELS = ['nudge', 'hint', 'explain', 'example', 'direction', 'answer'] as const;
 
 /** The form an explanation takes. "I didn't understand" gets one not yet used. */
-export const REPRESENTATIONS = [
+const REPRESENTATIONS = [
   'locate', // a small question to find where they got lost
   'point-and-ask',
   'plain-words',
@@ -32,9 +31,8 @@ export const REPRESENTATIONS = [
   'do-it-together',
   'analogous-example',
 ] as const;
-export type Representation = (typeof REPRESENTATIONS)[number];
 
-export const MESSAGE_KINDS = [
+const MESSAGE_KINDS = [
   'question', // a new thing to be stuck on
   'follow-up', // about what was just said ("and the other one?")
   'answer', // their answer to the question the coach asked
@@ -45,11 +43,53 @@ export const MESSAGE_KINDS = [
   'chit-chat',
   'off-topic',
 ] as const;
-export type MessageKind = (typeof MESSAGE_KINDS)[number];
 
-/** What the coach's reply is doing. Not who spoke, and not what the learner's message was. */
-const REPLY_KINDS = ['question', 'hint', 'explain', 'example', 'chit-chat', 'off-topic'] as const;
-export type ReplyKind = (typeof REPLY_KINDS)[number];
+/** What a learner's turn was: one of the kinds the coach reads from a message, or pressing Submit. */
+const TURN_ABOUT = [...MESSAGE_KINDS, 'submitted'] as const;
+export type TurnAbout = (typeof TURN_ABOUT)[number];
+
+/** Where a step points: the goal page, their page, lines of their code, an area of the workspace, or
+ *  nowhere (only talk). */
+const STEP_SHOWS = ['goal', 'theirs', 'code', 'console', 'editor', 'task', 'none'] as const;
+
+/** The coach's reply, one shape for Help and Submit, as OpenAI's strict mode writes it: every field required,
+ *  nullable where a feature or a step doesn't use it, no length limits. Kept raw on the coach's turn and sent
+ *  back as that turn, so the model reads its own earlier replies in the shape it writes them. */
+export const CoachReplySchema = z.object({
+  /** Submit's grade. Null on Help. */
+  pass: z.boolean().nullable(),
+  /** What the learner's newest message was. Null on Submit. */
+  kind: z.enum(MESSAGE_KINDS).nullable(),
+  /** How the coach reads the learner right now, in one short line. */
+  read: z.string(),
+  level: z.enum(HELP_LEVELS).nullable(),
+  representation: z.enum(REPRESENTATIONS).nullable(),
+  /** The learner's mistake behind the problem, in a few general words. */
+  slip: z.string().nullable(),
+  steps: z.array(
+    z.object({
+      show: z.enum(STEP_SHOWS),
+      /** Words on the goal page or their page to ring. */
+      quote: z.string().nullable(),
+      file: z.string().nullable(),
+      from: z.number().nullable(),
+      to: z.number().nullable(),
+      /** What the coach says: the caption, and read aloud. */
+      say: z.string(),
+    }),
+  ),
+  /** How they can answer the last step's question by tapping. */
+  answer: z
+    .object({
+      lines: z.object({ file: z.string(), from: z.number(), to: z.number() }).nullable(),
+      none: z.string().nullable(),
+      choices: z.array(z.string()).nullable(),
+    })
+    .nullable(),
+  example: z.string().nullable(),
+  fix: z.string().nullable(),
+});
+export type CoachReply = z.infer<typeof CoachReplySchema>;
 
 /** The most a learner can attach in one go. The editor trims to these, the route enforces them. */
 export const ATTACHED_MAX_LINES = 40;
@@ -66,72 +106,97 @@ const AttachedCodeSchema = z.object({
 });
 export type AttachedCode = z.infer<typeof AttachedCodeSchema>;
 
-/** One turn of the conversation. `role` is who spoke. `metadata` is not part of the words. */
+const ChangesSinceSchema = z.object({
+  /** Every run of changed lines in their own files, in full. */
+  edits: z.array(
+    z.object({
+      file: text(200),
+      /** Where the run starts in the file now. */
+      line: z.number(),
+      removed: lines(5_000),
+      added: lines(5_000),
+    }),
+  ),
+  /** A new error message, or 'cleared'. Absent when the error is the same. */
+  error: text(2_000).optional(),
+  consoleNew: lines(200),
+});
+export type ChangesSince = z.infer<typeof ChangesSinceSchema>;
+
+const ErrorSchema = z
+  .object({ message: text(2_000), line: z.number().nullable(), file: text(200).optional() })
+  .nullable();
+
+const FileSchema = z.object({
+  name: text(200),
+  language: z.enum(['html', 'css', 'javascript']),
+  content: text(100_000),
+  readOnly: z.boolean().optional(),
+});
+
+/** Everything on the learner's screen when they asked or pressed Submit. Sent with the request, and kept on
+ *  their turn in the conversation, so later calls still see what the coach saw then. */
+const ScreenSchema = z.object({
+  files: z.array(FileSchema).max(20),
+  /** Every spot on the page, by id. */
+  page: z.array(PageItemSchema).max(300),
+  /** The words the page shows, top to bottom. */
+  pageText: text(5_000),
+  error: ErrorSchema,
+  console: lines(200),
+  /** What they changed since the coach's last turn. Absent before the coach's first turn. */
+  since: ChangesSinceSchema.optional(),
+  secondsOnTask: z.number(),
+});
+export type Screen = z.infer<typeof ScreenSchema>;
+
+const IntentSchema = z.enum(['didnt-understand', 'still-stuck', 'wants-example']);
+
+/** One turn of the conversation. `role` is who wrote the words: the learner (a question, or pressing Submit,
+ *  with no words) or the coach. `metadata` is everything else about the turn. */
 const CoachMessageSchema = z.discriminatedUnion('role', [
   z.object({
     role: z.literal('user'),
+    /** Their words. Empty for a Submit. */
     content: text(2_000),
     metadata: z.object({
-      state: text(1_000),
-      /** Where the lines they attached to this question were: "script.js, lines 3 to 5". */
-      attached: text(200).optional(),
+      /** When it was said, in ms on the learner's clock. Read against the request's `sentAt`. */
+      at: z.number(),
+      /** What their turn was: the kind the coach read from their message, or pressing Submit. */
+      about: z.enum(TURN_ABOUT),
+      screen: ScreenSchema,
+      /** The lines they selected to ask about. */
+      attached: AttachedCodeSchema.optional(),
+      /** The chip they tapped instead of typing. */
+      intent: IntentSchema.optional(),
     }),
   }),
   z.object({
     role: z.literal('assistant'),
-    content: text(2_000),
+    /** The captions joined, for the strip. The model reads the raw reply instead. */
+    content: z.string(),
     metadata: z.object({
-      kind: z.enum(REPLY_KINDS),
-      level: z.enum(HELP_LEVELS).optional(),
-      representation: z.enum(REPRESENTATIONS).optional(),
-      /** What the coach asked them, if it asked: "tap a line of script.js 18-21". */
-      asked: text(500).optional(),
-      /** What the learner's message was. Not the reply's own kind. */
-      about: z.enum(MESSAGE_KINDS),
-      example: text(4_000).optional(),
-      /** The learner's mistake the coach saw behind this problem, so a repeat can be named later. */
-      slip: text(200).optional(),
+      at: z.number(),
+      /** The reply exactly as the model wrote it, sent back as this turn so the coach sees what it did. */
+      reply: CoachReplySchema,
     }),
   }),
 ]);
 export type CoachMessage = z.infer<typeof CoachMessageSchema>;
 
-const ChangesSinceSchema = z.object({
-  edits: z
-    .array(
-      z.object({ file: text(200), line: z.number(), removed: lines(8, 300), added: lines(8, 300) }),
-    )
-    .max(6),
-  /** A new error message, or 'cleared'. Absent when the error is the same. */
-  error: text(2_000).optional(),
-  consoleNew: lines(5, 300),
-});
-export type ChangesSince = z.infer<typeof ChangesSinceSchema>;
-
 export const CoachHelpRequestSchema = z.object({
+  /** The task they are on, so the coach knows the lesson, the task and its goal page. Absent with no task. */
+  topicId: text(200).optional(),
+  taskId: text(200).optional(),
   question: text(2_000),
-  /** Absent on the first message of a conversation. */
-  since: ChangesSinceSchema.optional(),
-  /** The conversation before this question, oldest first. No system message. */
-  messages: z.array(CoachMessageSchema).max(40),
-  intent: z.enum(['didnt-understand', 'still-stuck', 'wants-example']).optional(),
+  intent: IntentSchema.optional(),
   /** Lines they selected to ask about. Only on the message that carries them. */
   attached: AttachedCodeSchema.optional(),
-  page: z.array(PageItemSchema).max(300),
-  files: z
-    .array(
-      z.object({
-        name: text(200),
-        language: z.enum(['html', 'css', 'javascript']),
-        content: text(100_000),
-        readOnly: z.boolean().optional(),
-      }),
-    )
-    .max(20),
-  error: z
-    .object({ message: text(2_000), line: z.number().nullable(), file: text(200).optional() })
-    .nullable(),
-  console: lines(200),
+  /** The conversation before this question, oldest first. No system message. */
+  messages: z.array(CoachMessageSchema).max(40),
+  /** When this was sent, in ms on the learner's clock, so each turn's `at` reads as "how long ago". */
+  sentAt: z.number(),
+  screen: ScreenSchema,
 });
 export type CoachHelpRequest = z.infer<typeof CoachHelpRequestSchema>;
 
@@ -140,17 +205,12 @@ export type HelpAsk =
   | { kind: 'line'; file: string; from: number; to: number; none?: string }
   | { kind: 'choice'; options: string[] };
 
-export interface CoachHelpResponse {
+/** A coach turn, Help or Submit: the steps to play, the question's tap targets, and the raw reply the
+ *  browser keeps for the conversation. */
+export interface CoachResponse {
   steps: TourStep[];
   ask?: HelpAsk;
-  asked?: string;
-  kind: MessageKind;
-  level?: HelpLevel;
-  representation?: Representation;
-  /** The worked example, at the `example` level only. */
-  example?: string;
-  /** The learner's mistake behind this problem, in a few general words. Kept in the thread's metadata. */
-  slip?: string;
+  reply: CoachReply;
 }
 
 /** Ask-me during the course intro. No learner code exists yet, so the request is the conversation and the moment they asked. */
@@ -173,16 +233,16 @@ export interface CourseIntroAskResponse {
 }
 
 /** Submit on a task the coach grades (`appProject.review`). The server reads the task, its checklist and its
- *  target from the content by id, so the browser sends only which task and the learner's files. */
+ *  target from the content by id. The browser sends everything a teacher beside them would see: their files,
+ *  their page, the conversation (earlier Submits are turns in it), and what they changed since the coach last spoke. */
 export const SubmitReviewRequestSchema = z.object({
   topicId: text(200),
   taskId: text(200),
-  files: z.array(z.object({ name: text(200), content: text(100_000) })).max(20),
+  messages: z.array(CoachMessageSchema).max(40),
+  sentAt: z.number(),
+  /** How many times they pressed Submit on this task before. The conversation sent is only its latest
+   *  turns, so it may hold fewer. */
+  submits: z.number().int().min(0),
+  screen: ScreenSchema,
 });
 export type SubmitReviewRequest = z.infer<typeof SubmitReviewRequestSchema>;
-
-export interface SubmitReviewResponse {
-  pass: boolean;
-  /** What is still wrong, most important first. Empty on a pass. */
-  problems: { what: string; why: string; nudge: string }[];
-}
