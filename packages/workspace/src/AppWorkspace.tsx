@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Editor, { type Monaco } from '@monaco-editor/react';
+import { motion } from 'framer-motion';
 import { FOCUS_RING } from '@coding-coach/ui';
-import type { PreviewFile } from '@coding-coach/sandbox';
+import { buildSrcDoc, type PreviewFile } from '@coding-coach/sandbox';
 import {
   CoachDock,
   ScenePlayer,
@@ -32,7 +33,7 @@ import { useFileEdits } from './project/useFileEdits';
 import { useSavedFiles } from './project/useSavedFiles';
 import { useCoachStrip } from './useCoachStrip';
 import { WorkspaceHeader } from './WorkspaceHeader';
-import { EDITOR_THEME, RELOAD_DEBOUNCE_MS } from './constants';
+import { EDITOR_THEME, PANE_SLIDE, RELOAD_DEBOUNCE_MS } from './constants';
 
 interface Props {
   /** Where the learner is, broadest first, for the header. */
@@ -114,16 +115,13 @@ export function AppWorkspace({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<Monaco | null>(null);
-  // A Submit's walkthrough can show the goal page in place of theirs. It comes from the coach's help, which
-  // reads this preview, so it is carried over from the render before.
-  const [goalPage, setGoalPage] = useState<PreviewFile[] | undefined>(undefined);
   const preview = usePreviewFrame({
     applied,
-    tourPreview: tour?.previewFiles ?? goalPage,
+    tourPreview: tour?.previewFiles,
     followTyping,
     onAppTyped,
   });
-  const { frameRef, logs, appError } = preview;
+  const { frameRef, logs, appError, settled } = preview;
 
   // Help uses the tour pointer, but never locks the editor or hides the app's own notices.
   const helpDisabled = !!tour || !!courseIntro;
@@ -135,12 +133,19 @@ export function AppWorkspace({
     error: appError,
     console: logs.map((l) => l.text),
     disabled: helpDisabled,
+    save,
+    settled,
   });
-  const helpPage = helpDisabled ? undefined : help.view?.previewFiles;
-  if (helpPage !== goalPage) setGoalPage(helpPage);
   // The walkthrough in charge of the header and the strip: the finished app first, then the lesson's own.
   const lead = courseIntro?.tour ?? tour;
   const pointer = lead ?? help.view;
+  // A step can show the goal page, to compare with: beside theirs across the workspace, or beside the editor
+  // when the coach points at the lines behind the difference. Paused, or once the last step is said, it goes
+  // and the editor comes back: that is when they want to change their code.
+  const comparing = !!pointer?.compareFiles && !pointer.paused && !pointer.over;
+  const goalFiles = comparing ? pointer!.compareFiles : undefined;
+  const goalFrameRef = useRef<HTMLIFrameElement>(null);
+  const goalSrcDoc = useMemo(() => goalFiles && buildSrcDoc(goalFiles), [goalFiles]);
   const touring = !!pointer?.started;
   // Everything but what the coach is on fades a little. Never the page: it is where the reaction to the
   // code shows up, and greying it out made the white preview look broken.
@@ -212,11 +217,13 @@ export function AppWorkspace({
     setSavedFiles(files);
     setChecking(true);
     try {
+      // The coach reads the page, so it waits for the one built from these files.
+      await settled(files);
       onReviewed(await help.submit(files));
     } finally {
       setChecking(false);
     }
-  }, [checking, help, onReviewed, files, setSavedFiles]);
+  }, [checking, help, onReviewed, files, setSavedFiles, settled]);
 
   const { deleteFile, newFile } = useFileEdits({
     files,
@@ -269,7 +276,11 @@ export function AppWorkspace({
   // The page on its own, across the whole workspace. Never while the coach walks through: it may
   // point at the code at any step.
   const [previewWide, setPreviewWide] = useState(false);
-  const wide = courseIntro ? courseIntro.wide : !!tour?.wide || (previewWide && !touring);
+  const wide = courseIntro
+    ? courseIntro.wide
+    : !!tour?.wide || (comparing && !!pointer!.wide) || (previewWide && !touring);
+  // Never all three: the goal page beside theirs, or beside the editor in place of theirs.
+  const pages = !goalSrcDoc ? 'theirs' : wide ? 'both' : 'goal';
   useEffect(() => {
     if (!wide) return;
     const onKey = (e: KeyboardEvent) => {
@@ -298,8 +309,7 @@ export function AppWorkspace({
       submit={{
         onClick: handleSubmit,
         checking,
-        // Not while the goal page is in the preview: Submit reads their page.
-        disabled: checking || !!tour || !!courseIntro || !task || !!goalPage,
+        disabled: checking || !!tour || !!courseIntro || !task,
         className: dim('submit'),
       }}
     />
@@ -321,26 +331,48 @@ export function AppWorkspace({
       {/* The finished app draws the coach's hand itself, inside its own frame. On the lesson screen the intro
           points like any tour. */}
       {pointer && (pointer.kind !== 'courseIntro' || introWorkspace) && (
-        <TourPointer tour={pointer} rootRef={rootRef} frameRef={frameRef} editorRef={editorRef} />
+        <TourPointer
+          tour={pointer}
+          rootRef={rootRef}
+          frameRef={frameRef}
+          goalFrameRef={goalFrameRef}
+          editorRef={editorRef}
+        />
       )}
       {header}
       <div className="min-h-0 flex-1">
         <div className="flex h-full flex-col overflow-hidden bg-code-bg">
           <div className="relative flex min-h-0 flex-1 flex-row overflow-hidden">
-            <FileExplorer
-              files={files}
-              unsaved={unsaved}
-              activeName={activeFile}
-              canAdd={(open && canManageFiles && files.length < maxFiles) || creating !== undefined}
-              canDelete={open && canManageFiles}
-              newFile={newFileInput}
-              // Hidden rather than removed, so the editor keeps its state and undo history.
-              className={`${dim('explorer')} ${wide ? 'hidden' : ''}`}
-              onSelect={setActiveFile}
-              onNewFile={creating !== undefined ? () => {} : newFile.start}
-              onDelete={deleteFile}
-            />
-            <div className={`flex min-w-0 flex-1 flex-col overflow-hidden ${wide ? 'hidden' : ''}`}>
+            {/* Slid shut rather than removed, so the editor keeps its state and undo history. */}
+            <motion.div
+              className="flex shrink-0 overflow-hidden"
+              initial={false}
+              animate={{ width: wide ? 0 : 'auto' }}
+              transition={PANE_SLIDE}
+              inert={wide}
+            >
+              <FileExplorer
+                files={files}
+                unsaved={unsaved}
+                activeName={activeFile}
+                canAdd={
+                  (open && canManageFiles && files.length < maxFiles) || creating !== undefined
+                }
+                canDelete={open && canManageFiles}
+                newFile={newFileInput}
+                className={dim('explorer')}
+                onSelect={setActiveFile}
+                onNewFile={creating !== undefined ? () => {} : newFile.start}
+                onDelete={deleteFile}
+              />
+            </motion.div>
+            <motion.div
+              className="flex min-w-0 basis-0 flex-col overflow-hidden"
+              initial={false}
+              animate={{ flexGrow: wide ? 0 : 1 }}
+              transition={PANE_SLIDE}
+              inert={wide}
+            >
               <IdeToolbar
                 current={current}
                 unsaved={dirty && !!current && unsaved.has(current.name)}
@@ -417,7 +449,7 @@ export function AppWorkspace({
                   onAsk={help.attach}
                 />
               </div>
-            </div>
+            </motion.div>
 
             <PreviewPane
               frameRef={frameRef}
@@ -426,7 +458,9 @@ export function AppWorkspace({
               title="App preview"
               status={status}
               statusDot={statusDot}
-              goal={!!goalPage}
+              pages={pages}
+              goalSrcDoc={goalSrcDoc}
+              goalFrameRef={goalFrameRef}
               courseIntro={courseIntro?.stage ? { stage: courseIntro.stage } : undefined}
               scene={
                 tour?.scene && (

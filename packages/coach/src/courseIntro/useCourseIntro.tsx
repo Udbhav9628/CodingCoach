@@ -411,6 +411,7 @@ export function useCourseIntro({
         focus: 'browser',
         paused: intro.paused,
         isLast: false,
+        over: false,
         yourTurn: intro.yourTurn,
         editable: true,
         onPause: intro.togglePause,

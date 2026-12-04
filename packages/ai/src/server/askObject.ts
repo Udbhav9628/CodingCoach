@@ -16,8 +16,8 @@ import { MASTER_PROMPT } from './masterPrompt';
 // Server only. Every model call goes through here: the reply is one object, through the AI SDK. The input
 // starts with developer messages: the master prompt, the feature's mode block, then any context the feature
 // adds (the lesson and its task); then the conversation. What is the same on every call comes first, so the
-// provider can cache it. Not the top-level `instructions`: newer models put it after the input and never
-// cache it.
+// provider can cache it. Not OpenAI's top-level `instructions` field: newer models put it after the input
+// and never cache it.
 
 const model = process.env.MODEL_NAME || DEFAULT_MODEL;
 // Sent only when set: a model that doesn't reason rejects it.
@@ -87,12 +87,14 @@ export async function askObject<W>({
   try {
     const reply = await generateText({
       model: provider(model),
-      messages: [
+      // The SDK's own `instructions`, not OpenAI's top-level field of that name: system messages, sent
+      // first in the input as developer messages.
+      instructions: [
         { role: 'system', content: MASTER_PROMPT },
         { role: 'system', content: mode },
         ...(context ? [{ role: 'system' as const, content: context }] : []),
-        ...messages,
       ],
+      messages,
       output: Output.object({ schema, name: feature }),
       maxRetries: MODEL_MAX_RETRIES,
       abortSignal: signal,

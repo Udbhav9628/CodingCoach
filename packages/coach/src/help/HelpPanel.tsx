@@ -1,7 +1,7 @@
 'use client';
 
 import type { AttachedCode, CoachMessage } from '@coding-coach/ai';
-import { CloseIcon, CodeBlock, FOCUS_RING, MarkdownRenderer } from '@coding-coach/ui';
+import { Button, CloseIcon, CodeBlock, FOCUS_RING, MarkdownRenderer } from '@coding-coach/ui';
 import { AskBox } from '../shell/AskBox';
 import { Exchange } from '../shell/Exchange';
 import { STRIP_LINK } from '../shell/constants';
@@ -25,6 +25,8 @@ interface Props {
   question: string;
   /** Lines of their code that go with the next question. */
   attached: AttachedCode | null;
+  /** They asked with changes not saved yet: save first, or ask about the saved page. */
+  unsaved?: { onSave: () => void; onAskAnyway: () => void };
   onDetach: () => void;
   onQuestion: (q: string) => void;
   onAsk: (text: string, intent?: ReplyIntent) => void;
@@ -40,6 +42,7 @@ export function HelpPanel({
   failed,
   question,
   attached,
+  unsaved,
   onDetach,
   onQuestion,
   onAsk,
@@ -99,6 +102,18 @@ export function HelpPanel({
             className={`rounded-input p-1 text-code-text-muted transition-colors hover:bg-code-bg hover:text-code-text ${FOCUS_RING}`}
           >
             <CloseIcon className="size-4" />
+          </button>
+        </div>
+      )}
+
+      {unsaved && (
+        <div className="flex flex-wrap items-center gap-2 rounded-input border border-code-line px-3 py-2">
+          <p className="min-w-0 flex-1 text-small text-code-text">Your changes are not saved.</p>
+          <Button variant="secondary" size="sm" className="h-8" onClick={unsaved.onSave}>
+            Save and ask
+          </Button>
+          <button type="button" onClick={unsaved.onAskAnyway} className={STRIP_LINK}>
+            Ask anyway
           </button>
         </div>
       )}

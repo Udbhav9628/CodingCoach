@@ -3,7 +3,7 @@ import { buildSrcDoc, type PreviewFile } from '@coding-coach/sandbox';
 import type { ConsoleLine } from './ConsolePanel';
 import { lineInFile } from './pageSync';
 import { useErrorStreak } from './useErrorStreak';
-import { TOUR_RELOAD_MS } from '../constants';
+import { PAGE_SETTLE_MS, TOUR_RELOAD_MS } from '../constants';
 
 export interface AppError {
   message: string;
@@ -38,6 +38,10 @@ export function usePreviewFrame({ applied, tourPreview, followTyping, onAppTyped
     srcDocRef.current = srcDoc;
   }, [srcDoc]);
   const logIdRef = useRef(0);
+  // The page the frame last said it had finished loading, so Submit can wait for the page built from the
+  // files it grades instead of reading the one before it (or none, mid-reload).
+  const readyDoc = useRef<string | null>(null);
+  const onReady = useRef(new Set<() => void>());
 
   useEffect(() => {
     const t = setTimeout(
@@ -85,6 +89,8 @@ export function usePreviewFrame({ applied, tourPreview, followTyping, onAppTyped
         errorSeen(d.message);
       }
       if (d.type === 'ready') {
+        readyDoc.current = srcDocRef.current;
+        onReady.current.forEach((f) => f());
         loadReady();
         setBlank(!d.hasContent);
       }
@@ -102,6 +108,28 @@ export function usePreviewFrame({ applied, tourPreview, followTyping, onAppTyped
 
   const reload = () => setReloadNonce((n) => n + 1);
 
+  /** Resolves once the page built from these files has loaded and what it reported has been drawn, or
+   *  after a while if it never says so. */
+  const settled = useCallback(
+    (files: PreviewFile[]) =>
+      new Promise<void>((resolve) => {
+        const want = buildSrcDoc(files);
+        const finish = () => {
+          onReady.current.delete(check);
+          clearTimeout(timer);
+          // Two frames: the page's console and error reach the workspace's state before the caller reads them.
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        };
+        const check = () => {
+          if (readyDoc.current === want) finish();
+        };
+        const timer = setTimeout(finish, PAGE_SETTLE_MS);
+        onReady.current.add(check);
+        check();
+      }),
+    [],
+  );
+
   const openInTab = () => {
     const url = URL.createObjectURL(new Blob([buildSrcDoc(applied)], { type: 'text/html' }));
     window.open(url, '_blank', 'noopener');
@@ -118,6 +146,7 @@ export function usePreviewFrame({ applied, tourPreview, followTyping, onAppTyped
     struggling,
     postToApp,
     reload,
+    settled,
     openInTab,
   };
 }

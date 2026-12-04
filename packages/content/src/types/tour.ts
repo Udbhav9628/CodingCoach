@@ -24,8 +24,9 @@ export type TourTarget =
   /** `part`: just that text within the line, for pointing at one piece of a tag. */
   | { line: string; file: string; part?: string }
   /** A line (or `lineNo`..`toLine`) by number. For the learner's own code,
-   *  where a line's text can repeat and only its position is certain. */
-  | { file: string; lineNo: number; toLine?: number }
+   *  where a line's text can repeat and only its position is certain. `parts`: pieces of those lines, each
+   *  ringed on its own, like an opening tag and a closing tag that don't match. */
+  | { file: string; lineNo: number; toLine?: number; parts?: string[] }
   | { app: string };
 
 /** An animation a lesson's tour plays in the preview. Lesson 1's: QuizMe's Make a quiz page with its words
@@ -60,6 +61,10 @@ export type TourStep = TourLine & {
   open?: string;
   /** Shown in the browser pane in place of the learner's page until a step without it. */
   preview?: { name: string; language: 'html' | 'css' | 'javascript'; content: string }[];
+  /** The goal page, labelled Goal, so it can be compared. With `wide`, beside the learner's page across the
+   *  workspace; without, beside the editor in place of their page (never all three). A ring on the page
+   *  (`at.app`) rings the same words on both. */
+  compare?: { name: string; language: 'html' | 'css' | 'javascript'; content: string }[];
   /** Played over the preview, moving on at the step's cue words. For a moment that is a picture of an idea
    *  rather than the learner's real page. */
   scene?: TourScene;

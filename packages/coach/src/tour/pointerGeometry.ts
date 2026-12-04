@@ -42,17 +42,28 @@ export function lineRangeOf(editor: any, at: TourTarget): [number, number] | nul
   return a ? [a, b] : null;
 }
 
-/** The columns of `part` within its line, when a target names one. */
-export function partRangeOf(
+/** The columns of each piece a target names within its lines: a tour's `part` of a line it finds by text, or
+ *  the `parts` of lines given by number (each one's first place in them). Empty when none is there. */
+export function partRangesOf(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   editor: any,
   at: TourTarget,
-): { line: number; from: number; to: number } | null {
-  if (!('line' in at) || !at.part) return null;
-  const line = lineNumberOf(editor, at.line);
-  const text: string = line ? (editor?.getModel?.()?.getLineContent(line) ?? '') : '';
-  const i = text.indexOf(at.part);
-  return i < 0 ? null : { line, from: i + 1, to: i + 1 + at.part.length };
+): { line: number; from: number; to: number }[] {
+  const model = editor?.getModel?.();
+  const find = (part: string, from: number, to: number) => {
+    for (let line = from; line <= to; line++) {
+      const i: number = (model?.getLineContent(line) ?? '').indexOf(part);
+      if (i >= 0) return [{ line, from: i + 1, to: i + 1 + part.length }];
+    }
+    return [];
+  };
+  if ('line' in at) {
+    const line = at.part ? lineNumberOf(editor, at.line) : 0;
+    return line ? find(at.part!, line, line) : [];
+  }
+  if (!('lineNo' in at) || !at.parts?.length) return [];
+  const r = lineRangeOf(editor, at);
+  return r ? at.parts.flatMap((p) => find(p, r[0], r[1])) : [];
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -99,50 +110,55 @@ function editorSpot(editor: any, line: number, fromCol?: number, toCol?: number)
   };
 }
 
+/** Where the pointer goes: the rings it draws, the first one where its hand goes. Empty when there is
+ *  nothing to point at. */
 export function resolve(
   root: HTMLElement,
   at: TourTarget | undefined,
   typing: boolean,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   editor: any,
-  frame: HTMLIFrameElement | null,
-  appRect: { selector: string; rect: Rect | null } | null,
-): Rect | null {
+  frames: { frame: HTMLIFrameElement | null; rect: Rect | null }[],
+): Rect[] {
   const region = (name: string) => domRect(root.querySelector(`[data-tour="${name}"]`));
+  const one = (r: Rect | null) => (r ? [r] : []);
 
   if (typing) {
     const pos = editor?.getPosition();
     const spot = pos && editorSpot(editor, pos.lineNumber, Math.max(1, pos.column - 1));
-    return spot ? { ...spot, w: 12 } : region('editor');
+    return one(spot ? { ...spot, w: 12 } : region('editor'));
   }
-  if (!at) return region('editor');
-  if ('region' in at) return region(at.region);
+  if (!at) return one(region('editor'));
+  if ('region' in at) return one(region(at.region));
   if ('app' in at) {
-    const frameBox = domRect(frame);
-    if (frameBox && appRect?.selector === at.app && appRect.rect) {
-      return { ...appRect.rect, x: frameBox.x + appRect.rect.x, y: frameBox.y + appRect.rect.y };
-    }
-    return region('browser');
+    // The same words on every page on screen: theirs, and the goal page beside it.
+    const rings = frames.flatMap(({ frame, rect }) => {
+      const box = domRect(frame);
+      return box && rect ? [{ ...rect, x: box.x + rect.x, y: box.y + rect.y }] : [];
+    });
+    return rings.length ? rings : one(region('browser'));
   }
   if ('line' in at || 'lineNo' in at) {
-    const part = partRangeOf(editor, at);
-    if (part) return editorSpot(editor, part.line, part.from, part.to) ?? region('editor');
+    const parts = partRangesOf(editor, at).flatMap((p) =>
+      one(editorSpot(editor, p.line, p.from, p.to)),
+    );
+    if (parts.length) return parts;
     const r = lineRangeOf(editor, at);
-    if (!r) return region('editor');
+    if (!r) return one(region('editor'));
     // A range: the box around every visible line in it.
     const spots: Rect[] = [];
     for (let n = r[0]; n <= r[1]; n++) {
       const spot = editorSpot(editor, n);
       if (spot) spots.push(spot);
     }
-    if (!spots.length) return region('editor');
+    if (!spots.length) return one(region('editor'));
     const x = Math.min(...spots.map((s) => s.x));
     const y = Math.min(...spots.map((s) => s.y));
     const right = Math.max(...spots.map((s) => s.x + s.w));
     const bottom = Math.max(...spots.map((s) => s.y + s.h));
-    return { x, y, w: right - x, h: bottom - y };
+    return [{ x, y, w: right - x, h: bottom - y }];
   }
   const file = `[data-tour-file="${CSS.escape(at.file)}"]`;
   const part = at.part && root.querySelector(`${file} [data-name-part="${CSS.escape(at.part)}"]`);
-  return domRect(part || root.querySelector(file)) ?? region('explorer');
+  return one(domRect(part || root.querySelector(file)) ?? region('explorer'));
 }

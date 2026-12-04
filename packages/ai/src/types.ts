@@ -48,9 +48,9 @@ const MESSAGE_KINDS = [
 const TURN_ABOUT = [...MESSAGE_KINDS, 'submitted'] as const;
 export type TurnAbout = (typeof TURN_ABOUT)[number];
 
-/** Where a step points: the goal page, their page, lines of their code, an area of the workspace, or
- *  nowhere (only talk). */
-const STEP_SHOWS = ['goal', 'theirs', 'code', 'console', 'editor', 'task', 'none'] as const;
+/** Where a step points: the goal page beside theirs, their page, lines of their code, an area of the
+ *  workspace, or nowhere (only talk). */
+const STEP_SHOWS = ['compare', 'theirs', 'code', 'console', 'editor', 'task', 'none'] as const;
 
 /** The coach's reply, one shape for Help and Submit, as OpenAI's strict mode writes it: every field required,
  *  nullable where a feature or a step doesn't use it, no length limits. Kept raw on the coach's turn and sent
@@ -69,11 +69,13 @@ export const CoachReplySchema = z.object({
   steps: z.array(
     z.object({
       show: z.enum(STEP_SHOWS),
-      /** Words on the goal page or their page to ring. */
+      /** Words to ring on the page (both pages, for "compare"). */
       quote: z.string().nullable(),
       file: z.string().nullable(),
       from: z.number().nullable(),
       to: z.number().nullable(),
+      /** For "code": pieces of those lines to ring each on its own, like one tag. */
+      parts: z.array(z.string()).nullable(),
       /** What the coach says: the caption, and read aloud. */
       say: z.string(),
     }),

@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode, RefObject } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ExpandIcon,
   ExternalLinkIcon,
@@ -10,7 +10,7 @@ import {
   ShrinkIcon,
   Tooltip,
 } from '@coding-coach/ui';
-import { PANE_LABEL } from '../constants';
+import { PANE_LABEL, PANE_SLIDE } from '../constants';
 
 const PREVIEW_ICON = `grid size-7 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`;
 
@@ -34,9 +34,14 @@ interface Props {
   /** Ring the page once after a reload, when the coach is pointing somewhere else. */
   flash: boolean;
   className: string;
-  /** The coach is showing the goal page in place of theirs, so the tab says so. */
-  goal?: boolean;
+  /** Which pages show: theirs, the goal page beside theirs, or the goal page alone (beside the editor). */
+  pages: 'theirs' | 'both' | 'goal';
+  /** The goal page, while the coach compares it with theirs. */
+  goalSrcDoc?: string;
+  goalFrameRef: RefObject<HTMLIFrameElement | null>;
 }
+
+const SIDE_LABEL = 'px-1 pb-1 text-micro font-medium text-code-text-muted';
 
 export function PreviewPane({
   frameRef,
@@ -54,11 +59,14 @@ export function PreviewPane({
   onOpenInTab,
   flash,
   className,
-  goal = false,
+  pages,
+  goalSrcDoc,
+  goalFrameRef,
 }: Props) {
   const intro = !!courseIntro;
   // What a browser tab shows: the page's title, or the file's name when it has none.
   const tab = /<title>([^<]*)<\/title>/i.exec(srcDoc)?.[1]?.trim() || 'index.html';
+  const goalOnly = pages === 'goal';
   return (
     <div
       className={`scroll-quiet flex min-w-0 flex-1 flex-col overflow-y-auto ${wide ? '' : 'border-l border-code-line'}`}
@@ -69,7 +77,7 @@ export function PreviewPane({
           <span className="text-micro text-code-text-muted">The finished app</span>
         ) : (
           <>
-            {goal ? (
+            {goalOnly ? (
               <span className="text-micro text-code-text-muted">What you&apos;re building</span>
             ) : (
               <span className="flex items-center gap-1.5 text-micro text-code-text-muted">
@@ -80,11 +88,13 @@ export function PreviewPane({
             <span
               data-tour="tab"
               title={
-                goal ? 'The goal page, not yours' : "The page's title, as a browser tab shows it"
+                goalOnly
+                  ? 'The goal page, not yours'
+                  : "The page's title, as a browser tab shows it"
               }
               className="ml-2 max-w-[200px] truncate rounded-t-input border border-b-0 border-code-line bg-code-hover px-3 py-1 text-micro text-code-text"
             >
-              {goal ? 'Goal' : tab}
+              {goalOnly ? 'Goal' : tab}
             </span>
           </>
         )}
@@ -145,19 +155,54 @@ export function PreviewPane({
             transition={{ duration: 0.9, ease: 'easeOut' }}
           />
         )}
-        <div className="relative min-h-0 flex-1 overflow-hidden rounded-card bg-paper">
-          {/* Keyed so a reload of unchanged files still starts a fresh page, wiping what a tour or a course intro demo left on it. */}
-          <iframe
-            key={reloads}
-            ref={frameRef}
-            title={title}
-            srcDoc={srcDoc}
-            sandbox="allow-scripts"
-            className="absolute inset-0 h-full w-full border-0 bg-paper"
-          />
-          {/* Over the learner's page, which stays loaded underneath for the moment the lesson starts. */}
-          {courseIntro && <div className="absolute inset-0 bg-paper">{courseIntro.stage}</div>}
-          {scene && <div className="absolute inset-0 bg-ivory">{scene}</div>}
+        {/* The goal page goes in front of theirs. Theirs slides shut rather than unmounting when the goal page
+            takes its place, so it is never reloaded by it. */}
+        <div className="flex min-h-0 flex-1">
+          <AnimatePresence initial={false}>
+            {goalSrcDoc !== undefined && (
+              <motion.div
+                key="goal"
+                className="flex min-w-0 basis-0 flex-col overflow-hidden"
+                initial={{ flexGrow: 0 }}
+                animate={{ flexGrow: 1 }}
+                exit={{ flexGrow: 0 }}
+                transition={PANE_SLIDE}
+              >
+                <span className={SIDE_LABEL}>Goal</span>
+                <div className="relative min-h-0 flex-1 overflow-hidden rounded-card bg-paper">
+                  <iframe
+                    ref={goalFrameRef}
+                    title="The goal page"
+                    srcDoc={goalSrcDoc}
+                    sandbox="allow-scripts"
+                    className="absolute inset-0 h-full w-full border-0 bg-paper"
+                  />
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <motion.div
+            className={`flex min-w-0 basis-0 flex-col overflow-hidden ${pages === 'both' ? 'pl-2' : ''}`}
+            initial={false}
+            animate={{ flexGrow: goalOnly ? 0 : 1 }}
+            transition={PANE_SLIDE}
+          >
+            {pages === 'both' && <span className={SIDE_LABEL}>Yours</span>}
+            <div className="relative min-h-0 flex-1 overflow-hidden rounded-card bg-paper">
+              {/* Keyed so a reload of unchanged files still starts a fresh page, wiping what a tour or a course intro demo left on it. */}
+              <iframe
+                key={reloads}
+                ref={frameRef}
+                title={title}
+                srcDoc={srcDoc}
+                sandbox="allow-scripts"
+                className="absolute inset-0 h-full w-full border-0 bg-paper"
+              />
+              {/* Over the learner's page, which stays loaded underneath for the moment the lesson starts. */}
+              {courseIntro && <div className="absolute inset-0 bg-paper">{courseIntro.stage}</div>}
+              {scene && <div className="absolute inset-0 bg-ivory">{scene}</div>}
+            </div>
+          </motion.div>
         </div>
       </div>
     </div>

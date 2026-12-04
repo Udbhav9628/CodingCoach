@@ -23,6 +23,8 @@ export interface TourView {
   index: number;
   total: number;
   isLast: boolean;
+  /** The last step has been said: what's left on screen is theirs to act on. */
+  over: boolean;
   chapters: { label: string; index: number }[];
   yourTurn: boolean;
   openFile?: string;
@@ -37,6 +39,8 @@ export interface TourView {
   scene?: { id: TourScene; run: string | null };
   /** Shown in the browser pane in place of the learner's page. */
   previewFiles?: { name: string; language: 'html' | 'css' | 'javascript'; content: string }[];
+  /** The goal page, labelled Goal: beside theirs when `wide`, beside the editor when not. */
+  compareFiles?: { name: string; language: 'html' | 'css' | 'javascript'; content: string }[];
   caption?: string;
   recap?: string[];
   editable: boolean;

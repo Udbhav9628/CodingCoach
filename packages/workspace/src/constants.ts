@@ -1,9 +1,17 @@
+import { EASE } from '@coding-coach/ui';
+
 /** Loads in a row that hit the same error before "Stuck? Ask me" is nudged. */
 export const STRUGGLE_AFTER = 3;
 
 export const TOUR_RELOAD_MS = 120;
 
 export const RELOAD_DEBOUNCE_MS = 450;
+
+/** How long Submit waits for the page built from what it grades to finish loading before reading it anyway. */
+export const PAGE_SETTLE_MS = 3000;
+
+/** How long the panes take to slide when the coach's step changes which of them show. */
+export const PANE_SLIDE = { duration: 0.35, ease: EASE };
 
 // Monaco themes are global by name, and an undefined name silently falls back to the light theme,
 // so the name and its colours live together here.

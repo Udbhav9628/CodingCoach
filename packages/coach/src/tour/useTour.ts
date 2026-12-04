@@ -440,6 +440,7 @@ export function useTour(
       index,
       total: steps.length,
       isLast,
+      over: isLast && phase === 'main' && ended && typeDone,
       chapters,
       yourTurn: awaitingInput && (phase !== 'main' || (ended && typeDone)),
       openFile: step.open,
@@ -457,6 +458,7 @@ export function useTour(
           ? { id: step.scene, run: running && !paused ? key : null }
           : undefined,
       previewFiles: step.preview,
+      compareFiles: step.compare,
       caption: step.caption,
       recap: step.recap,
       editable: kind === 'help' || (!!step.await?.source && phase !== 'success'),

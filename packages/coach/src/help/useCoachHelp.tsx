@@ -25,6 +25,17 @@ interface Args {
   error: Screen['error'];
   console: string[];
   disabled: boolean;
+  /** Saves what they typed, so the page shows it. */
+  save: () => void;
+  /** Resolves once the page built from these files has loaded. */
+  settled: (files: PreviewFile[]) => Promise<void>;
+}
+
+/** Saved files and typed ones say the same thing: nothing is waiting to be saved. */
+function sameFiles(a: PreviewFile[], b: PreviewFile[]): boolean {
+  return (
+    a.length === b.length && a.every((f, i) => f.name === b[i].name && f.content === b[i].content)
+  );
 }
 
 type HelpScript = {
@@ -52,6 +63,8 @@ export function useCoachHelp({
   error,
   console: logs,
   disabled,
+  save,
+  settled,
 }: Args): {
   view: TourView | undefined;
   /** Asking is open, in the strip. */
@@ -73,6 +86,14 @@ export function useCoachHelp({
   const [thread, setThread] = useState<HelpTurn[]>([]);
   const [pending, setPending] = useState<Pending | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  // A question held back because what they typed isn't saved: the coach only sees the saved page.
+  const [unsavedAsk, setUnsavedAsk] = useState<{
+    text: string;
+    intent?: CoachHelpRequest['intent'];
+  } | null>(null);
+  const unsaved = !sameFiles(draft, files);
+  // Saved some other way (⌘S, Submit): nothing left to ask about.
+  if (unsavedAsk && !unsaved) setUnsavedAsk(null);
   // The files when a Submit's walkthrough ended: the strip stays open on its last line until these change.
   const [held, setHeld] = useState<PreviewFile[] | null>(null);
   if (held && draft !== held) {
@@ -80,10 +101,15 @@ export function useCoachHelp({
     setOpen(false);
   }
   const draftRef = useRef(draft);
+  // Read when the screen is sent, which for a Submit is after its page has reloaded: never this render's.
+  const errorRef = useRef(error);
+  const logsRef = useRef(logs);
   const startedAt = useRef(0);
   useEffect(() => {
     draftRef.current = draft;
-  }, [draft]);
+    errorRef.current = error;
+    logsRef.current = logs;
+  }, [draft, error, logs]);
   useEffect(() => {
     startedAt.current = Date.now();
   }, []);
@@ -101,6 +127,8 @@ export function useCoachHelp({
   /** Everything on their screen now, sent with the request and kept on their turn; and the snapshot that
    *  becomes `seen` once the coach answers. */
   async function screenOf(shown: PreviewFile[], at: number): Promise<[Screen, Snapshot]> {
+    const error = errorRef.current;
+    const logs = logsRef.current;
     const since = changesSince(seen.current, shown, error, logs);
     const { items, text } = await readPage(frameRef.current);
     const screen: Screen = {
@@ -142,7 +170,38 @@ export function useCoachHelp({
     { kind: 'help' },
   );
 
-  async function ask(text: string, intent?: CoachHelpRequest['intent']) {
+  function ask(text: string, intent?: CoachHelpRequest['intent']) {
+    if (pending) return;
+    if (unsaved) {
+      setUnsavedAsk({ text, intent });
+      setOpen(true);
+      // Back in the box while they choose, so a typed question isn't lost.
+      if (!intent) setQuestion(text);
+      return;
+    }
+    void send(text, intent, files);
+  }
+
+  async function saveAndAsk() {
+    if (!unsavedAsk) return;
+    const shown = draftRef.current;
+    setUnsavedAsk(null);
+    save();
+    await settled(shown);
+    void send(unsavedAsk.text, unsavedAsk.intent, shown);
+  }
+
+  function askAnyway() {
+    if (!unsavedAsk) return;
+    setUnsavedAsk(null);
+    void send(unsavedAsk.text, unsavedAsk.intent, files);
+  }
+
+  async function send(
+    text: string,
+    intent: CoachHelpRequest['intent'] | undefined,
+    shown: PreviewFile[],
+  ) {
     if (pending) return;
 
     const mine = ++latest.current;
@@ -154,7 +213,7 @@ export function useCoachHelp({
     setAttached(null);
 
     const at = Date.now();
-    const [screen, now] = await screenOf(files, at);
+    const [screen, now] = await screenOf(shown, at);
     const request: CoachHelpRequest = {
       ...task,
       question: text,
@@ -304,6 +363,11 @@ export function useCoachHelp({
       failed={failed}
       question={question}
       attached={attached}
+      unsaved={
+        unsavedAsk && unsaved
+          ? { onSave: () => void saveAndAsk(), onAskAnyway: askAnyway }
+          : undefined
+      }
       onDetach={() => setAttached(null)}
       onQuestion={(q) => {
         setQuestion(q);

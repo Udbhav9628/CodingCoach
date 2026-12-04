@@ -58,7 +58,7 @@ function wordsOf(target: string): string {
 export interface Lesson {
   /** Everything about the lesson and the task, for the developer message. */
   text: string;
-  /** The goal page's source, shown in the preview for a "goal" step. */
+  /** The goal page's source, shown beside theirs for a "compare" step. */
   target: string;
 }
 
@@ -80,7 +80,7 @@ export function lessonOf(topicId: string | undefined, taskId: string | undefined
     'THE GOAL PAGE (its source):',
     review.target,
     '',
-    'WHAT THE GOAL PAGE SHOWS (quote these words exactly for "goal"):',
+    'WHAT THE GOAL PAGE SHOWS (quote these words exactly for "compare"):',
     wordsOf(review.target) || '(nothing)',
   ].join('\n');
   return { text, target: review.target };
