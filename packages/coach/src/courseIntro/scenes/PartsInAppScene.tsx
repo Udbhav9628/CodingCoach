@@ -1,42 +1,36 @@
 import type { CSSProperties } from 'react';
-import { AbsoluteFill, interpolate } from 'remotion';
+import { AbsoluteFill } from 'remotion';
 import { COURSE_PARTS, QUIZME_COLORS } from '@coding-coach/content';
 import { PartIcon } from './PartIcon';
 import { rise, sceneText, useArrive, useBeatAge, type SceneProps } from './sceneMotion';
+import { PART_CENTRES, Travelling, useTravel } from './Travelling';
 
-// Beats: "taps Generate" (front end), "Her notes go" (back end), "are saved" (database), "opens the link"
-// (deployment), "One tap" (all four). The whole tap is drawn here, not played in the app beside it: a live
-// app under a drawing hid the very button being talked about.
+// Beats: "clicks Generate" (front end), "go to the back end" (back end), "saved in the database" (database),
+// "open the quiz" (deployment). The whole journey is drawn here, not played in the app beside it: a live app
+// under a drawing hid the very button being talked about. Each part stands in the column it had in the four
+// parts scene, so the learner finds it where they saw it first.
 
-/** What happens in this one tap, for each part, in plain words. */
+/** What each part does in QuizMe, in plain words. */
 const LINES = [
-  'Riya taps Generate',
+  'Riya clicks Generate',
   'AI writes ten questions',
   'The questions are saved',
-  'Her friend opens the link',
+  'Her friend opens it, anywhere',
 ];
 const QUESTIONS = 10;
 
 /** How long the notes, the questions and the quiz take to travel, in frames. */
 const TRAVEL = 30;
 /** The row the dot travels along. */
-const LINE_Y = 262;
+const LINE_Y = 250;
 
-// The scene is 1280 × 720. Four pictures in a row, each with its part's label under it, and the hosting
-// drawn around all four once the app is deployed.
-const LAPTOP = { left: 40, top: 152, width: 320, height: 220 };
-const SERVER = { left: 440, top: 152, width: 170, height: 220 };
-const DATABASE = { left: 690, top: 162, width: 170, height: 200 };
-const PHONE = { left: 960, top: 132, width: 140, height: 260 };
-const CLOUD = { left: 16, top: 110, width: 1248, height: 450 };
-const CENTRES = [
-  LAPTOP.left + LAPTOP.width / 2,
-  SERVER.left + SERVER.width / 2,
-  DATABASE.left + DATABASE.width / 2,
-  PHONE.left + PHONE.width / 2,
-];
-const LABEL_TOP = 404;
-const LABEL_WIDTH = 270;
+// The scene is 1280 × 720: four columns, one per part, each a picture with its label under it.
+const LAPTOP = { left: 30, top: 150, width: 260, height: 200 };
+const SERVER = { left: 395, top: 150, width: 170, height: 200 };
+const DATABASE = { left: 715, top: 155, width: 170, height: 190 };
+const PHONE = { left: 1055, top: 126, width: 130, height: 240 };
+const LABEL_TOP = 410;
+const LABEL_WIDTH = 290;
 
 const panel: CSSProperties = {
   position: 'absolute',
@@ -48,52 +42,6 @@ const panel: CSSProperties = {
 };
 const bar = (width: number | string, height = 8, background: string = QUIZME_COLORS.line) =>
   ({ width, height, borderRadius: 999, background }) as const;
-
-/** 0 to 1 as the dot moves on, on the frame its word is reached. */
-function useTravel(beats: number[], i: number): number {
-  const age = useBeatAge(beats, i);
-  if (age === null) return 0;
-  return interpolate(age, [0, TRAVEL], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-}
-
-/** The dot carrying something from one picture to the next, with what it carries above it. */
-function Travelling({ from, to, p, word }: { from: number; to: number; p: number; word: string }) {
-  if (p <= 0 || p >= 1) return null;
-  const x = from + (to - from) * p;
-  return (
-    <>
-      <span
-        style={{
-          position: 'absolute',
-          left: x - 9,
-          top: LINE_Y - 9,
-          width: 18,
-          height: 18,
-          borderRadius: 999,
-          background: 'var(--color-coach)',
-          boxShadow: '0 0 0 6px var(--color-coach-pale)',
-        }}
-      />
-      <span
-        style={{
-          position: 'absolute',
-          left: x - 80,
-          top: LINE_Y - 46,
-          width: 160,
-          textAlign: 'center',
-          fontFamily: 'var(--font-mono)',
-          fontSize: 16,
-          color: 'var(--color-secondary)',
-        }}
-      >
-        {word}
-      </span>
-    </>
-  );
-}
 
 /** QuizMe's make screen on Riya's laptop: the title, her notes, and Generate, pressed on its word. */
 function Laptop({ shown, press }: { shown: number; press: number }) {
@@ -300,7 +248,7 @@ function Label({ index, lit }: { index: number; lit: number }) {
     <div
       style={{
         position: 'absolute',
-        left: CENTRES[index] - LABEL_WIDTH / 2,
+        left: PART_CENTRES[index] - LABEL_WIDTH / 2,
         top: LABEL_TOP,
         width: LABEL_WIDTH,
         padding: '12px 14px',
@@ -343,23 +291,22 @@ function Label({ index, lit }: { index: number; lit: number }) {
   );
 }
 
-/** One tap followed through the four parts of QuizMe: Riya presses Generate, her notes go to the back end,
- *  AI writes the questions, they are saved, and her friend opens the quiz on a phone. */
+/** Riya's quiz followed through the four parts of QuizMe: she clicks Generate, her notes go to the back end,
+ *  AI writes the questions, they are saved, and her friend opens the quiz on a phone over the internet. */
 export function PartsInAppScene({ beats }: SceneProps) {
   const title = useArrive(beats, -1);
   const laptop = useArrive(beats, -1, 6);
-  const tapped = useTravel(beats, 0);
+  const tapped = useTravel(beats, 0, TRAVEL);
   const front = useArrive(beats, 0);
   const back = useArrive(beats, 1);
-  const notes = useTravel(beats, 1);
+  const notes = useTravel(beats, 1, TRAVEL);
   const writing = useBeatAge(beats, 1);
   const data = useArrive(beats, 2);
-  const save = useTravel(beats, 2);
+  const save = useTravel(beats, 2, TRAVEL);
   const saved = useArrive(beats, 2, TRAVEL);
   const deployed = useArrive(beats, 3);
-  const link = useTravel(beats, 3);
-  const opened = useArrive(beats, 3, TRAVEL);
-  const all = useArrive(beats, 4);
+  const link = useTravel(beats, 3, TRAVEL, 10);
+  const opened = useArrive(beats, 3, TRAVEL + 10);
 
   // The questions appear one every few frames once the notes have reached the server.
   const written =
@@ -379,27 +326,26 @@ export function PartsInAppScene({ beats }: SceneProps) {
           ...rise(title),
         }}
       >
-        One tap in QuizMe
+        The four parts in QuizMe
       </div>
 
-      {/* The hosting around all four: drawn as the app is deployed, with its address on top. */}
-      <div
-        style={{
-          position: 'absolute',
-          ...CLOUD,
-          borderRadius: 90,
-          border: '2px dashed var(--color-coach)',
-          opacity: deployed,
-        }}
-      />
+      <Laptop shown={laptop} press={tapped} />
+      <Server shown={back} written={written} />
+      <Database shown={data} saved={saved} />
+      <Phone shown={deployed} opened={opened} />
+
+      {/* The quiz's address on the internet, over the phone that opens it. */}
       <span
         style={{
           position: 'absolute',
-          left: 640 - 90,
-          top: CLOUD.top - 18,
-          width: 180,
+          left: PART_CENTRES[3] - 95,
+          top: PHONE.top - 50,
+          width: 190,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 8,
           padding: '6px 0',
-          textAlign: 'center',
           borderRadius: 999,
           background: 'var(--color-paper)',
           border: '1px solid var(--color-coach)',
@@ -408,42 +354,35 @@ export function PartsInAppScene({ beats }: SceneProps) {
           ...rise(deployed, 10),
         }}
       >
+        <PartIcon index={3} size={16} />
         quizme.app
       </span>
 
-      <Laptop shown={laptop} press={tapped} />
-      <Server shown={back} written={written} />
-      <Database shown={data} saved={saved} />
-      <Phone shown={deployed} opened={opened} />
-
-      <Travelling from={LAPTOP.left + LAPTOP.width} to={SERVER.left} p={notes} word="notes" />
+      <Travelling
+        from={LAPTOP.left + LAPTOP.width}
+        to={SERVER.left}
+        y={LINE_Y}
+        p={notes}
+        word="notes"
+      />
       <Travelling
         from={SERVER.left + SERVER.width}
         to={DATABASE.left}
+        y={LINE_Y}
         p={save}
         word="10 questions"
       />
-      <Travelling from={DATABASE.left + DATABASE.width} to={PHONE.left} p={link} word="the quiz" />
+      <Travelling
+        from={DATABASE.left + DATABASE.width}
+        to={PHONE.left}
+        y={LINE_Y}
+        p={link}
+        word="the quiz"
+      />
 
       {[front, back, data, deployed].map((lit, i) => (
         <Label key={COURSE_PARTS[i].name} index={i} lit={lit} />
       ))}
-
-      <div
-        style={{
-          position: 'absolute',
-          left: 0,
-          right: 0,
-          top: 600,
-          textAlign: 'center',
-          fontSize: 34,
-          fontWeight: 700,
-          ...rise(all, 14),
-        }}
-      >
-        One tap, four parts.{' '}
-        <span style={{ color: 'var(--color-secondary)' }}>Every app works like this.</span>
-      </div>
     </AbsoluteFill>
   );
 }

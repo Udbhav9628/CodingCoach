@@ -10,7 +10,7 @@ import type { AttachedCode, CoachHelpRequest, HelpAsk, Screen } from '@coding-co
 import { readPage } from './readPage';
 import { HelpPanel, type HelpTurn, type Pending } from './HelpPanel';
 import { HelpReply } from './HelpReply';
-import { changesSince, snapshot, type Snapshot } from './changesSince';
+import { changesSince, snapshot, unsavedEdits, type Snapshot } from './changesSince';
 import type { ReplyIntent } from './ReplyChips';
 import { ASK_FAILED, SUBMIT_FAILED } from '../constants';
 
@@ -125,11 +125,17 @@ export function useCoachHelp({
   const latest = useRef(0);
 
   /** Everything on their screen now, sent with the request and kept on their turn; and the snapshot that
-   *  becomes `seen` once the coach answers. */
-  async function screenOf(shown: PreviewFile[], at: number): Promise<[Screen, Snapshot]> {
+   *  becomes `seen` once the coach answers. `shown` is the files as in the editor; `saved`, when asking, is
+   *  the last save the page was built from, so the coach sees what isn't saved. */
+  async function screenOf(
+    shown: PreviewFile[],
+    at: number,
+    saved?: PreviewFile[],
+  ): Promise<[Screen, Snapshot]> {
     const error = errorRef.current;
     const logs = logsRef.current;
     const since = changesSince(seen.current, shown, error, logs);
+    const notSaved = saved && unsavedEdits(saved, shown);
     const { items, text } = await readPage(frameRef.current);
     const screen: Screen = {
       files: shown.map(({ name, language, content, readOnly }) => ({
@@ -143,6 +149,7 @@ export function useCoachHelp({
       error,
       console: logs,
       ...(since ? { since } : {}),
+      ...(notSaved ? { unsaved: notSaved } : {}),
       secondsOnTask: (at - startedAt.current) / 1000,
     };
     return [screen, snapshot(shown, error, logs)];
@@ -188,6 +195,7 @@ export function useCoachHelp({
     setUnsavedAsk(null);
     save();
     await settled(shown);
+    // Just saved: the page now shows what is typed.
     void send(unsavedAsk.text, unsavedAsk.intent, shown);
   }
 
@@ -197,10 +205,11 @@ export function useCoachHelp({
     void send(unsavedAsk.text, unsavedAsk.intent, files);
   }
 
+  /** Asks with the files as typed; `saved` is what the page was built from. */
   async function send(
     text: string,
     intent: CoachHelpRequest['intent'] | undefined,
-    shown: PreviewFile[],
+    saved: PreviewFile[],
   ) {
     if (pending) return;
 
@@ -213,7 +222,7 @@ export function useCoachHelp({
     setAttached(null);
 
     const at = Date.now();
-    const [screen, now] = await screenOf(shown, at);
+    const [screen, now] = await screenOf(draftRef.current, at, saved);
     const request: CoachHelpRequest = {
       ...task,
       question: text,

@@ -108,17 +108,19 @@ const AttachedCodeSchema = z.object({
 });
 export type AttachedCode = z.infer<typeof AttachedCodeSchema>;
 
+/** Each run of changed lines in their own files, in full: where it starts in the newer file, the lines that
+ *  were there and the lines there now. */
+const EditsSchema = z.array(
+  z.object({
+    file: text(200),
+    line: z.number(),
+    removed: lines(5_000),
+    added: lines(5_000),
+  }),
+);
+
 const ChangesSinceSchema = z.object({
-  /** Every run of changed lines in their own files, in full. */
-  edits: z.array(
-    z.object({
-      file: text(200),
-      /** Where the run starts in the file now. */
-      line: z.number(),
-      removed: lines(5_000),
-      added: lines(5_000),
-    }),
-  ),
+  edits: EditsSchema,
   /** A new error message, or 'cleared'. Absent when the error is the same. */
   error: text(2_000).optional(),
   consoleNew: lines(200),
@@ -148,6 +150,9 @@ const ScreenSchema = z.object({
   console: lines(200),
   /** What they changed since the coach's last turn. Absent before the coach's first turn. */
   since: ChangesSinceSchema.optional(),
+  /** Asking only: what is typed in their editor (the files above) but not saved, so the page doesn't show it
+   *  yet, from the last save to now. Absent when everything is saved. */
+  unsaved: EditsSchema.optional(),
   secondsOnTask: z.number(),
 });
 export type Screen = z.infer<typeof ScreenSchema>;

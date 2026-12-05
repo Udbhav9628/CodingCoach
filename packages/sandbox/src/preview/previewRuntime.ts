@@ -38,6 +38,12 @@ const PREVIEW_RUNTIME = String.raw`
     if (t && t.tagName) send({ type: 'typed', tag: t.tagName.toLowerCase() });
   }, true);
 
+  // Pressing something on the page: the coach can wait for the learner to press a button themselves.
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target.closest('[id]') : null;
+    if (t) send({ type: 'tapped', id: t.id });
+  }, true);
+
   var style = document.createElement('style');
   style.textContent =
     // The coach's pointer: a thin coach-gold outline with a faint halo, small enough to read as one mark.

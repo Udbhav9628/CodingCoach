@@ -32,6 +32,25 @@ function editsOf(file: string, before: string, after: string): ChangesSince['edi
   }));
 }
 
+/** Every edit from one version of their own files to another; a file only in one counts as all lines added
+ *  or all removed. */
+function editsBetween(then: Record<string, string>, files: PreviewFile[]): ChangesSince['edits'] {
+  const own = files.filter((f) => !f.readOnly);
+  const names = [...new Set([...Object.keys(then), ...own.map((f) => f.name)])];
+  return names.flatMap((name) =>
+    editsOf(name, then[name] ?? '', own.find((f) => f.name === name)?.content ?? ''),
+  );
+}
+
+/** What is typed but not saved: from the last save to the files as typed. Undefined when all is saved. */
+export function unsavedEdits(
+  saved: PreviewFile[],
+  typed: PreviewFile[],
+): ChangesSince['edits'] | undefined {
+  const edits = editsBetween(snapshot(saved, null, []).files, typed);
+  return edits.length ? edits : undefined;
+}
+
 export function changesSince(
   then: Snapshot | null,
   files: PreviewFile[],
@@ -40,13 +59,8 @@ export function changesSince(
 ): ChangesSince | undefined {
   if (!then) return undefined;
 
-  // Their own code only: the coach's read-only files never change. A file they made or deleted since
-  // counts too, as all lines added or all removed.
-  const own = files.filter((f) => !f.readOnly);
-  const names = [...new Set([...Object.keys(then.files), ...own.map((f) => f.name)])];
-  const edits = names.flatMap((name) =>
-    editsOf(name, then.files[name] ?? '', own.find((f) => f.name === name)?.content ?? ''),
-  );
+  // Their own code only: the coach's read-only files never change.
+  const edits = editsBetween(then.files, files);
 
   const now = error?.message ?? null;
   const errorChange = now === then.error ? undefined : (now ?? 'cleared');

@@ -25,7 +25,7 @@ interface Props {
   question: string;
   /** Lines of their code that go with the next question. */
   attached: AttachedCode | null;
-  /** They asked with changes not saved yet: save first, or ask about the saved page. */
+  /** They asked with changes not saved yet: save first, or ask as it is. */
   unsaved?: { onSave: () => void; onAskAnyway: () => void };
   onDetach: () => void;
   onQuestion: (q: string) => void;

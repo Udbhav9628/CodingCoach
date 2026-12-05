@@ -88,7 +88,7 @@ function LearnPageContent() {
             onTask={!introSpace ? project.playBrief : undefined}
             followTyping={!!(introSpace ? intro.courseIntro?.tour.typing : lessonTour?.typing)}
             onReviewed={review.onReviewed}
-            onAppTyped={(tag) => notifyTour({ type: 'typed', tag })}
+            onAppAct={notifyTour}
             editorLocked={
               introSpace ? !intro.courseIntro?.tour.editable : !!lessonTour && !lessonTour.editable
             }

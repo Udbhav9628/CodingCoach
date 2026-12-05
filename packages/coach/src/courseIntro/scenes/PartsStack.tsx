@@ -3,7 +3,7 @@ import { PartIcon } from './PartIcon';
 import { rise } from './sceneMotion';
 
 /** The four parts as a stack of layers, front end on top. `shown` is how far each layer has arrived. Each row
- *  has a picture, the question the part answers, and the tools a learner will use for it. */
+ *  has a picture, what the part does, and the tools a learner will use for it. */
 export function PartsStack({
   shown,
   lit,
@@ -11,28 +11,13 @@ export function PartsStack({
   width = 560,
 }: {
   shown: number[];
-  /** A part to mark, with `note` beside it ("You start here"). */
+  /** A part to mark, with `note` on its top edge ("Lesson 1 starts here"). */
   lit?: number;
   note?: { text: string; progress: number };
   width?: number;
 }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, width }}>
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          padding: '0 22px',
-          fontSize: 14,
-          fontWeight: 600,
-          color: 'var(--color-muted)',
-          textTransform: 'uppercase',
-          letterSpacing: 1,
-        }}
-      >
-        <span>Part</span>
-        <span>Tools you&apos;ll learn</span>
-      </div>
       {COURSE_PARTS.map((part, i) => {
         const p = shown[i] ?? 0;
         const isLit = lit === i;
@@ -102,22 +87,24 @@ export function PartsStack({
                 </span>
               ))}
             </span>
-            {/* Above the layer, so it never runs into whatever stands beside the stack. */}
+            {/* A tab on the layer's own top edge, so it never runs into anything above or beside it. */}
             {isLit && note && (
               <span
                 style={{
                   position: 'absolute',
-                  right: 16,
-                  bottom: '100%',
-                  marginBottom: 6,
+                  left: 22,
+                  top: -15,
+                  padding: '4px 12px',
+                  borderRadius: 999,
                   whiteSpace: 'nowrap',
-                  fontFamily: 'var(--font-hand)',
-                  fontSize: 30,
+                  background: 'var(--color-coach)',
                   color: 'var(--color-ink)',
-                  ...rise(note.progress, 12),
+                  fontSize: 15,
+                  fontWeight: 700,
+                  ...rise(note.progress, 8),
                 }}
               >
-                {note.text} ↓
+                {note.text}
               </span>
             )}
           </div>

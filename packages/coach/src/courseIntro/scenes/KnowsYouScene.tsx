@@ -1,7 +1,8 @@
 import { AbsoluteFill } from 'remotion';
 import { rise, sceneText, useArrive, type SceneProps } from './sceneMotion';
 
-// Beats: "Which lessons", "stuck before", "what helped", "made for you", then two that only move the pointer.
+// Beats: "Which lessons", "stuck before", "what helped", "start from zero", then one that only moves the
+// pointer.
 
 const ROWS = [
   { label: 'Lessons you finished', value: 'Lesson 1 · Lesson 2' },
@@ -69,7 +70,7 @@ export function KnowsYouScene({ beats }: SceneProps) {
             ...rise(yours, 14),
           }}
         >
-          So my help starts from where you are.
+          Next time, I start from here.
         </div>
       </div>
     </AbsoluteFill>

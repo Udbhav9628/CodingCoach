@@ -1,4 +1,4 @@
-/** A part of the workspace the coach can ring: the panes, and the controls the course intro shows. */
+/** A part of the workspace the coach can ring: the panes and the header's buttons. */
 export type TourRegion =
   | 'explorer'
   | 'editor'
@@ -7,11 +7,6 @@ export type TourRegion =
   | 'task'
   | 'submit'
   | 'coach'
-  | 'lesson'
-  | 'pause'
-  | 'back'
-  | 'speed'
-  | 'captions'
   /** The preview's tab, which shows the page's title. */
   | 'tab'
   /** The explorer's button for a new file. */
@@ -87,6 +82,8 @@ export type TourStep = TourLine & {
   await?: {
     /** The learner types into a box of this tag on the page, like `input`: trying the box the coach made. */
     typeApp?: 'input' | 'textarea';
+    /** The learner presses the element on the page with this id, like a button the coach wants them to try. */
+    tapApp?: string;
     /** The file's text has `has` in it and/or no longer has `lacks`. For what the page can't show. */
     source?: { file: string; has?: string; lacks?: string };
     nudge: TourLine;

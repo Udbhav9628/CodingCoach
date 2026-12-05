@@ -1,11 +1,12 @@
 import type { IntroLessonStep, IntroStep } from '../../types';
-import { INTRO_PLAY_FILES, INTRO_RESULT_FILES } from './courseIntroFiles';
+import { INTRO_FIXED_FILES, INTRO_FORM_FILES, INTRO_STUCK_FILES } from './courseIntroFiles';
 
-// The course intro, in plain English for learners whose second language it is: short sentences, everyday
-// words, one idea a line. It opens on the promise (becoming a full stack developer), shows QuizMe as the way
-// there, then the lesson screen and the coach. Each stage step names the screen it starts on (the app is reset
-// to its sample data there), so any step can be jumped to. Cue words time the animation and the instructor's
-// hand to the line as it is said, so they stay together at any speed.
+// The course intro, spoken the way a good tutorial teacher talks, for learners who read English as a second
+// language: plain everyday words, short sentences, one idea at a time, and no slogans. It opens on the promise
+// (becoming a full stack developer), shows QuizMe as the way there, then the lesson screen and the coach. Each
+// stage step names the screen it starts on (the app is reset to its sample data there), so any step can be
+// jumped to. Cue words time the animation and the instructor's hand to the line as it is said, so they stay
+// together at any speed. A cue word is found by its first appearance in the line.
 
 /** The stage: the promise, the four parts, and QuizMe itself, in the preview across the workspace. */
 export const COURSE_INTRO_STEPS: IntroStep[] = [
@@ -15,12 +16,12 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
     view: 'home',
     scene: 'promise',
     voice:
-      "Hello! By the end of this course, you'll be able to build a complete web app. From start to end. On your own. That's what a full stack developer does. And that's what you'll become.",
+      'Hi, welcome! In this course, you will build a complete web app. From start to end, on your own. Someone who can do that is called a full stack developer. And by the end, that will be you.',
     cues: [
       { word: 'From start' },
-      { word: 'On your own' },
+      { word: 'on your own' },
       { word: 'full stack' },
-      { word: "you'll become" },
+      { word: 'that will be you' },
     ],
   },
   {
@@ -29,17 +30,17 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
     view: 'home',
     scene: 'fourParts',
     voice:
-      'Every web app has four parts. One: the screens you see and tap. This is the front end. Two: the part that does the work, behind the screen. This is the back end. Three: the place where data is saved. This is the database. Four: putting the app on the internet, so anyone can open it. This is called deployment. Learn these four, and you can make almost any app. A food order app. A booking app. A chat app. Or your own idea.',
+      'So, what is inside a web app? Every web app has four parts. First, the front end. This is what you see on the screen: the text, the buttons, the forms. Second, the back end. When you click a button, the real work happens here, out of sight. Third, the database. This is where the app keeps its data, like your account and your orders. And fourth, deployment. An app on your laptop only works for you. Deployment puts it on the internet, so anyone with the link can open it. Think of a food delivery app, a train booking app, or a chat app. Each one is made of these same four parts. Your own idea will be too.',
     cues: [
-      { word: 'One:' },
-      { word: 'Two:' },
-      { word: 'Three:' },
-      { word: 'Four:' },
-      { word: 'Learn these four' },
-      { word: 'A food order' },
-      { word: 'A booking' },
-      { word: 'A chat' },
-      { word: 'your own idea' },
+      { word: 'First, the front end' },
+      { word: 'Second, the back end' },
+      { word: 'Third, the database' },
+      { word: 'And fourth' },
+      { word: 'Think of' },
+      { word: 'food delivery' },
+      { word: 'train booking' },
+      { word: 'chat app' },
+      { word: 'Your own idea' },
     ],
   },
   {
@@ -47,19 +48,19 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
     chapter: 'See it',
     view: 'home',
     voice:
-      'You will not just read about this. You will learn by making a real app. This is the app we will make together. Its name is QuizMe. Exam coming? Paste your notes. QuizMe makes a quiz from them. Then your whole class can play it. QuizMe is only for practice. The real thing you take away is the skill. You can use it to build any app you want. And this is not a video. This is the real app. You can tap anything.',
+      "You won't learn this by only reading. You learn it by building something real. So together, we will build this app. It's called QuizMe. Say you have an exam coming up. You paste in your notes, and QuizMe turns them into a quiz. Then you share it with your class, and everyone plays. QuizMe is your practice project. What you really take away is the skill, so you can build any app you want. And this is not a video. It's the real app, running right here. You can click anything.",
     cues: [
-      { word: 'This is the app', actions: [{ do: 'hover', on: '#hero' }] },
+      { word: 'build this app', actions: [{ do: 'hover', on: '#hero' }] },
       {
-        word: 'Paste your notes',
+        word: 'paste in your notes',
         actions: [{ do: 'hover', on: '#howItWorks .how__col:nth-child(1)' }],
       },
       {
-        word: 'makes a quiz',
+        word: 'turns them',
         actions: [{ do: 'hover', on: '#howItWorks .how__col:nth-child(2)' }],
       },
       {
-        word: 'whole class',
+        word: 'share it with your class',
         actions: [{ do: 'hover', on: '#howItWorks .how__col:nth-child(3)' }],
       },
       { word: 'not a video', point: '#heroSample' },
@@ -70,7 +71,7 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
     chapter: 'See it',
     view: 'home',
     voice:
-      'Let me show you. Riya names her quiz DBMS Unit 3. She puts her notes here. She taps Generate. In a few seconds, ten questions are ready. She can change any question before she shares it.',
+      'Let me show you how it works. Riya is in second year, and her DBMS exam is next week. She types a name for her quiz. Her notes are already in this box. She clicks Generate. A few seconds later, ten questions are ready. She can still change any question before she shares it.',
     cues: [
       {
         word: 'Let me show',
@@ -80,15 +81,15 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
         ],
       },
       {
-        word: 'names her quiz',
+        word: 'types a name',
         actions: [{ do: 'type', into: '#quizTitle', text: 'DBMS Unit 3' }],
       },
       {
-        word: 'puts her notes',
+        word: 'Her notes are',
         actions: [{ do: 'hover', on: '#notes' }],
       },
       {
-        word: 'taps Generate',
+        word: 'clicks Generate',
         // Generating takes a moment; the questions only exist once it has finished.
         actions: [
           { do: 'click', on: '#generateBtn' },
@@ -106,8 +107,8 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
     chapter: 'See it',
     view: 'review',
     point: '#publishBtn',
-    voice: 'Now you try. Tap Publish.',
-    await: { tap: '#publishBtn', nudge: 'The Publish button is at the bottom.' },
+    voice: 'Now you try. Click Publish.',
+    await: { tap: '#publishBtn', nudge: 'The Publish button is at the bottom of the screen.' },
   },
   {
     id: 'qm-published',
@@ -115,202 +116,232 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
     view: 'published',
     keep: true,
     point: '#quizLink',
-    voice: 'Your quiz is live! Now Riya shares this link in the class WhatsApp group.',
-    cues: [{ word: 'shares', actions: [{ do: 'click', on: '#copyBtn' }] }],
+    voice: 'The quiz is live. Riya copies this link and posts it in her class WhatsApp group.',
+    cues: [{ word: 'copies', actions: [{ do: 'click', on: '#copyBtn' }] }],
   },
   {
     id: 'qm-play-try',
     chapter: 'See it',
     view: 'play',
     phone: true,
-    voice: 'Her friends open the link on their phone. You try it. Pick an answer.',
-    cues: [{ word: 'You try', actions: [{ do: 'click', on: '#startBtn' }] }],
-    await: { tap: '[data-option]', nudge: "Tap any answer. You can't lose here!" },
+    voice: 'Her friends open the link on their phones. Try it yourself. Pick any answer.',
+    cues: [{ word: 'Try it', actions: [{ do: 'click', on: '#startBtn' }] }],
+    await: { tap: '[data-option]', nudge: "Click any answer. It's only practice." },
   },
   {
     id: 'qm-leaderboard',
     chapter: 'See it',
     view: 'result',
     phone: true,
-    voice: 'Nice! At the end, everyone sees the leaderboard. Who is first?',
+    voice:
+      'When everyone is done, they all see the leaderboard. So the whole class knows who came first.',
     cues: [{ word: 'leaderboard', point: '#leaderboard' }],
   },
   {
-    id: 'qm-one-tap',
+    id: 'qm-parts-in-quizme',
     chapter: 'See it',
     view: 'create',
     scene: 'partsInApp',
     voice:
-      'Remember the four parts? Now see them in QuizMe. Riya taps Generate. That is the front end: the screen she taps. Her notes go to the back end. There, AI writes ten questions. The questions are saved in the database. Her friend opens the link on a phone. It works because the app is deployed: it is on the internet. One tap, four parts. Every app works like this.',
+      "Remember the four parts? Let's find them in QuizMe. When Riya clicks Generate, she is using the front end. Her notes go to the back end, and there, AI writes ten questions. The questions are saved in the database, so they are still there tomorrow. And her friend can open the quiz on a phone, from anywhere, because the app is deployed on the internet.",
     cues: [
-      { word: 'taps Generate' },
-      { word: 'Her notes go' },
-      { word: 'are saved' },
-      { word: 'opens the link' },
-      { word: 'One tap' },
+      { word: 'clicks Generate' },
+      { word: 'go to the back end' },
+      { word: 'saved in the database' },
+      { word: 'open the quiz' },
     ],
   },
 ];
 
 const line = (text: string) => ({ say: text, voice: text });
-const PLAY = 'play.js';
+const JS = 'script.js';
+const MIN_LINE = 'const minNotes = 120;';
+const TITLE_CHECK = 'if (title.value !== "") {';
+const MAKER_CHECK = '} else if (maker.value === "") {';
 
-/** The lesson screen: the coach's controls, the editor and preview with QuizMe's code, getting stuck, and the
- *  coach that knows them. Played like a lesson's tour, on scratch code. */
+/** The lesson screen: the editor and preview with QuizMe's Make a quiz form, one change of the learner's own,
+ *  getting stuck and how the coach helps, and the coach that knows them. Played like a lesson's tour, on scratch
+ *  code. The stuck part goes slowly, one thing per step, so the learner sees each way the coach helps. */
 export const COURSE_INTRO_LESSON_STEPS: IntroLessonStep[] = [
   {
-    id: 'qm-controls',
-    chapter: 'How this works',
-    cover: { view: 'result' },
-    wide: true,
-    files: INTRO_PLAY_FILES,
-    at: { region: 'pause' },
-    ...line(
-      'You can control me too. Want to try something? Press pause. Press play when you are ready. Missed something? Go back from here. Too fast? Change my speed here. Want to read what I say? Turn on captions here. Have a question? Tap Coach, up here, and ask me.',
-    ),
-    cues: [
-      { word: 'Press pause', at: { region: 'pause' } },
-      { word: 'Go back', at: { region: 'back' } },
-      { word: 'my speed', at: { region: 'speed' } },
-      { word: 'captions', at: { region: 'captions' } },
-      { word: 'Tap Coach', at: { region: 'coach' } },
-    ],
-  },
-  {
     id: 'qm-lesson-screen',
-    chapter: 'How this works',
+    chapter: 'How lessons work',
+    files: INTRO_FORM_FILES,
+    open: JS,
     at: { region: 'editor' },
-    open: PLAY,
     ...line(
-      'Every lesson happens on this screen. On the left, you write code. On the right, you see your app. It changes when you change the code. Your files are here. And this shows which lesson you are in.',
+      'This is the screen where every lesson happens. On the left is the code. On the right is the app that the code makes. Change the code, and the app changes too. Your files are here.',
     ),
     cues: [
       { word: 'On the left', at: { region: 'editor' } },
       { word: 'On the right', at: { region: 'browser' } },
       { word: 'Your files', at: { region: 'explorer' } },
-      { word: 'which lesson', at: { region: 'lesson' } },
     ],
   },
   {
     id: 'qm-your-turn',
-    chapter: 'How this works',
-    open: PLAY,
-    at: { file: PLAY, line: 'players.slice(0, 3)', part: '3' },
+    chapter: 'How lessons work',
+    open: JS,
+    at: { file: JS, line: MIN_LINE, part: '120' },
     ...line(
-      "This is the code of the QuizMe screen you just saw. Riya's class has a request. They want to see the top 5 scores, not only the top 3. This line decides how many names to show. Change 3 to 5. Then look at the Top scores box.",
+      "This code is from QuizMe's Make a quiz form. Riya's teacher has a request. She says 120 characters of notes is too little for a good quiz. She wants at least 200. This number decides it. Change 120 to 200, and watch the count under the notes.",
     ),
     cues: [
-      { word: 'This is the code', at: { region: 'editor' } },
-      { word: 'top 5 scores', at: { app: '#topScores' } },
-      { word: 'This line', at: { file: PLAY, line: 'players.slice(0, 3)', part: '3' } },
+      { word: 'Make a quiz form', at: { app: '.card' } },
+      { word: 'too little', at: { app: '#count' } },
+      { word: 'This number', at: { file: JS, line: MIN_LINE, part: '120' } },
     ],
     await: {
-      source: { file: PLAY, has: 'players.slice(0, 5)' },
-      nudge: line('Change only the number 3. Make it 5.'),
+      source: { file: JS, has: 'const minNotes = 200;' },
+      nudge: line('Change only the number 120. Make it 200.'),
       nudge2: {
-        ...line('Like this. Now look at the box.'),
-        at: { app: '#topScores' },
-        apply: { file: PLAY, from: 'players.slice(0, 3)', to: 'players.slice(0, 5)' },
+        ...line('Like this. Now look at the count.'),
+        at: { app: '#count' },
+        apply: { file: JS, from: MIN_LINE, to: 'const minNotes = 200;' },
       },
       success: {
         ...line(
-          'Two more names! You changed a real app, and the class got what they asked for. This is how every lesson works. First, I make one small part of the app, in front of you. You can stop me anytime and change things. Then you make the same part again, by yourself.',
+          "See? The count now says 200, and it turned orange. Riya's notes are too short now, so she has to add more. You just changed a real app. Every lesson works like this. First, I build one small part of the app while you watch. You can pause me anytime and try things yourself. Then you build the same part again, on your own.",
         ),
-        at: { app: '#topScores' },
+        at: { app: '#count' },
       },
     },
   },
   {
     id: 'qm-stuck',
-    chapter: 'How this works',
-    files: INTRO_RESULT_FILES,
-    open: PLAY,
-    at: { app: '#score' },
+    chapter: 'When you get stuck',
+    files: INTRO_STUCK_FILES,
+    open: JS,
+    at: { app: '.card' },
     ...line(
-      'When you learn to code, everyone gets stuck. Sometimes there is no error at all. Look. Riya picked the right answer, but her score is still zero. Nothing is red. But the score is wrong.',
+      'Now, what happens when you get stuck? Because you will. Everyone does. Here is the same form, and now Generate works. Riya has filled in everything. Click Generate.',
+    ),
+    cues: [{ word: 'Click Generate', at: { app: '#generate' } }],
+    await: {
+      tapApp: 'generate',
+      nudge: line('The Generate button is at the bottom right of the form.'),
+      success: {
+        ...line('It says: Give your quiz a title. But the title is right there!'),
+        at: { app: '#error' },
+      },
+    },
+  },
+  {
+    id: 'qm-stuck-quiet',
+    chapter: 'When you get stuck',
+    open: JS,
+    at: { region: 'console' },
+    ...line(
+      'And the console shows no error. Nothing is red. The code runs fine. It just does the wrong thing. A bug like this can keep a beginner stuck for hours.',
+    ),
+    cues: [{ word: 'wrong thing', at: { app: '#error' } }],
+  },
+  {
+    id: 'qm-stuck-ask',
+    chapter: 'When you get stuck',
+    open: JS,
+    at: { region: 'coach' },
+    caption: 'You: "My title is there, but it says give your quiz a title."',
+    ...line(
+      "This is when you click Coach, up here. Tell me what happened, in your own words. You don't need the right technical words. I can already see your code and your screen.",
+    ),
+  },
+  {
+    id: 'qm-stuck-hint',
+    chapter: 'When you get stuck',
+    open: JS,
+    at: { file: JS, line: TITLE_CHECK },
+    caption: 'Hint: compare the sign in these two lines.',
+    ...line(
+      "But I won't just give you the answer. If I do, you won't learn. So first, a hint. Look at this line. Now look at the line below it. Look closely at the sign in each one.",
     ),
     cues: [
-      { word: 'Look.', at: { app: '#answers' } },
-      { word: 'still zero', at: { app: '#score' } },
-      { word: 'Nothing is red', at: { region: 'console' } },
-      { word: 'score is wrong', at: { app: '#score' } },
+      { word: 'Look at this line', at: { file: JS, line: TITLE_CHECK } },
+      { word: 'the line below', at: { file: JS, line: MAKER_CHECK } },
+      {
+        word: 'the sign in each',
+        at: { file: JS, line: TITLE_CHECK, part: '!==' },
+      },
     ],
   },
   {
-    id: 'qm-stuck-check',
-    chapter: 'How this works',
-    open: PLAY,
-    type: { file: PLAY, code: '\nconsole.log(typeof picks[0], typeof quiz[0].answer);\n' },
-    at: { region: 'editor' },
-    caption: 'string = text. number = a number.',
-    ...line('I can read all your code. Let me check. The Console says: string, and number.'),
-    cues: [
-      { word: 'Let me check', typeHere: true },
-      { word: 'Console says', at: { region: 'console' } },
-    ],
-  },
-  {
-    id: 'qm-stuck-found',
-    chapter: 'How this works',
-    open: PLAY,
-    at: { file: PLAY, line: 'const picks', part: '"2"' },
-    caption: 'string = text. number = a number.',
+    id: 'qm-stuck-explain',
+    chapter: 'When you get stuck',
+    open: JS,
+    at: { file: JS, line: TITLE_CHECK, part: '!==' },
+    caption: '!== means "is not"   ·   === means "is"',
     ...line(
-      'Found it. Her answer is text: "2". The right answer is a number: 2. They look the same to us, but not to JavaScript.',
+      "Still not sure? Then I explain it another way. This sign means: is not. So this line says: if the title is not empty, show the error. That's the wrong way round. The line below uses the right sign.",
     ),
     cues: [
-      { word: 'Her answer', at: { file: PLAY, line: 'const picks', part: '"2"' } },
-      { word: 'right answer is', at: { file: PLAY, line: 'transitive', part: 'answer: 2' } },
+      { word: 'This sign', at: { file: JS, line: TITLE_CHECK, part: '!==' } },
+      { word: 'wrong way round', at: { app: '#error' } },
+      { word: 'line below', at: { file: JS, line: MAKER_CHECK, part: '===' } },
     ],
   },
   {
     id: 'qm-stuck-fix',
-    chapter: 'How this works',
-    open: PLAY,
-    at: { region: 'coach' },
-    ...line(
-      'I will not just give you the answer. First, I give you a hint. Still stuck? I explain it in another way. If you need, we fix it together, step by step.',
-    ),
+    chapter: 'When you get stuck',
+    open: JS,
+    at: { file: JS, line: TITLE_CHECK, part: '!==' },
+    ...line('Now you fix it. Change the sign to three equals signs, like in the line below.'),
+    await: {
+      source: { file: JS, has: 'if (title.value === "") {' },
+      nudge: line('Change only the sign in this line. !== becomes ===.'),
+      nudge2: {
+        ...line('Like this.'),
+        at: { file: JS, line: 'if (title.value', part: '===' },
+        apply: { file: JS, from: 'title.value !== ""', to: 'title.value === ""' },
+      },
+      success: line("That's the fix."),
+    },
   },
   {
     id: 'qm-stuck-fixed',
-    chapter: 'How this works',
-    open: PLAY,
-    type: { file: PLAY, code: '.map(Number)', before: ';\n\nlet score' },
-    ...line('Like this. Now the score is right.'),
-    cues: [
-      { word: 'Like this', typeHere: true },
-      { word: 'score is right', at: { app: '#score' } },
-    ],
+    chapter: 'When you get stuck',
+    files: INTRO_FIXED_FILES,
+    open: JS,
+    at: { app: '#generate' },
+    ...line('Now click Generate again.'),
+    await: {
+      tapApp: 'generate',
+      nudge: line('Click Generate, at the bottom right of the form.'),
+      success: {
+        ...line(
+          "Writing questions. It works! And you found the bug yourself. I only showed you where to look. If a hint is not enough, I explain more. And if you're still stuck, we fix it together, step by step.",
+        ),
+        at: { app: '#generate' },
+      },
+    },
   },
   {
     id: 'qm-knows-you',
-    chapter: 'How this works',
+    chapter: 'When you get stuck',
     cover: { scene: 'knowsYou' },
     at: { region: 'browser' },
     ...line(
-      'I also remember you. Which lessons you finished. Where you got stuck before, and what helped you. So my help is made for you. When an idea is hard, tap Coach. I explain it in simple words, with an example. Then we go back to the same line. When you finish a lesson, tap Submit for review. I check your code and tell you what to make better.',
+      "I also remember you. Which lessons you finished. Where you got stuck before, and what helped you get unstuck. So next time, I don't start from zero. And when you finish a lesson, click Submit for review. I read your code and tell you what to improve, in the same way: a hint first.",
     ),
     cues: [
       { word: 'Which lessons' },
       { word: 'stuck before' },
       { word: 'what helped' },
-      { word: 'made for you' },
-      { word: 'tap Coach', at: { region: 'coach' } },
+      { word: 'start from zero' },
       { word: 'Submit for review', at: { region: 'submit' } },
     ],
   },
   {
     id: 'qm-start',
-    chapter: 'How this works',
+    chapter: "Let's start",
     cover: { scene: 'start' },
     wide: true,
     ...line(
-      "Step by step, you will learn all four parts. After this course, you can start from an empty folder and make your own app. All of it, by yourself. We start with the front end, with HTML, on the page where Riya makes her quiz. Lesson one is short. Go at your own speed. If you leave, your work is saved. You can come back to the same place. Ready? Let's start.",
+      "Step by step, you will learn all four parts. By the end, you can start with an empty folder and build your own app. All of it, by yourself, and put it online. We start with the front end, with HTML. You will build the page where Riya makes her quiz. Lesson one is short, so take your time. If you leave, your work is saved, and you come back to the same place. Ready? Let's start.",
     ),
     cues: [
       { word: 'all four parts' },
       { word: 'empty folder' },
+      { word: 'put it online' },
       { word: 'We start' },
       { word: 'Ready?' },
     ],
@@ -332,18 +363,18 @@ export const COURSE_INTRO_QUESTIONS = [
 export const COURSE_PARTS = [
   {
     name: 'Front end',
-    what: 'What you see and interact with',
-    tools: ['HTML', 'CSS', 'JavaScript'],
+    what: 'What you see and click on',
+    tools: ['HTML', 'CSS', 'JavaScript', 'React', 'Next.js'],
   },
   {
     name: 'Back end',
-    what: 'Does the work behind the scenes',
+    what: 'Does the work, out of sight',
     tools: ['Node.js', 'Next.js'],
   },
-  { name: 'Database', what: 'Keeps the information', tools: ['SQL', 'Supabase'] },
+  { name: 'Database', what: "Keeps the app's data", tools: ['SQL', 'Supabase'] },
   {
     name: 'Deployment',
-    what: 'Puts the app on the internet for everyone',
+    what: 'Puts the app online for everyone',
     tools: ['GitHub', 'Vercel'],
   },
 ];

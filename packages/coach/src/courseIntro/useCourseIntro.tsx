@@ -87,8 +87,11 @@ const MINUTES = Math.max(
 );
 
 /** What the learner is asked to do on a lesson-screen step, for the coach's context. */
-const lessonTurn = (step: IntroLessonStep) =>
-  step.await ? `make the change in the editor that this step asks for ("${step.say}")` : null;
+const lessonTurn = ({ await: turn, say }: IntroLessonStep) => {
+  if (!turn) return null;
+  if (turn.tapApp) return `press #${turn.tapApp} in the preview, as this step asks ("${say}")`;
+  return `make the change in the editor that this step asks for ("${say}")`;
+};
 
 interface Turn {
   role: 'user' | 'assistant';

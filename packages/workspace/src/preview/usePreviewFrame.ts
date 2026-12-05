@@ -11,18 +11,20 @@ export interface AppError {
   file?: string;
 }
 
+/** The learner used the page: typed into a box (its tag, like `input`), or pressed something (its id). */
+export type AppAct = { type: 'typed'; tag: string } | { type: 'tapped'; id: string };
+
 interface Args {
   /** The page as the preview shows it: the last save, or what is typed while a tour runs. */
   applied: PreviewFile[];
   /** A tour step can show a different page (the finished one) while the editor stays the learner's. */
   tourPreview?: PreviewFile[];
   followTyping: boolean;
-  /** The learner typed into a box on the page: its tag, like `input`. */
-  onAppTyped?: (tag: string) => void;
+  onAppAct?: (act: AppAct) => void;
 }
 
 /** The learner's page in its iframe: rebuilt from the files, and what it reports back (console, errors, clicks). */
-export function usePreviewFrame({ applied, tourPreview, followTyping, onAppTyped }: Args) {
+export function usePreviewFrame({ applied, tourPreview, followTyping, onAppAct }: Args) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const [reloads, setReloads] = useState(0);
   // Address-bar reload rebuilds from the files as they stand, not a browser reload of the iframe.
@@ -94,13 +96,12 @@ export function usePreviewFrame({ applied, tourPreview, followTyping, onAppTyped
         loadReady();
         setBlank(!d.hasContent);
       }
-      if (d.type === 'typed') {
-        onAppTyped?.(d.tag);
-      }
+      if (d.type === 'typed') onAppAct?.({ type: 'typed', tag: d.tag });
+      if (d.type === 'tapped') onAppAct?.({ type: 'tapped', id: d.id });
     };
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [onAppTyped, errorSeen, loadReady]);
+  }, [onAppAct, errorSeen, loadReady]);
 
   const postToApp = useCallback((msg: Record<string, unknown>) => {
     frameRef.current?.contentWindow?.postMessage({ __coachCmd: true, ...msg }, '*');

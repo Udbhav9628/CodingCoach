@@ -33,7 +33,10 @@ interface Manifest {
   clips: Record<string, Clip>;
 }
 
-export type TourEvent = { type: 'typed'; tag: string } | { type: 'edit'; files: PreviewFile[] };
+export type TourEvent =
+  | { type: 'typed'; tag: string }
+  | { type: 'tapped'; id: string }
+  | { type: 'edit'; files: PreviewFile[] };
 
 interface Callbacks {
   onCreate: (file: string, language: 'html' | 'css' | 'javascript') => void;
@@ -395,6 +398,7 @@ export function useTour(
     const a = step?.await;
     if (!running || !a || !awaitingInput) return;
     if (a.typeApp && e.type === 'typed' && e.tag === a.typeApp) succeed();
+    if (a.tapApp && e.type === 'tapped' && e.id === a.tapApp) succeed();
     const source = a.source;
     if (source && e.type === 'edit') {
       clearTimeout(editTimer.current);

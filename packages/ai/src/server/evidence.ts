@@ -40,25 +40,32 @@ function errorText(error: NonNullable<Screen['error']>): string {
   return `${error.message}${where}`;
 }
 
-/** What they changed since the coach's last turn: every edit as the lines that were there and the lines
- *  there now, the error, and new console output. */
+type Edit = ChangesSince['edits'][number];
+
+/** One run of changed lines as two pieces of code: the older lines as they were (no numbers: they are no
+ *  longer on screen), and the newer ones numbered as in the file now, so the coach can point at them. */
+function editBlock(e: Edit, older: string, newer: string, gone: string, none: string): string[] {
+  const where =
+    e.added.length > 1
+      ? `${e.file}, lines ${e.line} to ${e.line + e.added.length - 1}:`
+      : `${e.file}, line ${e.line}:`;
+  return [
+    where,
+    `${older}:`,
+    ...(e.removed.length ? ['<<<', ...e.removed, '>>>'] : [none]),
+    `${newer}:`,
+    ...(e.added.length ? ['<<<', numberLines(e.added.join('\n'), e.line), '>>>'] : [gone]),
+  ];
+}
+
+/** What they changed since the coach's last turn: every edit as the code before and the code now, the
+ *  error, and new console output. */
 function changesText(since: ChangesSince): string[] {
   if (!since.edits.length && !since.error && !since.consoleNew.length)
     return ['- Nothing. Their files, error and console are all as they were.'];
-  const out: string[] = [];
-  for (const e of since.edits) {
-    out.push(`- ${e.file} from line ${e.line}:`);
-    out.push(
-      ...(e.removed.length
-        ? e.removed.map((l) => `    was: ${l}`)
-        : ['    (nothing there before)']),
-    );
-    out.push(
-      ...(e.added.length
-        ? e.added.map((l) => `    now: ${l}`)
-        : ['    (those lines were deleted)']),
-    );
-  }
+  const out = since.edits.flatMap((e) =>
+    editBlock(e, 'Before', 'Now', '(those lines were deleted)', '(nothing there before)'),
+  );
   if (since.error)
     out.push(
       since.error === 'cleared'
@@ -68,6 +75,19 @@ function changesText(since: ChangesSince): string[] {
   if (since.consoleNew.length)
     out.push('- New console output:', ...since.consoleNew.map((l) => `    ${l}`));
   return out;
+}
+
+/** What is typed in their editor but not saved: each run of lines as last saved, and as typed now. */
+function unsavedText(edits: NonNullable<Screen['unsaved']>): string[] {
+  return edits.flatMap((e) =>
+    editBlock(
+      e,
+      'As saved (what the page is built from)',
+      'As typed (in their editor, not saved)',
+      '(deleted, not saved yet)',
+      '(nothing there in the save)',
+    ),
+  );
 }
 
 /** The lines they selected, numbered as in their file. They may have edited since, so say if the file no
@@ -105,8 +125,14 @@ export function screenText(screen: Screen, when: 'then' | 'now'): string[] {
           ...changesText(screen.since),
         ]
       : []),
-    `Their files ${when}:`,
+    `Their files ${when}${screen.unsaved ? ', as typed in their editor' : ''}:`,
     ...filesText(screen.files),
+    ...(screen.unsaved
+      ? [
+          `Not saved ${when}: their page is built from their last save, so it ${now ? "doesn't" : "didn't"} show these yet:`,
+          ...unsavedText(screen.unsaved),
+        ]
+      : []),
     now
       ? 'What their page shows now (quote these words exactly for "theirs"):'
       : 'What their page showed then:',

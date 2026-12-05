@@ -27,7 +27,7 @@ import { ConsolePanel } from './preview/ConsolePanel';
 import { mergeMaps } from './preview/pageSync';
 import { PreviewPane } from './preview/PreviewPane';
 import { previewStatus } from './preview/previewStatus';
-import { usePreviewFrame } from './preview/usePreviewFrame';
+import { usePreviewFrame, type AppAct } from './preview/usePreviewFrame';
 import { saveDraft } from './project/drafts';
 import { useFileEdits } from './project/useFileEdits';
 import { useSavedFiles } from './project/useSavedFiles';
@@ -47,7 +47,8 @@ interface Props {
   /** What the coach decided on Submit: true on a pass, false on a fail (it walks them through it in the
    *  strip), null when it couldn't be reached. */
   onReviewed: (pass: boolean | null) => void;
-  onAppTyped?: (tag: string) => void;
+  /** The learner typed into a box on the page, or pressed something on it. */
+  onAppAct?: (act: AppAct) => void;
   editorLocked?: boolean;
   editable?: 'fixed' | 'open';
   maxFiles?: number;
@@ -73,7 +74,7 @@ export function AppWorkspace({
   originalFiles,
   task,
   onReviewed,
-  onAppTyped,
+  onAppAct,
   editorLocked = false,
   editable = 'fixed',
   maxFiles = 8,
@@ -119,7 +120,7 @@ export function AppWorkspace({
     applied,
     tourPreview: tour?.previewFiles,
     followTyping,
-    onAppTyped,
+    onAppAct,
   });
   const { frameRef, logs, appError, settled } = preview;
 

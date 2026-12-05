@@ -1,18 +1,19 @@
-import { AbsoluteFill, interpolate } from 'remotion';
+import { AbsoluteFill } from 'remotion';
 import { COURSE_PARTS } from '@coding-coach/content';
 import { PartIcon } from './PartIcon';
-import { rise, sceneText, useArrive, useBeatAge, type SceneProps } from './sceneMotion';
+import { rise, sceneText, useArrive, type SceneProps } from './sceneMotion';
+import { PART_CENTRES, Travelling, useTravel } from './Travelling';
 
-// Beats: "One:" the browser lights up (front end), "Two:" a server takes the request (back end), "Three:" the
-// database saves it, "Four:" a cloud puts the app online (deployment), each part's label with its picture.
-// Then the promise is the picture: at "Learn these four" the diagram steps back, and each kind of app lands on
-// its own word ("A food order", "A booking", "A chat", "your own idea"), every one built from the same four.
+// Beats: "First, the front end" the browser lights up, "Second, the back end" a server takes the request,
+// "Third, the database" saves it, "And fourth" the app goes onto the internet and phones anywhere open it. Each
+// part's label comes with its picture. Then, at "Think of", the diagram steps back, and each kind of app lands on
+// its own word ("food delivery", "train booking", "chat app", "Your own idea"), each built from the same four.
 // The voice is the clock: each picture moves on the word that names it.
 
 /** The apps the four parts make, with a drawing each (stroked in the current colour). The last is theirs. */
 const APPS = [
   {
-    name: 'Food order app',
+    name: 'Food delivery',
     icon: (
       <>
         <path d="M3 11h18a9 9 0 0 1-18 0z" />
@@ -21,7 +22,7 @@ const APPS = [
     ),
   },
   {
-    name: 'Booking app',
+    name: 'Train booking',
     icon: (
       <>
         <rect x="3" y="5" width="18" height="16" rx="2" />
@@ -29,7 +30,7 @@ const APPS = [
       </>
     ),
   },
-  { name: 'Chat app', icon: <path d="M4 5h16v11H9l-5 4z" /> },
+  { name: 'Chat', icon: <path d="M4 5h16v11H9l-5 4z" /> },
   {
     name: 'Your own idea',
     icon: (
@@ -44,106 +45,42 @@ const TILE = { width: 250, height: 196, gap: 24, top: 404 };
 /** How long a request or a save takes to travel, in frames. */
 const TRAVEL = 36;
 
-// The scene is 1280 × 720. The cloud is the hosting around the app, not a step in it. The browser, server and
-// database sit in the cloud, one under each label.
-const CLOUD = { left: 60, top: 120, width: 1160, height: 430 };
-const BROWSER = { left: 70, top: 232, width: 320, height: 180 };
-const SERVER = { left: 565, top: 232, width: 150, height: 180 };
-const DATABASE = { left: 960, top: 222, width: 180, height: 200 };
+// The scene is 1280 × 720: four columns, one per part, each a picture with its label under it. The fourth is
+// the internet: the app is put there, and people anywhere open it.
+const BROWSER = { left: 30, top: 140, width: 260, height: 170 };
+const SERVER = { left: 405, top: 140, width: 150, height: 170 };
+const DATABASE = { left: 720, top: 132, width: 160, height: 186 };
+const GLOBE = { x: PART_CENTRES[3], y: 222, r: 58 };
+/** The devices that open the app once it is online, around the globe: a phone, a phone, a laptop. */
+const DEVICES = [
+  { x: 1010, y: 160, w: 34, h: 56 },
+  { x: 1230, y: 160, w: 34, h: 56 },
+  { x: 1120, y: 322, w: 58, h: 38 },
+];
 /** The row the requests travel along: the middle of the server and the database. */
-const LINE_Y = 322;
-const LABEL_WIDTH = 300;
-const LABEL_TOP = 430;
-const labelLeft = (centre: number) => centre - LABEL_WIDTH / 2;
+const LINE_Y = 225;
+const LABEL_WIDTH = 290;
+const LABEL_TOP = 362;
 
-/** 0 to 1 as a request or a save moves from one thing to the next. */
-function useTravel(beats: number[], i: number): number {
-  const age = useBeatAge(beats, i);
-  if (age === null) return 0;
-  return interpolate(age, [0, TRAVEL], [0, 1], {
-    extrapolateLeft: 'clamp',
-    extrapolateRight: 'clamp',
-  });
-}
-
-/** A small dot on the line between two things, with the word for what it carries above it. */
-function Travelling({ from, to, p, word }: { from: number; to: number; p: number; word: string }) {
-  if (p <= 0 || p >= 1) return null;
-  const x = from + (to - from) * p;
-  return (
-    <>
-      <span
-        style={{
-          position: 'absolute',
-          left: x - 8,
-          top: LINE_Y - 8,
-          width: 16,
-          height: 16,
-          borderRadius: 999,
-          background: 'var(--color-coach)',
-          boxShadow: '0 0 0 5px var(--color-coach-pale)',
-        }}
-      />
-      <span
-        style={{
-          position: 'absolute',
-          left: x - 60,
-          top: LINE_Y - 44,
-          width: 120,
-          textAlign: 'center',
-          fontFamily: 'var(--font-mono)',
-          fontSize: 15,
-          color: 'var(--color-secondary)',
-        }}
-      >
-        {word}
-      </span>
-    </>
-  );
-}
-
-/** One part's label: its number, its name, what it does, and the tools it uses. */
-function PartLabel({
-  index,
-  progress,
-  left,
-  top,
-  width = LABEL_WIDTH,
-  boxed = false,
-}: {
-  index: number;
-  progress: number;
-  left: number;
-  top: number;
-  width?: number;
-  boxed?: boolean;
-}) {
+/** One part's label: its name, what it does, and the tools it uses. */
+function PartLabel({ index, progress }: { index: number; progress: number }) {
   const part = COURSE_PARTS[index];
   return (
     <div
       style={{
         position: 'absolute',
-        left,
-        top,
-        width,
+        left: PART_CENTRES[index] - LABEL_WIDTH / 2,
+        top: LABEL_TOP,
+        width: LABEL_WIDTH,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
         textAlign: 'center',
-        padding: boxed ? '12px 18px' : 0,
-        borderRadius: 14,
-        background: boxed ? 'var(--color-paper)' : 'transparent',
-        border: boxed ? '1px solid var(--color-line)' : 'none',
-        boxShadow: boxed ? 'var(--shadow-panel)' : 'none',
         ...rise(progress, 16),
       }}
     >
       <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 10,
-          fontSize: 26,
-          fontWeight: 700,
-        }}
+        style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 26, fontWeight: 700 }}
       >
         <span
           style={{
@@ -163,13 +100,27 @@ function PartLabel({
       <div style={{ marginTop: 4, fontSize: 19, color: 'var(--color-secondary)' }}>{part.what}</div>
       <div
         style={{
-          marginTop: 8,
-          fontFamily: 'var(--font-mono)',
-          fontSize: 16,
-          color: 'var(--color-ink)',
+          marginTop: 10,
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          gap: 6,
         }}
       >
-        {part.tools.join(' · ')}
+        {part.tools.map((tool) => (
+          <span
+            key={tool}
+            style={{
+              padding: '3px 10px',
+              borderRadius: 999,
+              background: 'var(--color-subtle)',
+              fontFamily: 'var(--font-mono)',
+              fontSize: 14,
+            }}
+          >
+            {tool}
+          </span>
+        ))}
       </div>
     </div>
   );
@@ -179,14 +130,96 @@ function PartLabel({
 function PageSketch() {
   const block = { background: 'var(--color-subtle)', borderRadius: 6 } as const;
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 18 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: 16 }}>
       <div style={{ ...block, height: 12, width: '40%' }} />
-      <div style={{ ...block, height: 26, width: '78%', background: 'var(--color-line)' }} />
+      <div style={{ ...block, height: 24, width: '78%', background: 'var(--color-line)' }} />
       <div style={{ display: 'flex', gap: 12 }}>
-        <div style={{ ...block, height: 70, flex: 1 }} />
-        <div style={{ ...block, height: 70, flex: 1 }} />
+        <div style={{ ...block, height: 56, flex: 1 }} />
+        <div style={{ ...block, height: 56, flex: 1 }} />
       </div>
     </div>
+  );
+}
+
+/** The internet: a globe the app is put on, and the phones and laptop that open it from anywhere, one after
+ *  another, each line drawn as it connects. */
+function Internet({ shown, reached }: { shown: number; reached: number[] }) {
+  return (
+    <>
+      <svg
+        width={1280}
+        height={720}
+        viewBox="0 0 1280 720"
+        style={{ position: 'absolute', inset: 0 }}
+        aria-hidden
+      >
+        {DEVICES.map((d, i) => (
+          <line
+            key={i}
+            x1={GLOBE.x}
+            y1={GLOBE.y}
+            x2={GLOBE.x + (d.x - GLOBE.x) * reached[i]}
+            y2={GLOBE.y + (d.y - GLOBE.y) * reached[i]}
+            stroke="var(--color-coach)"
+            strokeWidth={2}
+            strokeDasharray="5 5"
+          />
+        ))}
+        <g
+          opacity={shown}
+          transform={`translate(${GLOBE.x} ${GLOBE.y}) scale(${0.8 + shown * 0.2})`}
+        >
+          <circle
+            r={GLOBE.r}
+            fill="var(--color-paper)"
+            stroke="var(--color-ink)"
+            strokeWidth={2.5}
+          />
+          <ellipse
+            rx={GLOBE.r * 0.45}
+            ry={GLOBE.r}
+            fill="none"
+            stroke="var(--color-ink)"
+            strokeWidth={2}
+          />
+          <path
+            d={`M${-GLOBE.r} 0H${GLOBE.r}M${-GLOBE.r * 0.86} ${-GLOBE.r / 2}H${GLOBE.r * 0.86}M${-GLOBE.r * 0.86} ${GLOBE.r / 2}H${GLOBE.r * 0.86}`}
+            stroke="var(--color-ink)"
+            strokeWidth={2}
+          />
+        </g>
+      </svg>
+      {DEVICES.map((d, i) => (
+        <span
+          key={i}
+          style={{
+            position: 'absolute',
+            left: d.x - d.w / 2,
+            top: d.y - d.h / 2,
+            width: d.w,
+            height: d.h,
+            display: 'grid',
+            placeItems: 'center',
+            borderRadius: d.w > d.h ? 6 : 9,
+            border: '3px solid var(--color-ink)',
+            background: 'var(--color-paper)',
+            opacity: reached[i] > 0 ? 1 : 0,
+            transform: `scale(${0.6 + Math.min(1, reached[i] * 2) * 0.4})`,
+          }}
+        >
+          {/* The app on its screen once the line reaches it. */}
+          <span
+            style={{
+              width: 12,
+              height: 12,
+              borderRadius: 999,
+              background: 'var(--color-coach)',
+              opacity: reached[i] >= 1 ? 1 : 0,
+            }}
+          />
+        </span>
+      ))}
+    </>
   );
 }
 
@@ -253,12 +286,18 @@ export function FourPartsScene({ beats }: SceneProps) {
   const browser = useArrive(beats, -1, 6);
   const frontEnd = useArrive(beats, 0);
   const server = useArrive(beats, 1);
-  const request = useTravel(beats, 1);
+  const request = useTravel(beats, 1, TRAVEL);
   const database = useArrive(beats, 2);
-  const save = useTravel(beats, 2);
+  const save = useTravel(beats, 2, TRAVEL);
   const saved = useArrive(beats, 2, TRAVEL);
-  const cloud = useArrive(beats, 3);
+  const internet = useArrive(beats, 3);
   const online = useArrive(beats, 3, 10);
+  // Each device connects a little after the one before it.
+  const reached = [
+    useTravel(beats, 3, 18, 14),
+    useTravel(beats, 3, 18, 30),
+    useTravel(beats, 3, 18, 46),
+  ];
   const named = [
     useArrive(beats, 0, 8),
     useArrive(beats, 1, 8),
@@ -295,21 +334,6 @@ export function FourPartsScene({ beats }: SceneProps) {
           opacity: 1 - promise * 0.3,
         }}
       >
-        {/* The hosting around everything: it appears as the app goes online. */}
-        <div
-          style={{
-            position: 'absolute',
-            left: CLOUD.left,
-            top: CLOUD.top,
-            width: CLOUD.width,
-            height: CLOUD.height,
-            borderRadius: 90,
-            border: '2px dashed var(--color-line)',
-            opacity: cloud,
-            transform: `scale(${0.97 + cloud * 0.03})`,
-          }}
-        />
-
         {/* The front end: the browser, with the website on it. */}
         <div
           style={{
@@ -363,16 +387,16 @@ export function FourPartsScene({ beats }: SceneProps) {
                 color: 'var(--color-secondary)',
               }}
             >
-              {/* The website goes online at Four. */}
+              {/* Only on this laptop until Four puts it on the internet. */}
               <span
                 style={{
                   width: 8,
                   height: 8,
                   borderRadius: 999,
-                  background: online > 0.5 ? 'var(--color-coach)' : 'transparent',
+                  background: online > 0.5 ? 'var(--color-coach)' : 'var(--color-line)',
                 }}
               />
-              {online > 0.5 ? 'quizme.app' : ''}
+              {online > 0.5 ? 'quizme.app' : 'localhost'}
             </span>
           </div>
           <PageSketch />
@@ -469,19 +493,26 @@ export function FourPartsScene({ beats }: SceneProps) {
           </span>
         </div>
 
+        <Internet shown={internet} reached={reached} />
+
         <Travelling
           from={BROWSER.left + BROWSER.width}
           to={SERVER.left}
+          y={LINE_Y}
           p={request}
           word="request"
         />
-        <Travelling from={SERVER.left + SERVER.width} to={DATABASE.left} p={save} word="data" />
+        <Travelling
+          from={SERVER.left + SERVER.width}
+          to={DATABASE.left}
+          y={LINE_Y}
+          p={save}
+          word="data"
+        />
 
-        {/* Each label as its part is named: the cloud's on top, the other three under their picture. */}
-        <PartLabel index={3} progress={named[3]} left={labelLeft(640)} top={92} width={460} boxed />
-        <PartLabel index={0} progress={named[0]} left={labelLeft(230)} top={LABEL_TOP} />
-        <PartLabel index={1} progress={named[1]} left={labelLeft(640)} top={LABEL_TOP} />
-        <PartLabel index={2} progress={named[2]} left={labelLeft(1050)} top={LABEL_TOP} />
+        {named.map((p, i) => (
+          <PartLabel key={COURSE_PARTS[i].name} index={i} progress={p} />
+        ))}
       </div>
 
       <div
@@ -496,7 +527,7 @@ export function FourPartsScene({ beats }: SceneProps) {
           ...rise(promise, 16),
         }}
       >
-        Learn these four, and you can make almost any app
+        Different apps, the same four parts
       </div>
       <div
         style={{
