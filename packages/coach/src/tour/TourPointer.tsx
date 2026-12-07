@@ -1,10 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { TourTarget } from '@coding-coach/content';
 import type { Rect, TourView } from './types';
-import { arc, same, lineRangeOf, partRangesOf, resolve } from './pointerGeometry';
+import { same, lineRangeOf, partRangesOf, resolve } from './pointerGeometry';
 import { MEASURE_MS } from '../constants';
 import { CoachMark } from '../shell/CoachMark';
 
@@ -21,7 +21,7 @@ interface Props {
 const SPRING = { type: 'spring', stiffness: 170, damping: 24 } as const;
 
 export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }: Props) {
-  // Every ring it draws; its hand goes on the first.
+  // Everything it points at; the coach's own arrow goes on the first, a small arrow on each of the rest.
   const [rects, setRects] = useState<Rect[]>([]);
   // The workspace's height, so a label near the bottom goes above its ring instead.
   const [rootH, setRootH] = useState(0);
@@ -104,12 +104,6 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
     editor.revealLinesInCenterIfOutsideViewport(a, b || a);
   }, [lineKey, lineTarget, editorRef]);
 
-  // When the pointer leaves the code for the page, a line is drawn between them
-  // for a moment: this text made that thing.
-  const [trail, setTrail] = useState<{ from: Rect; to: Rect; id: number } | null>(null);
-  const lastEditorRect = useRef<Rect | null>(null);
-  const lastKind = useRef<string>('');
-
   useEffect(() => {
     const measure = () => {
       const root = rootRef.current;
@@ -124,18 +118,6 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
             { frame: frameRef.current, rect: app?.theirs ?? null },
           ]);
       const nextAll = found.map((r) => ({ x: r.x - base.left, y: r.y - base.top, w: r.w, h: r.h }));
-      const next = nextAll[0] ?? null;
-      const kind =
-        typing || (at && ('line' in at || 'lineNo' in at))
-          ? 'code'
-          : at && 'app' in at && (app?.theirs || app?.goal)
-            ? 'app'
-            : 'other';
-      if (next && kind === 'app' && lastKind.current === 'code' && lastEditorRect.current) {
-        setTrail({ from: lastEditorRect.current, to: next, id: Date.now() });
-      }
-      if (next && kind === 'code') lastEditorRect.current = next;
-      if (kind !== 'other' || lastKind.current !== 'code') lastKind.current = kind;
       setRects((prev) =>
         prev.length === nextAll.length && prev.every((p, i) => same(p, nextAll[i]))
           ? prev
@@ -147,11 +129,18 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
     return () => clearInterval(id);
   }, [at, typing, free, appRect, appSelector, rootRef, editorRef, frameRef, goalFrameRef]);
 
+  // A drag is sent once per time its cue is said; the marker then sits on the corner being pulled.
+  const drag = tour.drag;
+  const dragId = drag?.id;
+  const dragApp = drag?.app;
+  const dragBy = drag?.by;
   useEffect(() => {
-    if (!trail) return;
-    const t = setTimeout(() => setTrail(null), 1600);
-    return () => clearTimeout(t);
-  }, [trail]);
+    if (!dragId) return;
+    frameRef.current?.contentWindow?.postMessage(
+      { __coachCmd: true, type: 'drag', selector: dragApp, by: dragBy },
+      '*',
+    );
+  }, [dragId, dragApp, dragBy, frameRef]);
 
   // Clicking around the workspace pauses the video, unless the coach is
   // waiting for exactly that.
@@ -169,83 +158,66 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
     return () => root.removeEventListener('pointerdown', onDown);
   }, [rootRef, yourTurn, onHardPause, started]);
 
+  // The course intro points with arrows; a lesson rings what it means, with the coach's gold marker under it.
+  const arrows = tour.kind === 'courseIntro';
+
   // Before it starts, the coach's column holds the Play button; nothing covers the workspace. An animation
-  // points with its own labels.
-  // Paused, the coach's marker goes too: nothing is being shown, so nothing should point.
-  if (!tour.started || tour.scene || tour.paused) return null;
+  // points with its own labels. Paused, nothing is being shown, so nothing points. While the intro's coach types,
+  // the typing itself is what to watch: a pointer chasing the cursor only got in the way.
+  if (!tour.started || tour.scene || tour.paused || (arrows && typing)) return null;
   if (!rects.length && !free) return null;
 
   const at0 = rects[0] ?? { x: 0, y: 0, w: 0, h: 0 };
   const big = at0.w > 320 || at0.h > 200;
-  // A ring is for one thing: a line, a tag, an element, a button. A whole area (the editor, the page) gets just
-  // the hand, inside its top-left. The size decides, not the kind of target: a button is a region too.
+  if (!arrows)
+    return (
+      <Rings
+        tour={tour}
+        rects={rects}
+        at0={at0}
+        big={big}
+        rootH={rootH}
+        free={free}
+        corner={!!drag}
+      />
+    );
+  // A whole area (the editor, the page) gets the arrow just inside its top-left corner. The size decides, not the
+  // kind of target: a button is a region too.
   const region = !!at && 'region' in at && big;
-  const ringed = !free && !region;
-  // Under the thing it points at, never on it: a hand on the words hid the very words being named. Above it
-  // when there is no room below.
-  const below = at0.y + at0.h + 10;
-  const px = region ? at0.x + 48 : at0.x + Math.min(at0.w / 2, 60);
-  const py = region ? at0.y + 48 : below + 40 > rootH ? at0.y - 34 : below;
+  /** Where an arrow's tip goes for `r`: under the middle of it (over it when there is no room below), so the
+   *  arrow never covers the words it points at. */
+  // A whole line of code: the arrow at the end of it, where the line is empty, rather than under it on the next.
+  const wholeLine = !!at && (('line' in at && !at.part) || ('lineNo' in at && !at.parts?.length));
+  const tipOf = (r: Rect) =>
+    region
+      ? { x: r.x + 28, y: r.y + 28, up: true }
+      : wholeLine
+        ? { x: r.x + r.w + 8, y: r.y + r.h / 2, up: true }
+        : r.y + r.h + 46 > rootH
+          ? { x: r.x + Math.min(r.w / 2, 60), y: r.y - 6, up: false }
+          : { x: r.x + Math.min(r.w / 2, 60), y: r.y + r.h + 6, up: true };
+  const tip = tipOf(at0);
 
   return (
     <div className="absolute inset-0 z-50 pointer-events-none overflow-hidden">
-      {ringed &&
-        rects.map((r, i) => (
-          <motion.div
-            key={i}
-            className="absolute left-0 top-0 rounded-input border-2 border-coach"
-            animate={{ x: r.x - 4, y: r.y - 4, width: r.w + 8, height: r.h + 8 }}
-            transition={SPRING}
-          />
-        ))}
+      {/* Each further piece of the same target (two halves of a tag, the goal page's copy) gets a small arrow. */}
+      {!free &&
+        rects.slice(1).map((r, i) => {
+          const t = tipOf(r);
+          return (
+            <motion.div
+              key={i}
+              className="absolute left-0 top-0"
+              animate={{ x: t.x, y: t.y }}
+              transition={SPRING}
+            >
+              <Arrow up={t.up} size={20} />
+            </motion.div>
+          );
+        })}
 
-      <AnimatePresence>
-        {trail && (
-          <motion.svg
-            key={trail.id}
-            className="absolute inset-0 w-full h-full"
-            initial={{ opacity: 1 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4 }}
-          >
-            {/* An ink line under the gold one, so the arc reads on the dark editor and the white page. */}
-            <motion.path
-              d={arc(trail.from, trail.to)}
-              fill="none"
-              stroke="#202020"
-              strokeWidth={5}
-              strokeLinecap="round"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
-            />
-            <motion.path
-              d={arc(trail.from, trail.to)}
-              fill="none"
-              stroke="#d6ad45"
-              strokeWidth={2.5}
-              strokeDasharray="6 5"
-              strokeLinecap="round"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
-            />
-            {/* Where the line leaves the code. */}
-            <circle
-              cx={trail.from.x + trail.from.w}
-              cy={trail.from.y + trail.from.h / 2}
-              r={4.5}
-              fill="#d6ad45"
-              stroke="#202020"
-              strokeWidth={1.5}
-            />
-          </motion.svg>
-        )}
-      </AnimatePresence>
-
-      {/* What the coach is pointing at, named on the thing itself: inside the bottom of a big area's ring, and
-          below a small one (above it when the ring sits low in the workspace). */}
+      {/* What the coach is pointing at, named on the thing itself: inside the bottom of a big area, and below a
+          small one (above it when it sits low in the workspace). */}
       <AnimatePresence>
         {!free && tour.caption && (
           <motion.span
@@ -254,8 +226,7 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
             initial={{ opacity: 0 }}
             animate={{
               opacity: 1,
-              x: big ? at0.x + 16 : at0.x,
-              // Bottom of a big area, clear of the coach's hand at its top-left.
+              x: big ? at0.x + 16 : at0.x + 40,
               y: big
                 ? at0.y + at0.h - 56
                 : at0.y + at0.h + 14 > rootH - 48
@@ -270,7 +241,95 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
         )}
       </AnimatePresence>
 
-      {/* The coach's own hand, with the coach on it, so it never reads as the learner's mouse */}
+      {/* The coach's own arrow, with the coach on it, so it never reads as the learner's mouse. */}
+      {!free && (
+        <motion.div
+          className="absolute left-0 top-0"
+          animate={{ x: tip.x, y: tip.y }}
+          transition={SPRING}
+        >
+          <Arrow up={tip.up} size={28} />
+          <span className="absolute" style={{ left: 18, top: tip.up ? 22 : -42 }}>
+            <CoachMark size="sm" />
+          </span>
+        </motion.div>
+      )}
+    </div>
+  );
+}
+
+/** A lesson's pointer: a ring around each thing it means, the gold marker under the first (or, for a whole area,
+ *  just the marker inside its top-left), and the caption named on the thing itself. */
+function Rings({
+  tour,
+  rects,
+  at0,
+  big,
+  rootH,
+  free,
+  corner,
+}: {
+  tour: TourView;
+  rects: Rect[];
+  at0: Rect;
+  big: boolean;
+  rootH: number;
+  free: boolean;
+  /** The coach is dragging the thing's bottom-right corner: the marker sits on it and follows it. */
+  corner: boolean;
+}) {
+  const { at } = tour;
+  // A ring is for one thing: a line, a tag, an element, a button. A whole area (the editor, the page) gets just
+  // the marker. The size decides, not the kind of target: a button is a region too.
+  const region = !!at && 'region' in at && big;
+  const ringed = !free && !region;
+  // Under the thing it points at, never on it: a marker on the words hid the very words being named. Above it
+  // when there is no room below.
+  const below = at0.y + at0.h + 10;
+  const px = corner ? at0.x + at0.w - 4 : region ? at0.x + 48 : at0.x + Math.min(at0.w / 2, 60);
+  const py = corner
+    ? at0.y + at0.h - 4
+    : region
+      ? at0.y + 48
+      : below + 40 > rootH
+        ? at0.y - 34
+        : below;
+
+  return (
+    <div className="absolute inset-0 z-50 pointer-events-none overflow-hidden">
+      {ringed &&
+        rects.map((r, i) => (
+          <motion.div
+            key={i}
+            className="absolute left-0 top-0 rounded-input border-2 border-coach"
+            animate={{ x: r.x - 4, y: r.y - 4, width: r.w + 8, height: r.h + 8 }}
+            transition={SPRING}
+          />
+        ))}
+
+      <AnimatePresence>
+        {!free && tour.caption && (
+          <motion.span
+            key={tour.caption}
+            className={`absolute left-0 top-0 max-w-[300px] rounded-card border border-ink/10 bg-coach-pale px-3 py-1.5 text-small font-medium text-ink shadow-dropdown ${tour.caption.startsWith('<') ? 'font-mono' : ''}`}
+            initial={{ opacity: 0 }}
+            animate={{
+              opacity: 1,
+              x: big ? at0.x + 16 : at0.x,
+              y: big
+                ? at0.y + at0.h - 56
+                : at0.y + at0.h + 14 > rootH - 48
+                  ? at0.y - 40
+                  : at0.y + at0.h + 14,
+            }}
+            exit={{ opacity: 0 }}
+            transition={SPRING}
+          >
+            {tour.caption}
+          </motion.span>
+        )}
+      </AnimatePresence>
+
       {!free && (
         <motion.div
           className="absolute left-0 top-0"
@@ -282,7 +341,7 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
             animate={{ scale: [1, 1.6, 1], opacity: [0.8, 0.15, 0.8] }}
             transition={{ duration: 1.6, repeat: Infinity }}
           />
-          {/* A gold ring, not an arrow, so it never reads as the learner's own mouse. Centred on the point. */}
+          {/* A gold dot, not an arrow, so it never reads as the learner's own mouse. Centred on the point. */}
           <svg
             width="26"
             height="26"
@@ -300,5 +359,35 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
         </motion.div>
       )}
     </div>
+  );
+}
+
+/** The course intro's arrow, its tip at the point it is placed on: pointing up at what is above it, or down at what is
+ *  below. Gold with a dark edge, so it reads on the dark editor and on a white page alike. */
+function Arrow({ up, size }: { up: boolean; size: number }) {
+  return (
+    <motion.svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      className="absolute drop-shadow-lg"
+      // The tip sits at (3, 2) of the drawing, or at (21, 22) once it is turned to point down.
+      style={
+        up
+          ? { left: -size * 0.125, top: -size * 0.083 }
+          : { left: -size * 0.875, top: -size * 0.917, rotate: 180 }
+      }
+      animate={{ y: up ? [0, 3, 0] : [0, -3, 0] }}
+      transition={{ duration: 1.2, repeat: Infinity, ease: 'easeInOut' }}
+      aria-hidden
+    >
+      <path
+        d="M3 2l15.5 9.2-6.6 1.6 3.9 7.4-2.9 1.5-3.9-7.4L4 18.6z"
+        fill="#d6ad45"
+        stroke="#202020"
+        strokeWidth={1.6}
+        strokeLinejoin="round"
+      />
+    </motion.svg>
   );
 }

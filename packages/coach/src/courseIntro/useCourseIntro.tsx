@@ -28,6 +28,7 @@ import { SuggestedQuestions } from '../shell/SuggestedQuestions';
 import { NORMAL_SPEED, STRIP_LINK } from '../shell/constants';
 import { AppFrame } from './AppFrame';
 import { ScaledCanvas } from './ScaledCanvas';
+import { ScanSweep } from './ScanSweep';
 import { ScenePlayer } from './scenes/ScenePlayer';
 import { estimateLineMs, estimateStepMs } from './timing';
 import { useIntroPlayer } from './useIntroPlayer';
@@ -55,6 +56,10 @@ export interface CourseIntro {
   stage: ReactNode | null;
   /** The preview across the workspace, hiding the editor. */
   wide: boolean;
+  /** On the lesson screen: an animation over the editor, for what the real screen can't show as clearly. */
+  overEditor?: ReactNode;
+  /** On the lesson screen: an effect over the whole workspace, like the coach reading the code and the page. */
+  overWorkspace?: ReactNode;
   /** Set while the intro is on the lesson screen. */
   workspace?: IntroWorkspace;
   /** The learner is asking a question; the intro holds still until they're done. */
@@ -90,6 +95,8 @@ const MINUTES = Math.max(
 const lessonTurn = ({ await: turn, say }: IntroLessonStep) => {
   if (!turn) return null;
   if (turn.tapApp) return `press #${turn.tapApp} in the preview, as this step asks ("${say}")`;
+  if (turn.choose)
+    return `pick an answer to the question ("${say}"), from: ${turn.choose.options.join(' / ')}`;
   return `make the change in the editor that this step asks for ("${say}")`;
 };
 
@@ -482,6 +489,25 @@ export function useCourseIntro({
       </>
     ) : null;
 
+  // On the lesson screen, an animation can sit over the editor, and the coach's reading sweeps over everything.
+  // Both start again on a step's new run, and asking puts them away like the stage's animations.
+  const editorScene = lessonStep?.editorScene;
+  const overEditor =
+    view && editorScene && !asking ? (
+      <div className="absolute inset-0 z-10 bg-code-bg">
+        <ScenePlayer
+          scene={editorScene}
+          run={view.paused ? null : `lesson:${view.index}`}
+          cue={view.cue ?? 0}
+          speed={speed}
+        />
+      </div>
+    ) : undefined;
+  const overWorkspace =
+    view && lessonStep?.scan && !view.paused && !asking ? (
+      <ScanSweep key={`scan:${view.index}`} />
+    ) : undefined;
+
   const lastAnswer = history.at(-1)?.role === 'assistant' ? history.at(-1) : undefined;
   const lastQuestion = busy ? history.at(-1) : lastAnswer ? history.at(-2) : undefined;
   const panel = asking ? (
@@ -517,7 +543,7 @@ export function useCourseIntro({
       <AskBox
         autoFocus
         busy={busy}
-        placeholder="Ask about the app or the course"
+        placeholder="Ask about the app or what you'll learn"
         onEscape={() => leaveAsk()}
         onAsk={(q) => void ask(q)}
       />
@@ -531,6 +557,8 @@ export function useCourseIntro({
     tour,
     stage,
     wide: !view || !!lessonStep?.wide,
+    overEditor,
+    overWorkspace,
     workspace: view
       ? {
           files,
@@ -539,7 +567,8 @@ export function useCourseIntro({
             lesson.notify({ type: 'edit', files: next });
           },
           notify: lesson.notify,
-          typing: view.typing,
+          // Mid-line typing, or a number being retyped: either way the page waits for the finished code.
+          typing: view.typing || !!view.holdPage,
         }
       : undefined,
     asking,

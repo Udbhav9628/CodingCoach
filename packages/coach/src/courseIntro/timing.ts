@@ -20,6 +20,11 @@ const actionMs = (action: IntroAction): number => {
       return MOVE_MS + CLICK_MS;
     case 'type':
       return MOVE_MS + action.text.length * TYPE_MS_PER_CHAR + TYPE_TAIL_MS;
+    case 'set':
+    case 'finish':
+      return 0;
+    case 'paste':
+      return MOVE_MS + CLICK_MS;
   }
 };
 

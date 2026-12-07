@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   STRIP_LINK,
+  TourChoices,
   TourEnd,
   type CourseIntro,
   type DockMoment,
@@ -68,7 +69,8 @@ export function useCoachStrip({ pointer, courseIntro, help, onReplayTour, onShow
       setDismissed(true);
     }
   };
-  // What the moment needs under the coach's line, inside the strip: asking, an answer's replies, the recap.
+  // What the moment needs under the coach's line, inside the strip: asking, an answer's replies, the answers
+  // to the coach's question, the recap.
   const panel = courseIntro?.asking ? (
     courseIntro.panel
   ) : help.open ? (
@@ -89,6 +91,8 @@ export function useCoachStrip({ pointer, courseIntro, help, onReplayTour, onShow
         </div>
       )}
     </>
+  ) : touring && pointer!.choices ? (
+    <TourChoices choices={pointer!.choices} />
   ) : touring && pointer!.isLast ? (
     <TourEnd tour={pointer!} />
   ) : undefined;

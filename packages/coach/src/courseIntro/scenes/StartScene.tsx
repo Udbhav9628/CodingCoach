@@ -13,6 +13,7 @@ const FILES = [
   { name: 'api/quiz.js', part: 1 },
   { name: 'schema.sql', part: 2 },
 ];
+
 /** Frames between one file appearing and the next. */
 const FILE_EVERY = 12;
 /** Frames after "empty folder" before the first file appears, so the folder is seen empty first. */
@@ -42,7 +43,7 @@ function OwnApp({ shown, age, online }: { shown: number; age: number | null; onl
       <div
         style={{
           width: '100%',
-          height: 300,
+          height: 280,
           borderRadius: 16,
           border: `2px ${filling ? 'solid' : 'dashed'} var(--color-line)`,
           background: 'var(--color-paper)',
@@ -135,6 +136,10 @@ function OwnApp({ shown, age, online }: { shown: number; age: number | null; onl
   );
 }
 
+/** The scene is 1280 × 720: the picture sits in the top part and the closing line under it, never on it. */
+const CONTENT_TOP = 120;
+const CLOSING_TOP = 560;
+
 /** The way ahead: the four parts again, an empty folder that becomes the learner's own app online, and where
  *  lesson 1 starts. */
 export function StartScene({ beats }: SceneProps) {
@@ -156,21 +161,39 @@ export function StartScene({ beats }: SceneProps) {
       style={{
         ...sceneText,
         background: 'var(--color-ivory)',
-        alignItems: 'center',
-        justifyContent: 'center',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 110, marginBottom: 70 }}>
+      <div
+        style={{
+          position: 'absolute',
+          top: CONTENT_TOP,
+          left: 0,
+          right: 0,
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'flex-start',
+          gap: 90,
+        }}
+      >
         <PartsStack
           shown={layers}
-          width={540}
+          width={520}
           lit={here > 0 ? 0 : undefined}
           note={{ text: 'Lesson 1 starts here', progress: here }}
         />
         <OwnApp shown={folder} age={age} online={online} />
       </div>
       <div
-        style={{ position: 'absolute', bottom: 50, fontSize: 44, fontWeight: 700, ...rise(ready) }}
+        style={{
+          position: 'absolute',
+          top: CLOSING_TOP,
+          left: 0,
+          right: 0,
+          textAlign: 'center',
+          fontSize: 44,
+          fontWeight: 700,
+          ...rise(ready),
+        }}
       >
         Ready? Let&apos;s start.
       </div>

@@ -15,3 +15,4 @@ export * from './shell/CoachMark';
 export { STRIP_INPUT, STRIP_LINK, STRIP_OPTION } from './shell/constants';
 export { formatContent, useRevealAfterTyping } from './shell/speechText';
 export * from './tour/TourEnd';
+export * from './tour/TourChoices';

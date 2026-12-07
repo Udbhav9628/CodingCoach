@@ -5,8 +5,8 @@ import { PartIcon } from './PartIcon';
 import { rise, sceneText, useArrive, useBeatAge, type SceneProps } from './sceneMotion';
 import { PART_CENTRES, Travelling, useTravel } from './Travelling';
 
-// Beats: "clicks Generate" (front end), "go to the back end" (back end), "saved in the database" (database),
-// "open the quiz" (deployment). The whole journey is drawn here, not played in the app beside it: a live app
+// Beats: "clicked Generate" (front end), "On the back end" (back end), "The database saved" (database),
+// "deployed" (deployment). The whole journey is drawn here, not played in the app beside it: a live app
 // under a drawing hid the very button being talked about. Each part stands in the column it had in the four
 // parts scene, so the learner finds it where they saw it first.
 
@@ -25,9 +25,10 @@ const TRAVEL = 30;
 const LINE_Y = 250;
 
 // The scene is 1280 × 720: four columns, one per part, each a picture with its label under it.
-const LAPTOP = { left: 30, top: 150, width: 260, height: 200 };
+const LAPTOP = { left: 30, top: 135, width: 260, height: 230 };
 const SERVER = { left: 395, top: 150, width: 170, height: 200 };
-const DATABASE = { left: 715, top: 155, width: 170, height: 190 };
+// Drawn at its drawing's own size, so the cylinder isn't scaled off-centre from the badge on it.
+const DATABASE = { left: 715, top: 150, width: 170, height: 200 };
 const PHONE = { left: 1055, top: 126, width: 130, height: 240 };
 const LABEL_TOP = 410;
 const LABEL_WIDTH = 290;

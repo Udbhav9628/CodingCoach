@@ -46,32 +46,33 @@ const PREVIEW_RUNTIME = String.raw`
 
   var style = document.createElement('style');
   style.textContent =
-    // The coach's pointer: a thin coach-gold outline with a faint halo, small enough to read as one mark.
-    '.__coach-ring{outline:2px solid #d6ad45!important;outline-offset:4px;border-radius:8px;' +
-    'box-shadow:0 0 0 7px rgba(214,173,69,.16)!important;animation:__coachPulse 1.8s ease-in-out infinite}' +
-    '@keyframes __coachPulse{0%,100%{box-shadow:0 0 0 7px rgba(214,173,69,.2)}50%{box-shadow:0 0 0 7px rgba(214,173,69,.06)}}' +
-    '#__coach-finger{position:fixed;z-index:2147483647;font-size:20px;pointer-events:none;' +
-    'animation:__coachNudge 1.1s ease-in-out infinite}' +
-    '@keyframes __coachNudge{0%,100%{transform:translateX(0)}50%{transform:translateX(-6px)}}' +
+    // The coach's pointer: a gold arrow beside the element, never a mark drawn on it, which read as a broken page.
+    '#__coach-arrow{position:fixed;z-index:2147483647;width:28px;height:28px;pointer-events:none;' +
+    'filter:drop-shadow(0 2px 4px rgba(0,0,0,.25));animation:__coachBob 1.2s ease-in-out infinite}' +
+    '#__coach-arrow.down{transform:rotate(180deg);animation-name:__coachBobDown}' +
+    '@keyframes __coachBob{0%,100%{translate:0 0}50%{translate:0 3px}}' +
+    '@keyframes __coachBobDown{0%,100%{translate:0 0}50%{translate:0 -3px}}' +
     // Hover: quieter than the coach's ring, so the two never read as the same signal.
     '.__hover-ring{outline:2px solid rgba(250,204,21,.85)!important;outline-offset:3px;border-radius:8px}';
   document.head.appendChild(style);
 
-  var finger = null;
+  var arrow = null;
   var pointedAt = null;
 
-  var placeFinger = function () {
-    if (!finger || !pointedAt) return;
+  // The arrow's tip under the middle of the element, pointing up at it; over it, pointing down, when the element
+  // sits too low on the page for the arrow to show below it.
+  var placeArrow = function () {
+    if (!arrow || !pointedAt) return;
     var r = pointedAt.getBoundingClientRect();
-    finger.style.left = r.right + 10 + 'px';
-    finger.style.top = r.top + r.height / 2 - 13 + 'px';
+    var x = r.left + Math.min(r.width / 2, 60);
+    var down = r.bottom + 40 > window.innerHeight;
+    arrow.classList.toggle('down', down);
+    arrow.style.left = (down ? x - 24.5 : x - 3.5) + 'px';
+    arrow.style.top = (down ? r.top - 32 : r.bottom + 4) + 'px';
   };
 
   var clearPoint = function () {
-    document.querySelectorAll('.__coach-ring').forEach(function (el) {
-      el.classList.remove('__coach-ring');
-    });
-    if (finger) { finger.remove(); finger = null; }
+    if (arrow) { arrow.remove(); arrow = null; }
     pointedAt = null;
   };
 
@@ -94,28 +95,28 @@ const PREVIEW_RUNTIME = String.raw`
     try { return document.querySelector(selector); } catch (e) { return null; }
   };
 
-  var point = function (selector, withFinger) {
+  var point = function (selector) {
     clearPoint();
     if (!selector) return;
     var el = find(selector);
     if (!el) return;
-    el.classList.add('__coach-ring');
     pointedAt = el;
-    if (withFinger) {
-      finger = document.createElement('div');
-      finger.id = '__coach-finger';
-      finger.textContent = '👈';
-      document.body.appendChild(finger);
-      placeFinger();
-    }
+    arrow = document.createElement('div');
+    arrow.id = '__coach-arrow';
+    arrow.innerHTML =
+      '<svg viewBox="0 0 24 24" width="28" height="28"><path d="M3 2l15.5 9.2-6.6 1.6 3.9 7.4-2.9 1.5-3.9-7.4L4 18.6z" ' +
+      'fill="#d6ad45" stroke="#202020" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    document.body.appendChild(arrow);
+    el.scrollIntoView({ block: 'nearest' });
+    placeArrow();
   };
 
-  window.addEventListener('resize', placeFinger);
-  window.addEventListener('scroll', placeFinger, true);
+  window.addEventListener('resize', placeArrow);
+  window.addEventListener('scroll', placeArrow, true);
   // The app repaints itself constantly (every render swaps text nodes), which
-  // moves the element the finger is tracking — so re-place it on any mutation.
+  // moves the element the arrow is tracking — so re-place it on any mutation.
   try {
-    new MutationObserver(placeFinger).observe(document.body, {
+    new MutationObserver(placeArrow).observe(document.body, {
       childList: true, subtree: true, characterData: true,
     });
   } catch (e) {}
@@ -153,11 +154,27 @@ const PREVIEW_RUNTIME = String.raw`
     if (!data || !data.__coachCmd) return;
 
     if (data.type === 'point') {
-      point(data.selector, !!data.finger);
+      point(data.selector);
     }
 
     if (data.type === 'highlight') {
       highlight(data.selectors);
+    }
+
+    // The coach dragging a box's corner: it grows the way it does under the learner's mouse, eased, not at once.
+    if (data.type === 'drag') {
+      var box = find(data.selector);
+      if (box) {
+        var from = box.offsetHeight;
+        var started = performance.now();
+        var grow = function (now) {
+          var t = Math.min(1, (now - started) / 900);
+          var eased = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+          box.style.height = from + data.by * eased + 'px';
+          if (t < 1) requestAnimationFrame(grow);
+        };
+        requestAnimationFrame(grow);
+      }
     }
 
     // The tour pointer lives outside this sandbox, so it asks where an

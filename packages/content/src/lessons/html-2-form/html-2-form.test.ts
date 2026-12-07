@@ -9,7 +9,14 @@ const task = findTopic('html-2-form')!.exercises![0];
 const project = task.appProject!;
 const steps = project.tour!.steps;
 const start = project.tour!.start!;
-const page = (n: number) => filesAt(steps, n, start).find((f) => f.name === 'index.html')!.content;
+const fileAt = (n: number, name: string) =>
+  filesAt(steps, n, start).find((f) => f.name === name)?.content;
+const page = (n: number) => fileAt(n, 'index.html')!;
+/** The page the preview shows after step `n`: index.html, or the coach's practice page while it works there. */
+const shown = (n: number) => {
+  const html = filesAt(steps, n, start).filter((f) => f.language === 'html');
+  return (html.find((f) => f.name === 'index.html') ?? html[0])!.content;
+};
 
 // The two types of tags: a void tag is one tag on its own, every other tag goes on in pairs.
 const VOID = new Set(['input']);
@@ -35,10 +42,8 @@ describe('Lesson 2 tour', () => {
       const targets = [step.at, ...(step.cues ?? []).map((c) => c.at)];
       for (const at of targets) {
         if (!at || !('line' in at)) continue;
-        const { line: text, part } = at as { line: string; part?: string };
-        const line = page(i + 1)
-          .split('\n')
-          .find((l) => l.includes(text));
+        const { line: text, part, file } = at as { line: string; part?: string; file: string };
+        const line = (fileAt(i + 1, file) ?? '').split('\n').find((l) => l.includes(text));
         expect(line, `${step.id}: ${text}`).toBeDefined();
         if (part) expect(line, `${step.id}: ${part}`).toContain(part);
       }
@@ -49,7 +54,7 @@ describe('Lesson 2 tour', () => {
     steps.forEach((step, i) => {
       const html = step.preview
         ? step.preview.find((f) => f.name === 'index.html')!.content
-        : page(i + 1);
+        : shown(i + 1);
       const doc = new DOMParser().parseFromString(html, 'text/html');
       const targets = [step.at, ...(step.cues ?? []).map((c) => c.at)];
       for (const at of targets) {
@@ -70,11 +75,15 @@ describe('Lesson 2 tour', () => {
     });
   });
 
-  it('removes its own lines, and hands over the Lesson 1 page with room for the form', () => {
-    const handed = project.files.find((f) => f.name === 'index.html')!.content;
-    expect(handed).toBe(
-      htmlPage(inBody(MAKE_QUIZ_LESSON_1)).replace('    <p>One unit', '    \n    <p>One unit'),
-    );
+  it('demonstrates on its own practice page, and hands back the Lesson 1 page untouched', () => {
+    expect(project.files).toEqual([
+      { name: 'index.html', language: 'html', content: htmlPage(inBody(MAKE_QUIZ_LESSON_1)) },
+    ]);
+    steps.forEach((s, i) => {
+      if (s.type) expect(s.type.file, s.id).toBe('practice.html');
+      if (s.wrap) expect(s.wrap.file, s.id).toBe('practice.html');
+      if (s.practice) expect(fileAt(i + 1, 'index.html'), s.id).toBeUndefined();
+    });
     steps.forEach((s) => {
       const code = s.type?.code ?? '';
       expect(code).not.toContain('Title');

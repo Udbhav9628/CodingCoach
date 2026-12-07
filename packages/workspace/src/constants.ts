@@ -22,6 +22,9 @@ export const DRAFT_VERSION = 3;
 
 export const DRAFT_MAX_BYTES = 200_000;
 
+/** Where the learner's choice of a docked or floating preview is kept. */
+export const PREVIEW_LAYOUT_KEY = 'coding-coach:preview-layout';
+
 export const UNDO_TIP_MAC = 'Tip: press ⌘Z to undo your last change (⇧⌘Z to redo).';
 export const UNDO_TIP_OTHER = 'Tip: press Ctrl+Z to undo your last change (Ctrl+Y to redo).';
 

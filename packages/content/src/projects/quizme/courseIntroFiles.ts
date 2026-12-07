@@ -92,8 +92,11 @@ generate.addEventListener("click", () => {
 
 const js = (content: string): IntroFile => ({ name: 'script.js', language: 'javascript', content });
 
-/** The form with its live count: the learner raises the minimum from 120 to 200. */
-export const INTRO_FORM_FILES: IntroFile[] = [html(SHORT_NOTES), CSS, js(count(120))];
+/** The count under the notes, as the coach writes it into the empty script. */
+export const INTRO_COUNT_CODE = count(120);
+
+/** The form with an empty script: the coach writes the count, then raises its minimum from 120 to 200. */
+export const INTRO_FORM_FILES: IntroFile[] = [html(SHORT_NOTES), CSS, js('')];
 
 /** The form with Generate wired up, and a bug that throws no error: the title check is the wrong way round. */
 export const INTRO_STUCK_FILES: IntroFile[] = [html(LONG_NOTES), CSS, js(generate('!=='))];

@@ -14,6 +14,7 @@ export const QUIZME_RULES = [
   "Make a quiz needs a title, the maker's name, and at least 120 characters of notes. It writes 5 or 10 questions, each with four options and one right answer.",
   'In this sample, Generate always writes the same DBMS questions, whatever notes are pasted. In the real app, the notes go to an AI, which writes questions from them.',
   'Before publishing, the maker can edit a question (its words, its options and which one is right), delete it, or regenerate them all. Publish gives the quiz a link.',
+  "In this sample, Share on WhatsApp opens a made-up class group chat (CSE 2nd year), the way Riya's friends see it: her message with the quiz link. Tapping the link opens the quiz as a friend would.",
   'A player opens the link, types their name, and answers one question at a time. The answers are shown only at the end.',
   'The score is how many they got right. The rank counts the players with a higher score; a player who ties goes below the ones who played first. The result says how far they are behind the next player up.',
   'A newly published quiz has nobody on its leaderboard yet. The sample quiz, DBMS Unit 3 by Riya, already has 23 players.',
@@ -73,7 +74,8 @@ const QUESTIONS = [
   },
 ];
 
-const NOTES = `Normalization is the process of organizing data to reduce redundancy. 1NF: every column holds atomic values. 2NF: in 1NF and no partial dependency on a composite key (a primary key made of two or more columns). 3NF: in 2NF and no transitive dependency.
+/** Riya's DBMS notes, the sample the create form starts with and the intro pastes in. */
+export const NOTES = `Normalization is the process of organizing data to reduce redundancy. 1NF: every column holds atomic values. 2NF: in 1NF and no partial dependency on a composite key (a primary key made of two or more columns). 3NF: in 2NF and no transitive dependency.
 
 ACID properties: Atomicity (all or nothing), Consistency, Isolation (transactions don't see each other's half-done work), Durability (a saved change survives a crash).
 
@@ -231,10 +233,35 @@ const HTML = `<!DOCTYPE html>
             <h1 class="page-title center">Your quiz is live</h1>
             <p class="sub center" id="publishedMeta"></p>
             <label class="linkbox"><span class="sr">Quiz link</span><input class="mono" id="quizLink" readonly /><button id="copyBtn" type="button">Copy</button></label>
-            <a class="btn btn--dark btn--block" id="whatsappBtn" href="#play">Share on WhatsApp</a>
+            <a class="btn btn--dark btn--block" id="whatsappBtn" href="#chat">Share on WhatsApp</a>
             <a class="btn btn--light btn--block" id="takeItBtn" href="#play">Take it yourself</a>
           </div>
           <p class="muted small center">No account means no way back to this quiz, so save the link. <a class="link" href="#create">Make another</a></p>
+        </div>
+      </section>
+
+      <section class="view" id="view-chat">
+        <div class="chat">
+          <div class="chat__head">
+            <span class="chat__back" aria-hidden="true">‹</span>
+            <span class="chat__av">CSE</span>
+            <div class="grow"><b>CSE 2nd year</b><p>Riya, Aman, Priya and 61 others</p></div>
+            <span class="chat__icons" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span>
+          </div>
+          <div class="chat__body">
+            <p class="chat__day">Today</p>
+            <p class="bubble"><b style="color:#7c3aed">Priya</b>DBMS exam on Monday. Is anyone revising?<span class="bubble__time">7:41 pm</span></p>
+            <p class="bubble bubble--out">Same. Haven't started yet.<span class="bubble__time">7:42 pm ✓✓</span></p>
+            <div class="bubble" id="chatMessage">
+              <b id="chatFrom" style="color:#c2410c"></b>
+              <a class="chat__link" id="chatLink" href="#play">
+                <span class="chat__thumb">quizme<span class="chat__dot"></span></span>
+                <span class="chat__meta"><b id="chatTitle"></b><span class="muted small" id="chatAbout"></span><span class="mono" id="chatUrl"></span></span>
+              </a>
+              I made a quiz from my notes. Try it!<span class="bubble__time">7:45 pm</span>
+            </div>
+          </div>
+          <div class="chat__bar" aria-hidden="true"><span class="chat__input">Message</span><span class="chat__send">➤</span></div>
         </div>
       </section>
 
@@ -423,6 +450,30 @@ main { padding: 0 clamp(16px, 3vw, 32px) 64px; }
 .linkbox input { flex: 1; min-width: 0; border: 0; background: transparent; font-size: 14px; outline: none; }
 .linkbox button { height: 40px; padding: 0 18px; border: 0; border-radius: 999px; background: #fff; font-size: 14px; font-weight: 500; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 
+/* The class group chat the link is shared in, on a friend's phone: a familiar chat app's layout in our own
+   colours, phone-sized on any screen. */
+.chat { max-width: 400px; height: 640px; margin: 12px auto 0; display: flex; flex-direction: column; border-radius: 28px; overflow: hidden; background: #f1ede6; box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 24px 60px rgba(0,0,0,.12); }
+.chat__head { display: flex; align-items: center; gap: 10px; padding: 14px; background: #1c1f22; color: #fff; }
+.chat__head p { margin: 2px 0 0; font-size: 12px; color: rgba(255,255,255,.65); }
+.chat__back { font-size: 28px; line-height: 1; }
+.chat__av { width: 38px; height: 38px; flex-shrink: 0; border-radius: 50%; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; }
+.chat__icons { display: flex; gap: 16px; opacity: .85; }
+.chat__body { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px 14px 10px 18px; background-color: #f1ede6; background-image: radial-gradient(rgba(0,0,0,.06) 1px, transparent 1px); background-size: 16px 16px; overflow: hidden; }
+.chat__day { align-self: center; margin: 0 0 6px; padding: 4px 10px; border-radius: 8px; background: #fff; font-size: 12px; color: var(--muted); }
+.bubble { position: relative; max-width: 82%; margin: 0; padding: 7px 10px 20px; border-radius: 0 12px 12px 12px; background: #fff; font-size: 14.5px; line-height: 1.4; box-shadow: 0 1px 1px rgba(0,0,0,.08); }
+.bubble::before { content: ""; position: absolute; top: 0; left: -8px; border-style: solid; border-width: 0 8px 9px 0; border-color: transparent #fff transparent transparent; }
+.bubble > b { display: block; margin-bottom: 2px; font-size: 13px; }
+.bubble__time { position: absolute; right: 9px; bottom: 4px; font-size: 11px; color: var(--muted); }
+.bubble--out { align-self: flex-end; border-radius: 12px 0 12px 12px; background: #ffe6d9; }
+.bubble--out::before { left: auto; right: -8px; border-width: 0 0 9px 8px; border-color: transparent transparent transparent #ffe6d9; }
+.chat__link { display: block; margin: 4px 0 6px; border-radius: 8px; overflow: hidden; background: #f6f6f4; color: var(--ink); text-decoration: none; }
+.chat__thumb { display: flex; align-items: center; justify-content: center; gap: 3px; height: 84px; background: var(--ink); color: #fff; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
+.chat__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); align-self: flex-end; margin-bottom: 30px; }
+.chat__meta { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; }
+.chat__meta .mono { font-size: 12px; color: var(--accent); }
+.chat__bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px 12px; }
+.chat__input { flex: 1; padding: 10px 16px; border-radius: 999px; background: #fff; color: var(--muted); font-size: 14px; }
+.chat__send { width: 40px; height: 40px; border-radius: 50%; background: #1c1f22; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 14px; }
 .phone { max-width: 480px; margin: 0 auto; padding-top: 12px; display: flex; flex-direction: column; gap: 12px; }
 /* On a phone the two columns melt into one list, in the order a player reads it; side by side once there is room. */
 .col { display: contents; }
@@ -619,6 +670,13 @@ const drawPublished = () => {
   $("copyBtn").textContent = "Copy";
 };
 
+const drawChat = () => {
+  $("chatFrom").textContent = quiz.maker;
+  $("chatTitle").textContent = quiz.title;
+  $("chatUrl").textContent = quiz.link;
+  $("chatAbout").textContent = quiz.maker + " challenged you · " + quiz.questions.length + " questions";
+};
+
 const drawPlay = () => {
   const rows = ranked().filter((p) => !p.you).slice(0, 3);
   $("challengerAv").textContent = initial(quiz.maker);
@@ -662,7 +720,7 @@ const drawResult = () => {
   $("shareScore").textContent = "Share score";
 };
 
-const draw = { home: () => {}, create: drawCreate, review: drawReview, published: drawPublished, play: drawPlay, question: drawQuestion, result: drawResult };
+const draw = { home: () => {}, create: drawCreate, review: drawReview, published: drawPublished, chat: drawChat, play: drawPlay, question: drawQuestion, result: drawResult };
 const STEP_CHIP = { create: "Step 1 of 2", review: "Step 2 of 2" };
 const PLAYER_VIEWS = ["play", "question", "result"];
 
@@ -676,6 +734,8 @@ const route = () => {
   $("stepChip").hidden = !STEP_CHIP[view];
   $("stepChip").textContent = STEP_CHIP[view] || "";
   $("topLinks").hidden = PLAYER_VIEWS.includes(view);
+  // The group chat is another app on the friend's phone, so QuizMe's own bar isn't over it.
+  document.querySelector(".top").style.display = view === "chat" ? "none" : "";
   document.querySelectorAll("[data-nav]").forEach((a) => (a.dataset.nav === view ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
 };
 const go = (view) => { if (location.hash === "#" + view) route(); else location.hash = view; };
@@ -822,9 +882,15 @@ const setValue = (el, value) => {
 // An element that isn't on the page is skipped, so the cursor never stalls on it.
 const perform = async (a, speed, id) => {
   if (a.do === "wait") return sleep(a.ms / speed);
+  if (a.do === "set") { const box = document.querySelector(a.into); if (box) setValue(box, a.text); return; }
+  // The rest of the quiz played with the sample answers, and the result opened: getting to the end without
+  // answering every question on screen.
+  if (a.do === "finish") { player.answers = AMAN.slice(); finished = true; go("result"); return; }
   const el = await moveTo(a.on || a.into, speed);
   if (!el || a.do === "hover") return;
   if (a.do === "click") { ripple(); await sleep(160 / speed); el.click(); await sleep(260 / speed); }
+  // Pasted, not typed: the cursor goes to the box, and the whole text lands at once.
+  if (a.do === "paste") { ripple(); await sleep(200 / speed); setValue(el, a.text); await sleep(300 / speed); }
   if (a.do === "type") {
     el.classList.add("__active");
     setValue(el, "");

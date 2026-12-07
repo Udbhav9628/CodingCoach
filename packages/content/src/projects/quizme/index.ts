@@ -13,5 +13,5 @@ export {
   QUIZME_SAMPLE,
   quizmeAppPiece,
 } from './quizmeApp';
-export { MAKE_QUIZ_TEXT } from './makeQuizScreen';
+export { MAKE_QUIZ_FORM_PIECES, MAKE_QUIZ_TEXT } from './makeQuizScreen';
 export { INTRO_TARGET_IDS, INTRO_VIEWS, QUIZME_TARGETS, type IntroTargetId } from './quizmeTargets';

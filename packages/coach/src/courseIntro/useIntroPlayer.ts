@@ -85,6 +85,7 @@ export function useIntroPlayer(
     };
     let stop: () => void;
     let stopCues = () => {};
+    let left = false;
     if (muted) {
       const hold = holdFor(step.voice) / speed;
       const begun = performance.now();
@@ -109,6 +110,8 @@ export function useIntroPlayer(
         audio.pause();
       };
       audio.play().catch(() => {
+        // Leaving the step before the clip started rejects it too; that line must not be said after all.
+        if (left) return;
         // Autoplay refused or the file is missing: the browser's voice still gets the line said.
         stopCues();
         stop = speak(step.voice, finish, { rate: speed, onPosition: reached });
@@ -117,6 +120,7 @@ export function useIntroPlayer(
       stop = speak(step.voice, finish, { rate: speed, onPosition: reached });
     }
     return () => {
+      left = true;
       stopCues();
       stop();
     };

@@ -16,6 +16,8 @@ export interface TourView {
   /** How many of the step's cue words have been said, for an animation that moves on with them. */
   cue?: number;
   at?: TourTarget;
+  /** The coach dragging a box's corner on the page, while its cue is said. `id` is new for each time it's said. */
+  drag?: { app: string; by: number; id: string };
   typing: boolean;
   /** `none`: nothing is being pointed at, so nothing dims (a reply with no target). */
   focus: TourRegion | 'none';
@@ -27,6 +29,9 @@ export interface TourView {
   over: boolean;
   chapters: { label: string; index: number }[];
   yourTurn: boolean;
+  /** The step's question, while it waits for an answer: the options, the ones already found wrong, and the
+   *  pick. */
+  choices?: { options: string[]; wrong: number[]; onPick: (i: number) => void };
   openFile?: string;
   /** The preview across the workspace, hiding the editor. */
   wide?: boolean;

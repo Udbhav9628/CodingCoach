@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { MAKE_QUIZ_TEXT, QUIZME_COLORS, QUIZME_DOMAIN } from '@coding-coach/content';
 import { Marked } from '../../courseIntro/scenes/Marked';
 import { MakeQuizAround } from './MakeQuizAround';
+import { SceneLabel, type SceneLabelProps } from './SceneLabel';
 
 // QuizMe's Make a quiz page in a browser, drawn so its words can lift out of the page and then lose their CSS
 // without anything jumping: each line slides from its place on the page, to the middle, to where the browser
@@ -40,18 +41,6 @@ const LEADING = [
   { styled: 1.4, plain: 1.4 },
 ];
 export const plainLeading = (i: number) => LEADING[i].plain;
-
-/** Where each lifted line sits in the scene: its middle, and roughly where its words start and end. For the
- *  labels that point at it from outside the page. */
-export const LIFTED_IN_SCENE = STYLED.map((spot, i) => {
-  const half = [315, 245, 322][i];
-  const middle = PAGE.x + PAGE.w / 2;
-  return {
-    y: PAGE.y + PAGE.bar + spot.y + (spot.size * LEADING[i].styled) / 2,
-    left: middle - half,
-    right: middle + half,
-  };
-});
 
 /** Each line's colour on the page, going to the browser's black. */
 const COLORS = [QUIZME_COLORS.ink, QUIZME_COLORS.soft, QUIZME_COLORS.muted];
@@ -94,6 +83,8 @@ interface MakeQuizDrawingProps {
   noCss?: number;
   /** Where the browser sits across the scene, when it moves aside. */
   frame?: { x: number; w: number };
+  /** Labels on the lines, by the index of the line each names. */
+  labels?: (SceneLabelProps & { line: number })[];
 }
 
 /** The Make a quiz page, or its words alone: the heading, the line under it, the tip. */
@@ -104,6 +95,7 @@ export function MakeQuizDrawing({
   marked = 0,
   noCss = 0,
   frame,
+  labels = [],
 }: MakeQuizDrawingProps) {
   const styled = 1 - plain;
   // The type switches to the browser's own halfway through, while the lines are on the move.
@@ -119,7 +111,6 @@ export function MakeQuizDrawing({
         width,
         height: PAGE.h,
         borderRadius: 16,
-        overflow: 'hidden',
         background: 'var(--color-paper)',
         border: '1px solid var(--color-line)',
         boxShadow: 'var(--shadow-panel)',
@@ -133,6 +124,7 @@ export function MakeQuizDrawing({
           height: PAGE.bar,
           padding: '0 16px',
           borderBottom: '1px solid var(--color-line)',
+          borderRadius: '16px 16px 0 0',
           background: 'var(--color-subtle)',
           fontFamily: 'var(--font-sans)',
         }}
@@ -176,6 +168,7 @@ export function MakeQuizDrawing({
           position: 'absolute',
           inset: 0,
           top: PAGE.bar,
+          borderRadius: '0 0 16px 16px',
           // The page's grey is CSS too: with no CSS, the browser's page is white.
           background: mix(QUIZME_COLORS.bg, styled, 'var(--color-paper)'),
         }}
@@ -212,6 +205,11 @@ export function MakeQuizDrawing({
             >
               <Ring p={rings[i] ?? 0}>
                 <Marked progress={marked}>{part.text}</Marked>
+                {labels
+                  .filter((label) => label.line === i)
+                  .map(({ line, ...label }) => (
+                    <SceneLabel key={`${line}-${label.text}`} {...label} />
+                  ))}
               </Ring>
             </div>
           );

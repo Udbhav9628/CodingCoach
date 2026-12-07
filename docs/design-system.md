@@ -117,7 +117,7 @@ Not everything is rounded.
 
 ## Shadow
 
-`shadow-panel` and `shadow-dropdown`, used sparingly.
+`shadow-panel` and `shadow-dropdown`, used sparingly. `shadow-float` is only for the preview when the learner floats it as a card over the dark editor: a lighter shadow does not show on `code-bg`.
 
 ## Layout
 

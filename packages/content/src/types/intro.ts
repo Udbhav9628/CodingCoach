@@ -1,13 +1,21 @@
 import type { TourStep } from './tour';
 
-/** The screens of the mock QuizMe app the intro walks through: the maker's (home to published), then the player's. */
-export type IntroView = 'home' | 'create' | 'review' | 'published' | 'play' | 'question' | 'result';
+/** The screens of the mock QuizMe app the intro walks through: the maker's (home to published), the class group chat
+ *  the link is shared in, then the player's. */
+export type IntroView =
+  'home' | 'create' | 'review' | 'published' | 'chat' | 'play' | 'question' | 'result';
 
 /** One thing the instructor does in the app while talking: a cursor glides to the element and acts on it. */
 export type IntroAction =
   | { do: 'hover'; on: string }
   | { do: 'click'; on: string }
   | { do: 'type'; into: string; text: string }
+  /** Fills or empties a box at once, with no cursor: the screen set the way the line needs it. */
+  | { do: 'set'; into: string; text: string }
+  /** The cursor goes to the box, and the text lands in it at once, the way pasting does. */
+  | { do: 'paste'; into: string; text: string }
+  /** The rest of the quiz is played with the sample answers, and the result opens. */
+  | { do: 'finish' }
   | { do: 'wait'; ms: number };
 
 /** Something in the app the coach can name when it acts on its own (answering a question), so the model picks
@@ -26,7 +34,21 @@ export interface IntroTarget {
 }
 
 /** An animation the coach plays while it talks (drawn with Remotion). It moves on at its step's cue words. */
-export type IntroScene = 'promise' | 'fourParts' | 'partsInApp' | 'knowsYou' | 'start';
+export type IntroScene =
+  | 'promise'
+  | 'fourParts'
+  | 'partsInApp'
+  | 'knowsYou'
+  | 'start'
+  /** What is learned here and what is skipped: no syntax by heart or boilerplate; how the parts connect, and
+   *  the code that matters. */
+  | 'whatYouLearn'
+  /** Over the editor: a question to the coach typed in the learner's own words. */
+  | 'askCoach'
+  /** Over the editor: a lesson's two halves, the coach writing first, then the learner. */
+  | 'lessonFlow'
+  /** Over the editor: AI writes code fast, and the learner still has to direct it, check it and fix it. */
+  | 'aiCode';
 
 /** A moment in a line, timed to when `word` is said: the step's animation moves on to its next part, and the
  *  instructor may act in the app or ring something else. */
@@ -74,4 +96,9 @@ export type IntroLessonStep = TourStep & {
   files?: IntroFile[];
   /** What covers the preview: the finished app on one screen, or an animation. */
   cover?: { view: IntroView } | { scene: IntroScene };
+  /** An animation over the editor, for showing something the real screen can't show as clearly, like asking
+   *  the coach. Drawn, not the real UI, so it plays the same every time. */
+  editorScene?: IntroScene;
+  /** A light sweep over the code and the page as the step starts: the coach reading them. */
+  scan?: true;
 };

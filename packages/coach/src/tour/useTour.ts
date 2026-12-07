@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import {
-  filesAt,
+  filesAtStart,
   typedPieces,
   type TourStep,
   type TourRegion,
@@ -18,13 +18,16 @@ import {
   AUDIO_DIR,
   TICK_MS,
   CHARS_PER_TICK,
+  LINE_BREAK_TICKS,
+  RETYPE_MS,
   SETTLE_MS,
   NEXT_GAP_MS,
   NUDGE_AFTER_MS,
   EDIT_SETTLE_MS,
+  TYPED_SETTLE_MS,
 } from '../constants';
 
-type Phase = 'main' | 'nudge' | 'nudge2' | 'success';
+type Phase = 'main' | 'nudge' | 'nudge2' | 'wrong' | 'success';
 interface Clip {
   file: string;
   cues: number[];
@@ -54,6 +57,31 @@ const stepChars = (step: TourStep) =>
   typedPieces(step).reduce((n, piece) => n + piece.code.length, 0);
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+/** The text a retype passes through, one keystroke at a time: from `from`, deleting what differs from `to`, then
+ *  typing `to`'s part in. The end they share stays, but only from a sign on, so `120` to `200` is retyped whole
+ *  (a person selects the number), while `<h1>` to `<h2>` changes just the digit before `>`. */
+export function retypeStates(from: string, to: string): string[] {
+  let same = 0;
+  while (same < from.length && same < to.length && from[same] === to[same]) same++;
+  let end = 0;
+  while (
+    end < from.length - same &&
+    end < to.length - same &&
+    from[from.length - 1 - end] === to[to.length - 1 - end]
+  )
+    end++;
+  while (end > 0 && /\w/.test(from[from.length - end])) end--;
+  const tail = from.slice(from.length - end);
+  const head = to.slice(0, to.length - end);
+  const states: string[] = [];
+  for (let n = from.length - end - 1; n >= same; n--) states.push(from.slice(0, n) + tail);
+  for (let n = same + 1; n <= head.length; n++) states.push(head.slice(0, n) + tail);
+  return states;
+}
+
+/** How many characters a tick types: uneven, like a person's bursts, but the same every run. */
+const burst = (i: number, per: number) => (per > 2 ? per : 1 + ((i * 7 + 3) % 3));
+
 /** How long a caption holds when nothing is spoken, so cues keep their rhythm. */
 const silentHold = (text: string, hold?: number) => hold ?? 1300 + 320 * words(text);
 
@@ -113,6 +141,8 @@ export function useTour(
   // The name of the file the coach is making, as typed so far; `done` once the file is made.
   const [naming, setNaming] = useState<{ index: number; text: string; done: boolean } | null>(null);
   const [cueIdx, setCueIdx] = useState(0);
+  // The answers to the step's question already picked and found wrong, so they show as tried.
+  const [wrongPicks, setWrongPicks] = useState<number[]>([]);
   const [manifest, setManifest] = useState<Manifest | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -142,6 +172,7 @@ export function useTour(
     setPhase('main');
     setPaused(false);
     setTyping(false);
+    setWrongPicks([]);
     setCueIdx(0);
     setTypedDoneFor(-1);
     setClipEnded(null);
@@ -180,9 +211,11 @@ export function useTour(
       ? step
       : phase === 'success'
         ? step.await!.success
-        : phase === 'nudge2'
-          ? step.await!.nudge2!
-          : step.await!.nudge;
+        : phase === 'wrong'
+          ? step.await!.wrong!
+          : phase === 'nudge2'
+            ? step.await!.nudge2!
+            : step.await!.nudge;
   const clipId = step ? (phase === 'main' ? step.id : `${step.id}.${phase}`) : '';
   const clip = manifest?.clips[clipId];
   const typeDone = !step || !stepChars(step) || typedDoneFor === index;
@@ -210,7 +243,12 @@ export function useTour(
       return () => timers.forEach(clearTimeout);
     }
     const per = CHARS_PER_TICK[step.type?.fast ? 'fast' : 'normal'];
+    let rest = 0;
     const id = setInterval(() => {
+      if (rest > 0) {
+        rest -= 1;
+        return;
+      }
       // The file's name first, in the new-file box; then its code. The editor's cursor is followed only
       // while code is typed.
       if (i < name.length) {
@@ -230,8 +268,9 @@ export function useTour(
       });
       if (piece) {
         const from = i - start;
-        const next = piece.code.slice(from, from + per);
+        const next = piece.code.slice(from, from + burst(i, per));
         i += next.length;
+        if (next.includes('\n')) rest = LINE_BREAK_TICKS;
         typed.current[index] = i;
         // Typed after something: what this piece has typed so far is part of where the rest goes.
         const at =
@@ -265,8 +304,42 @@ export function useTour(
     });
   }, [running, phase, step, cueIdx]);
 
+  // Each cue's retype, as its word is said, a keystroke at a time. How far each has got is kept, so a pause or a
+  // new cue only holds it, and it carries on from there.
+  const retyped = useRef<Record<string, number>>({});
+  // A retype is under way: the page waits for the finished number, not each keystroke on the way.
+  const [retyping, setRetyping] = useState(false);
   useEffect(() => {
-    const audio = audioRef.current;
+    if (!running || paused || phase !== 'main' || !step?.cues) return;
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    // One after another, across cues too: a cue said before the last one finished waits its turn.
+    let at = 0;
+    step.cues.slice(0, cueIdx).forEach((cue, c) => {
+      [cue.retype ?? []].flat().forEach((r, j) => {
+        const id = `${index}|${nonce}|${c}|${j}`;
+        const states = [r.from, ...retypeStates(r.from, r.to)];
+        const done = retyped.current[id] ?? 0;
+        if (done >= states.length - 1) return;
+        if (!at) timers.push(setTimeout(() => setRetyping(true), 0));
+        for (let k = done; k < states.length - 1; k++) {
+          at += RETYPE_MS;
+          timers.push(
+            setTimeout(() => {
+              handlers.current.onApply?.(r.file, states[k], states[k + 1]);
+              retyped.current[id] = k + 1;
+            }, at),
+          );
+        }
+      });
+    });
+    if (at) timers.push(setTimeout(() => setRetyping(false), at));
+    return () => timers.forEach(clearTimeout);
+  }, [running, paused, phase, step, cueIdx, index, nonce]);
+
+  useEffect(() => {
+    // A tour that starts itself (the course intro's lesson screen, help) never pressed Play, where the audio
+    // element is otherwise made; without one here, a line with a recording fell back to the browser's voice.
+    const audio = clip && running ? (audioRef.current ??= new Audio()) : audioRef.current;
     if (!running || !line) return;
     if (paused) {
       audio?.pause();
@@ -309,7 +382,12 @@ export function useTour(
       const cueChars = cues
         .map((c) => text.toLowerCase().indexOf(c.word.toLowerCase()))
         .filter((c) => c >= 0);
-      return speak(text, () => setClipEnded(key), {
+      // Done speaking means every cue word has been said, whatever the voice reported on the way.
+      const done = () => {
+        setCueIdx((prev) => Math.max(prev, cueChars.length));
+        setClipEnded(key);
+      };
+      return speak(text, done, {
         rate,
         from: spoken.current.key === key ? spoken.current.at : 0,
         onPosition: (pos) => {
@@ -347,7 +425,8 @@ export function useTour(
     if (phase === 'main' && ended && typeDone) {
       if (step.await)
         t = setTimeout(() => setPhase((p) => (p === 'main' ? 'nudge' : p)), NUDGE_AFTER_MS);
-      else if (!isLast) t = setTimeout(() => goTo(index + 1, false), NEXT_GAP_MS);
+      else if (!isLast)
+        t = setTimeout(() => goTo(index + 1, false), NEXT_GAP_MS + (step.linger ?? 0) / rate);
       else if (kind === 'brief') t = setTimeout(() => handlers.current.onDone(true), NEXT_GAP_MS);
     }
     if (phase === 'nudge' && ended && step.await?.nudge2) {
@@ -366,17 +445,23 @@ export function useTour(
   function goTo(n: number, rebuild: boolean) {
     if (!steps) return;
     const target = Math.max(0, Math.min(steps.length - 1, n));
+    // Onto the coach's practice page, or back to the learner's files: the workspace's files change with it.
+    const switching =
+      Array.isArray(steps[target].practice) ||
+      !!steps[target].practice !== !!steps[index]?.practice;
     if (rebuild) {
       typed.current = {};
       steps.slice(0, target).forEach((s, i) => {
         typed.current[i] = stepChars(s);
       });
       delete typed.current[target];
-      handlers.current.onReset(filesAt(steps, target, runSeed));
     }
+    if (rebuild || switching) handlers.current.onReset(filesAtStart(steps, target, runSeed));
     clearTimeout(editTimer.current);
     setIndex(target);
     setPhase('main');
+    setWrongPicks([]);
+    setRetyping(false);
     setCueIdx(0);
     setTyping(false);
     setTypedDoneFor(-1);
@@ -394,10 +479,31 @@ export function useTour(
 
   const awaitingInput = !!step?.await && phase !== 'success';
 
+  /** An answer to the step's question: the right one is their turn done; a wrong one is said and marked, and
+   *  they pick again. */
+  function pick(i: number) {
+    const choose = step?.await?.choose;
+    if (!running || !choose || !awaitingInput) return;
+    if (i === choose.answer) {
+      succeed();
+      return;
+    }
+    setWrongPicks((w) => (w.includes(i) ? w : [...w, i]));
+    setPhase('wrong');
+    setCueIdx(0);
+    // A second wrong pick says the line again.
+    setNonce((x) => x + 1);
+    setClipEnded(null);
+  }
+
   function notify(e: TourEvent) {
     const a = step?.await;
     if (!running || !a || !awaitingInput) return;
-    if (a.typeApp && e.type === 'typed' && e.tag === a.typeApp) succeed();
+    // Each keystroke starts the wait again: the turn is done once they stop typing, not on the first letter.
+    if (a.typeApp && e.type === 'typed' && e.tag === a.typeApp) {
+      clearTimeout(editTimer.current);
+      editTimer.current = setTimeout(succeed, TYPED_SETTLE_MS);
+    }
     if (a.tapApp && e.type === 'tapped' && e.id === a.tapApp) succeed();
     const source = a.source;
     if (source && e.type === 'edit') {
@@ -419,6 +525,8 @@ export function useTour(
         ? (step.await!.nudge2!.at ?? step.at)
         : (cue?.at ?? step.at);
   const followCursor = typing && !cue && phase === 'main';
+  const yourTurn = awaitingInput && (phase !== 'main' || (ended && typeDone));
+  const choose = step.await?.choose;
   const chapters = steps.flatMap((s, i) => (s.chapter ? [{ label: s.chapter, index: i }] : []));
 
   return {
@@ -446,10 +554,14 @@ export function useTour(
       isLast,
       over: isLast && phase === 'main' && ended && typeDone,
       chapters,
-      yourTurn: awaitingInput && (phase !== 'main' || (ended && typeDone)),
+      yourTurn,
+      choices:
+        choose && yourTurn
+          ? { options: choose.options, wrong: wrongPicks, onPick: pick }
+          : undefined,
       openFile: step.open,
       wide: step.wide,
-      holdPage: !!step.wrap && !typeDone,
+      holdPage: (!!step.wrap && !typeDone) || retyping,
       creating:
         step.create && !(naming?.index === index && naming.done)
           ? naming?.index === index
@@ -464,6 +576,7 @@ export function useTour(
       previewFiles: step.preview,
       compareFiles: step.compare,
       caption: step.caption,
+      drag: cue?.drag && { ...cue.drag, id: `${index}|${nonce}|${cueIdx}` },
       recap: step.recap,
       editable: kind === 'help' || (!!step.await?.source && phase !== 'success'),
       muted,

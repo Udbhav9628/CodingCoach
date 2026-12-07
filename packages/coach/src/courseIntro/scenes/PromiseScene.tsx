@@ -2,7 +2,7 @@ import { AbsoluteFill, interpolate } from 'remotion';
 import { Marked } from './Marked';
 import { rise, useArrive, useBeatAge, type SceneProps } from './sceneMotion';
 
-// Beats: "From start", "on your own", "full stack", "that will be you".
+// Beats: "from start", "on your own", "full stack", "one small step".
 
 /** The promise, on a dark screen: a complete web app, start to end, on your own, which is what a full stack
  *  developer does. */
@@ -33,7 +33,7 @@ export function PromiseScene({ beats }: SceneProps) {
     >
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 28 }}>
         <div style={{ fontSize: 30, color: 'var(--color-code-text-muted)', ...rise(hello) }}>
-          Hi, welcome!
+          Hi!
         </div>
         <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.1, ...rise(app) }}>
           You&apos;ll build a complete web app.

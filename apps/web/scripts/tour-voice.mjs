@@ -2,6 +2,7 @@
 //
 //   node scripts/tour-voice.mjs          only clips whose text changed
 //   node scripts/tour-voice.mjs --all    everything
+//   add --only <part> to either to make one part's clips: intro, landing, or a lesson's topic id (html-1-tags)
 //
 // For each line: OpenAI TTS → public/audio/tour/<clip>.mp3, then Whisper
 // with word timestamps, so each cue fires on the word it names. Results go to
@@ -13,17 +14,22 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 
 const MODEL = 'gpt-4o-mini-tts';
-const VOICE = 'coral';
+const VOICE = 'marin';
+// The learners read English as a second language, so clarity and pace come before expression.
 const INSTRUCTIONS =
-  'You are a warm, relaxed coding mentor recording a screencast for a complete beginner. ' +
-  'Speak conversationally, like you are sitting next to them: easy pace, small natural pauses at "..." ' +
-  'and commas, light hesitations on "um", "uh" and "hmm", a smile in your voice on "there it is" moments. ' +
-  'Never sound like you are reading. Spell out letters like "H T M L" clearly.';
+  'You are a warm, patient coding mentor sitting next to a complete beginner, talking them through the screen. ' +
+  'Many listeners speak English as a second language: speak slightly slower than normal, pronounce every word ' +
+  'clearly, and leave a short pause after each sentence. Sound encouraging and calm, never excited or salesy. ' +
+  'Talk naturally, like a friend explaining, never like someone reading a script. ' +
+  'Spell out letters like "H T M L" and "D B M S" clearly, and say code signs plainly.';
 
 const root = process.cwd();
 const outDir = path.join(root, 'public/audio/tour');
 const manifestPath = path.join(outDir, 'manifest.json');
 const all = process.argv.includes('--all');
+const onlyAt = process.argv.indexOf('--only');
+const only = onlyAt >= 0 ? process.argv[onlyAt + 1] : null;
+const wants = (part) => !only || only === part;
 
 const env = readFileSync(path.join(root, '.env.local'), 'utf8');
 const key = env.match(/^LLM_KEY="?([^"\n]+)"?/m)?.[1];
@@ -48,22 +54,29 @@ const addTourStep = (step) => {
     if (a.wrong) clips.push({ id: `${step.id}.wrong`, voice: a.wrong.voice, cues: [] });
   }
 };
-for (const task of playableTopics.flatMap((topic) => topic.exercises ?? [])) {
-  (task.appProject?.tour?.steps ?? []).forEach(addTourStep);
+for (const topic of playableTopics.filter((t) => wants(t.id))) {
+  for (const task of topic.exercises ?? [])
+    (task.appProject?.tour?.steps ?? []).forEach(addTourStep);
 }
 
 // The course intro that plays before lesson 1: its stage, then its part on the lesson screen, which plays
 // like a tour.
-for (const step of COURSE_INTRO_STEPS) {
-  clips.push({ id: step.id, voice: step.voice, cues: [] });
+if (wants('intro')) {
+  for (const step of COURSE_INTRO_STEPS) {
+    clips.push({ id: step.id, voice: step.voice, cues: [] });
+  }
+  COURSE_INTRO_LESSON_STEPS.forEach(addTourStep);
 }
-COURSE_INTRO_LESSON_STEPS.forEach(addTourStep);
 
 // The landing page walkthrough's captions, played when a visitor turns sound on.
-const { HERO_CAPTIONS } = await jiti.import(path.join(root, 'app/_landing/heroWalkthrough.ts'));
-for (const [id, voice] of Object.entries(HERO_CAPTIONS)) {
-  clips.push({ id: `hero-${id}`, voice, cues: [] });
+if (wants('landing')) {
+  const { HERO_CAPTIONS } = await jiti.import(path.join(root, 'app/_landing/heroWalkthrough.ts'));
+  for (const [id, voice] of Object.entries(HERO_CAPTIONS)) {
+    clips.push({ id: `hero-${id}`, voice, cues: [] });
+  }
 }
+
+if (only && !clips.length) throw new Error(`--only ${only}: no such part`);
 
 mkdirSync(outDir, { recursive: true });
 const manifest = existsSync(manifestPath)

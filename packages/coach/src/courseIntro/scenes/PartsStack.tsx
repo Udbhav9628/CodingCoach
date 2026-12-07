@@ -2,22 +2,23 @@ import { COURSE_PARTS } from '@coding-coach/content';
 import { PartIcon } from './PartIcon';
 import { rise } from './sceneMotion';
 
-/** The four parts as a stack of layers, front end on top. `shown` is how far each layer has arrived. Each row
- *  has a picture, what the part does, and the tools a learner will use for it. */
+/** The four parts as a stack of slim layers, front end on top: a picture, the name, and what the part does.
+ *  `shown` is how far each layer has arrived. The tools were shown with the four parts earlier, so they are
+ *  left out here, where the stack shares the screen with other things. */
 export function PartsStack({
   shown,
   lit,
   note,
-  width = 560,
+  width = 480,
 }: {
   shown: number[];
-  /** A part to mark, with `note` on its top edge ("Lesson 1 starts here"). */
+  /** A part to mark, with `note` ("Lesson 1 starts here") at the end of its row. */
   lit?: number;
   note?: { text: string; progress: number };
   width?: number;
 }) {
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, width }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width }}>
       {COURSE_PARTS.map((part, i) => {
         const p = shown[i] ?? 0;
         const isLit = lit === i;
@@ -25,11 +26,10 @@ export function PartsStack({
           <div
             key={part.name}
             style={{
-              position: 'relative',
               display: 'flex',
               alignItems: 'center',
-              gap: 18,
-              padding: '16px 22px',
+              gap: 16,
+              padding: '12px 18px',
               borderRadius: 14,
               background: isLit ? 'var(--color-butter-pale)' : 'var(--color-paper)',
               border: `1px solid ${isLit ? 'var(--color-coach)' : 'var(--color-line)'}`,
@@ -42,61 +42,29 @@ export function PartsStack({
               style={{
                 display: 'grid',
                 placeItems: 'center',
-                width: 52,
-                height: 52,
+                width: 44,
+                height: 44,
                 flexShrink: 0,
                 borderRadius: 999,
                 background: 'var(--color-ink)',
                 color: 'var(--color-paper)',
               }}
             >
-              <PartIcon index={i} />
+              <PartIcon index={i} size={22} />
             </span>
-            <span style={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-              <span style={{ fontSize: 26, fontWeight: 700, color: 'var(--color-ink)' }}>
-                <span style={{ color: 'var(--color-muted)', fontWeight: 600, marginRight: 10 }}>
-                  {i + 1}
-                </span>
+            <span style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <span style={{ fontSize: 22, fontWeight: 700, color: 'var(--color-ink)' }}>
                 {part.name}
               </span>
-              <span style={{ fontSize: 18, color: 'var(--color-secondary)' }}>{part.what}</span>
+              <span style={{ fontSize: 16, color: 'var(--color-secondary)' }}>{part.what}</span>
             </span>
-            <span
-              style={{
-                marginLeft: 'auto',
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'flex-end',
-                gap: 6,
-                maxWidth: 230,
-              }}
-            >
-              {part.tools.map((tool) => (
-                <span
-                  key={tool}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 999,
-                    fontFamily: 'var(--font-mono)',
-                    fontSize: 14,
-                    color: 'var(--color-ink)',
-                    background: 'var(--color-subtle)',
-                  }}
-                >
-                  {tool}
-                </span>
-              ))}
-            </span>
-            {/* A tab on the layer's own top edge, so it never runs into anything above or beside it. */}
             {isLit && note && (
               <span
                 style={{
-                  position: 'absolute',
-                  left: 22,
-                  top: -15,
-                  padding: '4px 12px',
+                  marginLeft: 'auto',
+                  flexShrink: 0,
+                  padding: '5px 12px',
                   borderRadius: 999,
-                  whiteSpace: 'nowrap',
                   background: 'var(--color-coach)',
                   color: 'var(--color-ink)',
                   fontSize: 15,

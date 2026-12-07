@@ -86,7 +86,9 @@ function LearnPageContent() {
             tour={lessonTour}
             onReplayTour={appProject.tour && !project.coachOn ? project.replayTour : undefined}
             onTask={!introSpace ? project.playBrief : undefined}
-            followTyping={!!(introSpace ? intro.courseIntro?.tour.typing : lessonTour?.typing)}
+            // The course intro's page updates once the coach has finished writing, the way saving does; a
+            // lesson's tour shows its typing live.
+            followTyping={!introSpace && !!lessonTour?.typing}
             onReviewed={review.onReviewed}
             onAppAct={notifyTour}
             editorLocked={

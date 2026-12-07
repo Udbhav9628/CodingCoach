@@ -27,6 +27,7 @@ import { ConsolePanel } from './preview/ConsolePanel';
 import { mergeMaps } from './preview/pageSync';
 import { PreviewPane } from './preview/PreviewPane';
 import { previewStatus } from './preview/previewStatus';
+import { usePreviewLayout } from './preview/usePreviewLayout';
 import { usePreviewFrame, type AppAct } from './preview/usePreviewFrame';
 import { saveDraft } from './project/drafts';
 import { useFileEdits } from './project/useFileEdits';
@@ -282,6 +283,12 @@ export function AppWorkspace({
     : !!tour?.wide || (comparing && !!pointer!.wide) || (previewWide && !touring);
   // Never all three: the goal page beside theirs, or beside the editor in place of theirs.
   const pages = !goalSrcDoc ? 'theirs' : wide ? 'both' : 'goal';
+  // The learner may float the page as a card over the editor. The coach always talks over the docked layout
+  // (the lesson tour, the course intro, a help or Submit walkthrough, paused or not), so it never points
+  // into a small card; their choice comes back once its last line is said, when they turn to their code.
+  const previewLayout = usePreviewLayout();
+  const coachOn = !!courseIntro || (!!tour && !tour.over) || (touring && !pointer!.over);
+  const floating = previewLayout.floating && !coachOn && !wide && !comparing;
   useEffect(() => {
     if (!wide) return;
     const onKey = (e: KeyboardEvent) => {
@@ -443,6 +450,7 @@ export function AppWorkspace({
                     }}
                   />
                 )}
+                {courseIntro?.overEditor}
                 <AskAboutSelection
                   editorRef={editorRef}
                   editorReady={editorReady}
@@ -475,6 +483,11 @@ export function AppWorkspace({
               }
               wide={wide}
               canWiden={!touring}
+              floating={floating}
+              collapsed={previewLayout.collapsed}
+              canFloat={!coachOn}
+              onToggleFloating={previewLayout.toggleFloating}
+              onToggleCollapsed={previewLayout.toggleCollapsed}
               onToggleWide={() => setPreviewWide((w) => !w)}
               onReload={preview.reload}
               onOpenInTab={preview.openInTab}
@@ -486,6 +499,7 @@ export function AppWorkspace({
               }
               className={dim('browser')}
             />
+            {courseIntro?.overWorkspace}
           </div>
 
           {strip.moment && (

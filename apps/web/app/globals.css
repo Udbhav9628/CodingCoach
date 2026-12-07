@@ -67,6 +67,7 @@
   /* Shadows, used sparingly */
   --shadow-panel: 0 8px 28px rgba(32, 32, 32, 0.08);
   --shadow-dropdown: 0 4px 16px rgba(32, 32, 32, 0.1);
+  --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.45); /* A card floating over the dark editor */
 
   /* Layout */
   --container-page: 1400px;

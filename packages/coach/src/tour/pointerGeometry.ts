@@ -1,16 +1,6 @@
 import type { Rect } from './types';
 import type { TourTarget } from '@coding-coach/content';
 
-export function arc(a: Rect, b: Rect) {
-  const x1 = a.x + a.w,
-    y1 = a.y + a.h / 2;
-  const x2 = b.x,
-    y2 = b.y + b.h / 2;
-  const mx = (x1 + x2) / 2,
-    my = Math.min(y1, y2) - 60;
-  return `M ${x1} ${y1} Q ${mx} ${my} ${x2} ${y2}`;
-}
-
 export function same(a: Rect | null, b: Rect | null) {
   if (!a || !b) return a === b;
   return (

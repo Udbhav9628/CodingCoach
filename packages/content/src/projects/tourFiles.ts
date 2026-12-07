@@ -32,8 +32,34 @@ export function typedPieces(step: TourStep): ({ file: string; code: string } & T
 }
 
 export function filesAt(steps: TourStep[], n: number, seed: PreviewFile[] = []): PreviewFile[] {
-  const out = seed.map((file) => ({ ...file }));
+  return walk(steps, n, seed, false);
+}
+
+/** The files as step `n` starts: `filesAt`, with the step's move onto (or off) the practice page made. */
+export function filesAtStart(
+  steps: TourStep[],
+  n: number,
+  seed: PreviewFile[] = [],
+): PreviewFile[] {
+  return walk(steps, n, seed, true);
+}
+
+function walk(steps: TourStep[], n: number, seed: PreviewFile[], intoNext: boolean): PreviewFile[] {
+  const copy = (files: PreviewFile[]) => files.map((file) => ({ ...file }));
+  let out = copy(seed);
+  // The learner's files, put aside while the coach works on its practice page.
+  let theirs: PreviewFile[] | null = null;
+  const enter = (step: TourStep) => {
+    if (Array.isArray(step.practice)) {
+      theirs ??= out;
+      out = copy(step.practice);
+    } else if (!step.practice && theirs) {
+      out = theirs;
+      theirs = null;
+    }
+  };
   steps.slice(0, n).forEach((step) => {
+    enter(step);
     if (step.create && !out.some((file) => file.name === step.create!.file))
       out.push({ name: step.create.file, language: step.create.language, content: '' });
     const change = (c: TourChange) => {
@@ -44,8 +70,12 @@ export function filesAt(steps: TourStep[], n: number, seed: PreviewFile[] = []):
       const file = out.find((item) => item.name === piece.file);
       if (file) file.content = typeInto(file.content, piece.code, piece);
     }
-    step.cues?.forEach((cue) => cue.change && change(cue.change));
+    step.cues?.forEach((cue) => {
+      if (cue.change) change(cue.change);
+      if (cue.retype) [cue.retype].flat().forEach(change);
+    });
   });
+  if (intoNext && steps[n]) enter(steps[n]);
   return out;
 }
 

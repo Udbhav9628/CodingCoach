@@ -62,10 +62,10 @@ export class FrameBridge {
     return true;
   }
 
-  point(selector: string | null, finger = false) {
+  point(selector: string | null) {
     // The tour's cursor is left wherever its last step was; pointing elsewhere with it still there reads as two hands.
     if (selector) this.send({ __intro: 'hide' });
-    this.send({ __coachCmd: true, type: 'point', selector, finger });
+    this.send({ __coachCmd: true, type: 'point', selector });
   }
 
   /** Plays actions with the coach's cursor, the way a tour step does. Resolves true once the app reports

@@ -30,6 +30,21 @@ export function speak(
   let cancelled = false;
   let offset = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let tick: ReturnType<typeof setInterval> | undefined;
+  /** Moves the position through `text`, from `start`, over `ms`, as if it were being said: for a voice that
+   *  never says where it is, so a cue word (and the typing it holds back) still comes about when it is said. */
+  const estimate = (start: number, length: number, ms: number, done?: () => void) => {
+    clearInterval(tick);
+    const began = performance.now();
+    tick = setInterval(() => {
+      const p = Math.min(1, (performance.now() - began) / ms);
+      onPosition?.(start + Math.floor(p * length));
+      if (p >= 1) {
+        clearInterval(tick);
+        done?.();
+      }
+    }, 100);
+  };
   const from = (k: number) => {
     if (cancelled) return;
     if (k >= sentences.length) return onEnd();
@@ -38,27 +53,38 @@ export function speak(
     u.lang = voice?.lang ?? 'en-US';
     u.rate = rate;
     const base = offset;
-    if (onPosition) u.onboundary = (ev) => onPosition(base + ev.charIndex);
+    const length = sentences[k].length;
+    if (onPosition)
+      u.onboundary = (ev) => {
+        // The voice says where it is: no need to guess.
+        clearInterval(tick);
+        onPosition(base + ev.charIndex);
+      };
     let settled = false;
     const next = () => {
       if (settled || cancelled) return;
       settled = true;
       clearTimeout(timer);
-      offset += sentences[k].length;
+      clearInterval(tick);
+      offset += length;
       onPosition?.(offset - 1);
       from(k + 1);
     };
-    // Some voices never start or never report finishing, which would stall the coach: fall back to silent.
+    // Some voices never start or never report finishing, which would stall the coach: carry on silently, still
+    // moving through the words so every cue word comes.
     const giveUp = () => {
       if (settled || cancelled) return;
       settled = true;
       synth.cancel();
-      timer = setTimeout(onEnd, holdFor(sentences.slice(k).join('')) / rate);
+      const rest = sentences.slice(k).join('');
+      estimate(base, rest.length, holdFor(rest) / rate, onEnd);
     };
     timer = setTimeout(giveUp, START_WITHIN_MS);
     u.onstart = () => {
       clearTimeout(timer);
       timer = setTimeout(giveUp, (holdFor(sentences[k]) * 2) / rate + FINISH_SLACK_MS);
+      // Until the voice reports a word, guess where it is from the time.
+      if (onPosition) estimate(base, length - 1, holdFor(sentences[k]) / rate);
     };
     u.onend = next;
     u.onerror = next;
@@ -74,6 +100,7 @@ export function speak(
   return () => {
     cancelled = true;
     clearTimeout(timer);
+    clearInterval(tick);
     synth.cancel();
   };
 }

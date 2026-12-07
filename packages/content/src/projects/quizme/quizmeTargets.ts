@@ -5,6 +5,7 @@ export const INTRO_VIEWS = [
   'create',
   'review',
   'published',
+  'chat',
   'play',
   'question',
   'result',
@@ -194,13 +195,26 @@ export const QUIZME_TARGETS = {
   whatsappButton: {
     selector: '#whatsappBtn',
     view: 'published',
-    what: 'Share on WhatsApp (in this sample it opens the quiz the way a friend would)',
+    what: "Share on WhatsApp (in this sample it opens the class group chat, the way Riya's friends see it)",
     tappable: true,
   },
   takeItButton: {
     selector: '#takeItBtn',
     view: 'published',
     what: 'Take it yourself: play your own quiz',
+    tappable: true,
+  },
+
+  chatMessage: {
+    selector: '#chatMessage',
+    view: 'chat',
+    what: "Riya's message in the class group chat, with the quiz link",
+    tappable: false,
+  },
+  chatLink: {
+    selector: '#chatLink',
+    view: 'chat',
+    what: 'The quiz link in the group chat, which opens the quiz the way a friend would',
     tappable: true,
   },
 

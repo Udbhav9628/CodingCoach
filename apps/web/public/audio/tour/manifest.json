@@ -1,3 +1,637 @@
 {
-  "clips": {}
+  "clips": {
+    "qm-promise": {
+      "file": "qm-promise.mp3",
+      "hash": "80c805569b7d5a8426d9a76a9365a8620ac0c50f",
+      "duration": 9.55,
+      "cues": []
+    },
+    "qm-four-parts": {
+      "file": "qm-four-parts.mp3",
+      "hash": "2dd1793c3c6a13916e18467a59c6e5539c149ea7",
+      "duration": 20.52,
+      "cues": []
+    },
+    "qm-meet": {
+      "file": "qm-meet.mp3",
+      "hash": "49dee3df381fee058dfb3137637df6209ec5e428",
+      "duration": 19.75,
+      "cues": []
+    },
+    "qm-make": {
+      "file": "qm-make.mp3",
+      "hash": "518c843c0811ad4f0db83a5b1ed60d6a873b61a5",
+      "duration": 10.8,
+      "cues": []
+    },
+    "qm-edit": {
+      "file": "qm-edit.mp3",
+      "hash": "5ca2fc19e76643170c0489878f0e5fa00a8d61c4",
+      "duration": 3.4,
+      "cues": []
+    },
+    "qm-publish-try": {
+      "file": "qm-publish-try.mp3",
+      "hash": "bb6f5a041e14f362485a1a27540753eba5798fb9",
+      "duration": 2.56,
+      "cues": []
+    },
+    "qm-published": {
+      "file": "qm-published.mp3",
+      "hash": "37e47360ca221552d9d387a385e4ef7ff5f41217",
+      "duration": 3.45,
+      "cues": []
+    },
+    "qm-play-try": {
+      "file": "qm-play-try.mp3",
+      "hash": "ce7a701bc5382e838b74276f368c1ccb60ab6cef",
+      "duration": 5.8,
+      "cues": []
+    },
+    "qm-leaderboard": {
+      "file": "qm-leaderboard.mp3",
+      "hash": "5887fc26523df51dfe68373fed793de707b0cdc5",
+      "duration": 6.21,
+      "cues": []
+    },
+    "qm-parts-in-quizme": {
+      "file": "qm-parts-in-quizme.mp3",
+      "hash": "e3a96088ec3c4a820de172165735281450537004",
+      "duration": 13.32,
+      "cues": []
+    },
+    "qm-coach-writes": {
+      "file": "qm-coach-writes.mp3",
+      "hash": "24e479fef0bcc25c73be2c698f5ccf7f8af2f706",
+      "duration": 4.92,
+      "cues": []
+    },
+    "qm-request": {
+      "file": "qm-request.mp3",
+      "hash": "188659d97704d6da33ea7147218a59ee0157007e",
+      "duration": 8.8,
+      "cues": [
+        5.62,
+        8
+      ]
+    },
+    "qm-how-lessons": {
+      "file": "qm-how-lessons.mp3",
+      "hash": "2d13369b4758868f737bfad589bc7dd400aa2a13",
+      "duration": 8.2,
+      "cues": [
+        2.36,
+        4.98,
+        6.54
+      ]
+    },
+    "qm-stuck": {
+      "file": "qm-stuck.mp3",
+      "hash": "14152855874f9905440c466d1cc8e90683d8f504",
+      "duration": 5.3,
+      "cues": [
+        3.98
+      ]
+    },
+    "qm-stuck.nudge": {
+      "file": "qm-stuck.nudge.mp3",
+      "hash": "61a3d08b56ca7e174febe9d879aca66aeb86d8e7",
+      "duration": 3.81,
+      "cues": []
+    },
+    "qm-stuck.success": {
+      "file": "qm-stuck.success.mp3",
+      "hash": "c3900efaba14d6818e6952d0ce8fa1333b295c98",
+      "duration": 2.56,
+      "cues": []
+    },
+    "qm-stuck-quiet": {
+      "file": "qm-stuck-quiet.mp3",
+      "hash": "8bc829b7f9b3d1670937e945ebc497140e897429",
+      "duration": 4.41,
+      "cues": [
+        2.7
+      ]
+    },
+    "qm-why-code": {
+      "file": "qm-why-code.mp3",
+      "hash": "807299906c1461064a3d8d737e0170dd4f703581",
+      "duration": 12.4,
+      "cues": [
+        3.9,
+        5.64,
+        7.28,
+        11.36
+      ]
+    },
+    "qm-stuck-ask": {
+      "file": "qm-stuck-ask.mp3",
+      "hash": "e501efaeb9ba72256c345766d7812548892ffbe3",
+      "duration": 3.12,
+      "cues": [
+        0.8,
+        2.12
+      ]
+    },
+    "qm-stuck-hint": {
+      "file": "qm-stuck-hint.mp3",
+      "hash": "3083ae460ec1e54dc491833ed04817315323f0df",
+      "duration": 8.56,
+      "cues": [
+        4.86,
+        7.86
+      ]
+    },
+    "qm-stuck-fix": {
+      "file": "qm-stuck-fix.mp3",
+      "hash": "2c43c99c6c7f484b0d6d4520c4ea9a92e45a9b37",
+      "duration": 5.44,
+      "cues": []
+    },
+    "qm-stuck-fix.nudge": {
+      "file": "qm-stuck-fix.nudge.mp3",
+      "hash": "efe49a0c7236ecdc4302f9edc7210f1e24410b7e",
+      "duration": 7.6,
+      "cues": []
+    },
+    "qm-stuck-fix.nudge2": {
+      "file": "qm-stuck-fix.nudge2.mp3",
+      "hash": "04a8b996206c4ae0a88a291456daf1c76ad36a6e",
+      "duration": 1.2,
+      "cues": []
+    },
+    "qm-stuck-fix.success": {
+      "file": "qm-stuck-fix.success.mp3",
+      "hash": "64caaf112278453dbb22c0839e42e551a1f675d7",
+      "duration": 0.36,
+      "cues": []
+    },
+    "qm-stuck-fixed": {
+      "file": "qm-stuck-fixed.mp3",
+      "hash": "11b454a49f61a1809e5b858fd0746e34af69fb97",
+      "duration": 2.16,
+      "cues": []
+    },
+    "qm-stuck-fixed.nudge": {
+      "file": "qm-stuck-fixed.nudge.mp3",
+      "hash": "d747beb3f073d7f60aff8d67fd68c26dec41f368",
+      "duration": 2.95,
+      "cues": []
+    },
+    "qm-stuck-fixed.success": {
+      "file": "qm-stuck-fixed.success.mp3",
+      "hash": "d83f1765bc92a46a4527465ee57c70c1514e98ec",
+      "duration": 8.9,
+      "cues": []
+    },
+    "qm-stuck-why": {
+      "file": "qm-stuck-why.mp3",
+      "hash": "516f73b0b817c2f8f13890e799575e6f447c2a77",
+      "duration": 2.66,
+      "cues": []
+    },
+    "qm-stuck-why.nudge": {
+      "file": "qm-stuck-why.nudge.mp3",
+      "hash": "89117d83c23e630a454e750bb220326f404461ca",
+      "duration": 3.26,
+      "cues": []
+    },
+    "qm-stuck-why.success": {
+      "file": "qm-stuck-why.success.mp3",
+      "hash": "c1ce7680a539698d0e93b0038ac4c5f1b3f150ce",
+      "duration": 7.41,
+      "cues": []
+    },
+    "qm-stuck-why.wrong": {
+      "file": "qm-stuck-why.wrong.mp3",
+      "hash": "167fd20da07132d887ecdd53fed1d2720f31c660",
+      "duration": 4.41,
+      "cues": []
+    },
+    "qm-knows-you": {
+      "file": "qm-knows-you.mp3",
+      "hash": "cb1b9b3ad06a44265844d50108171508f336063c",
+      "duration": 14.01,
+      "cues": [
+        1.92,
+        3,
+        4.18,
+        5.38,
+        8.5,
+        11.4,
+        13.04
+      ]
+    },
+    "qm-what-you-learn": {
+      "file": "qm-what-you-learn.mp3",
+      "hash": "278ca2ccb2f577e9f246b294334936dd88255154",
+      "duration": 17.61,
+      "cues": [
+        1.15,
+        4.1,
+        6.48,
+        10.24,
+        13.9,
+        15.12,
+        15.68
+      ]
+    },
+    "qm-start": {
+      "file": "qm-start.mp3",
+      "hash": "5ac43cca490af627bb2a8e479edf6d6c3e80ce87",
+      "duration": 14.01,
+      "cues": [
+        1.54,
+        4.86,
+        5.78,
+        7.14,
+        13.48
+      ]
+    },
+    "html1-page": {
+      "file": "html1-page.mp3",
+      "hash": "ae8914ec80d3c4ca32dd69ee98b35055016a99be",
+      "duration": 7.15,
+      "cues": [
+        3,
+        3.98,
+        4.98,
+        6.36
+      ]
+    },
+    "html1-no-css": {
+      "file": "html1-no-css.mp3",
+      "hash": "7367a938a68eccb4ef964037203059bb1bb6413d",
+      "duration": 14.61,
+      "cues": [
+        0.68,
+        3.9,
+        6.58,
+        8.32,
+        12.5
+      ]
+    },
+    "html1-file": {
+      "file": "html1-file.mp3",
+      "hash": "d274b385ef91c2e23fbd5af6dda17adaac3fbd87",
+      "duration": 21.5,
+      "cues": [
+        1.18,
+        2.7,
+        4.52,
+        8.28,
+        9.68,
+        11.18,
+        13.36,
+        14.3,
+        15.6,
+        19.4
+      ]
+    },
+    "html1-create": {
+      "file": "html1-create.mp3",
+      "hash": "7237573ac418d2e3963bbbc345f355b6cb43fbb4",
+      "duration": 20.95,
+      "cues": [
+        3.4,
+        4.32,
+        7.28,
+        15.68
+      ]
+    },
+    "html1-heading-line": {
+      "file": "html1-heading-line.mp3",
+      "hash": "1fe92779e4a6544e8b8d56e3c1491b56814f2369",
+      "duration": 5.85,
+      "cues": [
+        4.18
+      ]
+    },
+    "html1-sentence-line": {
+      "file": "html1-sentence-line.mp3",
+      "hash": "58b348ec7e20757d2529900e4a7f5598e8db5a4b",
+      "duration": 3.64,
+      "cues": [
+        0.68
+      ]
+    },
+    "html1-run-on": {
+      "file": "html1-run-on.mp3",
+      "hash": "aad76425e0d74b87519fd4fcd70b8f33e77dea33",
+      "duration": 8.9,
+      "cues": [
+        2.34,
+        7.3
+      ]
+    },
+    "html1-h1": {
+      "file": "html1-h1.mp3",
+      "hash": "f0e1c1a5af11ae8cf2e374089feb625adc8aca42",
+      "duration": 8.95,
+      "cues": [
+        3.42,
+        5.56,
+        7.92
+      ]
+    },
+    "html1-h1-page": {
+      "file": "html1-h1-page.mp3",
+      "hash": "e879819ba1ead44d172e52891939d18cb25e154c",
+      "duration": 4.6,
+      "cues": []
+    },
+    "html1-tag": {
+      "file": "html1-tag.mp3",
+      "hash": "5a24aebe7b2bfac1f2e75fbb14104491ddb32ce6",
+      "duration": 7.05,
+      "cues": [
+        2.94,
+        5.62
+      ]
+    },
+    "html1-p": {
+      "file": "html1-p.mp3",
+      "hash": "0a5b8db96f03515dd6afa67a2e6b990f06f58a92",
+      "duration": 6.16,
+      "cues": [
+        3.88,
+        5.14
+      ]
+    },
+    "html1-p-page": {
+      "file": "html1-p-page.mp3",
+      "hash": "a441d4c1e6acbdf2726c403707243c67f6883141",
+      "duration": 6.76,
+      "cues": [
+        3.64,
+        5.38
+      ]
+    },
+    "html1-element": {
+      "file": "html1-element.mp3",
+      "hash": "a9839c425d0fe307fcbd3c2130f5773016689b95",
+      "duration": 8.85,
+      "cues": [
+        2.72,
+        3.9,
+        5.18,
+        7.64
+      ]
+    },
+    "html1-levels": {
+      "file": "html1-levels.mp3",
+      "hash": "553cd379d7c351e3284d1bbcce87cebe1eb15398",
+      "duration": 17.8,
+      "cues": [
+        6.44,
+        7.5,
+        7.99,
+        8.66,
+        9.24,
+        9.81,
+        16.46
+      ]
+    },
+    "html1-doctype": {
+      "file": "html1-doctype.mp3",
+      "hash": "229a6b97e88630ec78e292bd6befc0faf44447a4",
+      "duration": 9.96,
+      "cues": [
+        6.72
+      ]
+    },
+    "html1-html": {
+      "file": "html1-html.mp3",
+      "hash": "6ea2db54fc89c9bddf08d77053d2171c226055a5",
+      "duration": 7.15,
+      "cues": [
+        0.96,
+        4.78
+      ]
+    },
+    "html1-body": {
+      "file": "html1-body.mp3",
+      "hash": "246a2190803176f599e5b32ea5c4ebf253e11a02",
+      "duration": 6.76,
+      "cues": [
+        1.12,
+        4.3
+      ]
+    },
+    "html1-head": {
+      "file": "html1-head.mp3",
+      "hash": "0a87b0916eb2c098fb8bd265bfde2f0252865ec5",
+      "duration": 6.16,
+      "cues": [
+        1.16
+      ]
+    },
+    "html1-title": {
+      "file": "html1-title.mp3",
+      "hash": "c36218cfe5822740bb7cda1bcc9b4df8249d5e95",
+      "duration": 4.8,
+      "cues": [
+        1.62,
+        3
+      ]
+    },
+    "html1-inside": {
+      "file": "html1-inside.mp3",
+      "hash": "0330788f567ecf7455de0e698e83f7620908678a",
+      "duration": 16.05,
+      "cues": [
+        3.64,
+        6.48,
+        12.74,
+        14.6
+      ]
+    },
+    "html1-why": {
+      "file": "html1-why.mp3",
+      "hash": "4e6cf97ddaef97ee43cf9e8a3bc35ef01af7c5a8",
+      "duration": 10.15,
+      "cues": [
+        1.02,
+        3.88,
+        5.62
+      ]
+    },
+    "html1-task": {
+      "file": "html1-task.mp3",
+      "hash": "5d34f6bd8c53a0431c0363c79676146e6dd02fb2",
+      "duration": 19.46,
+      "cues": [
+        4.4,
+        5.58,
+        6.52,
+        10.52,
+        12.34
+      ]
+    },
+    "html1-handover": {
+      "file": "html1-handover.mp3",
+      "hash": "bb6876328db621a374309806d75a376d9770c261",
+      "duration": 15.55,
+      "cues": [
+        0.4,
+        1.94,
+        5.6,
+        7,
+        10.72,
+        13.9
+      ]
+    },
+    "html2-arrives": {
+      "file": "html2-arrives.mp3",
+      "hash": "fa3e2e6341fda7f7ba6990311f725d47958a66b8",
+      "duration": 6.5,
+      "cues": [
+        0.66,
+        2.7,
+        3.76,
+        5.48
+      ]
+    },
+    "html2-styled": {
+      "file": "html2-styled.mp3",
+      "hash": "46bfd0ed4c1b080e6d02551615ff05508ba0d482",
+      "duration": 3.5,
+      "cues": [
+        0,
+        2.52
+      ]
+    },
+    "html2-input": {
+      "file": "html2-input.mp3",
+      "hash": "8ce7a0d4a217d18c6de4d1054436d8a57d2e6ce3",
+      "duration": 7.51,
+      "cues": [
+        5.16,
+        6.8
+      ]
+    },
+    "html2-input-try": {
+      "file": "html2-input-try.mp3",
+      "hash": "473a2d3bf633d6fc82fcf6fb25cda2c809e09343",
+      "duration": 2.2,
+      "cues": []
+    },
+    "html2-input-try.nudge": {
+      "file": "html2-input-try.nudge.mp3",
+      "hash": "3d45c64ad4da92e8ec35c128975a36c6a402ff2f",
+      "duration": 3.36,
+      "cues": []
+    },
+    "html2-input-try.success": {
+      "file": "html2-input-try.success.mp3",
+      "hash": "745488b7eeaaf6299379f6703efd09dff2c49e85",
+      "duration": 2.66,
+      "cues": []
+    },
+    "html2-two-types": {
+      "file": "html2-two-types.mp3",
+      "hash": "f6018e3920641e8732620cc951f05b3eec6c0653",
+      "duration": 12.31,
+      "cues": [
+        3.6,
+        5.03,
+        7.42,
+        9.44,
+        10.94
+      ]
+    },
+    "html2-label-word": {
+      "file": "html2-label-word.mp3",
+      "hash": "32e554111d66df02f640a4c1af473872e8a4b132",
+      "duration": 5.44,
+      "cues": [
+        0,
+        3.58
+      ]
+    },
+    "html2-label": {
+      "file": "html2-label.mp3",
+      "hash": "d40d89bdadbb2f1371ea76cd1ba6540eeba9927c",
+      "duration": 3.76,
+      "cues": [
+        0,
+        1.94
+      ]
+    },
+    "html2-label-ties": {
+      "file": "html2-label-ties.mp3",
+      "hash": "833b96af3b63dd7810d4ddf4398ee98aac70196e",
+      "duration": 4.36,
+      "cues": [
+        1.18,
+        2.48,
+        3.48
+      ]
+    },
+    "html2-placeholder": {
+      "file": "html2-placeholder.mp3",
+      "hash": "594642a35be88d33c4a52e7b23c8311d4667efb7",
+      "duration": 6.6,
+      "cues": [
+        0,
+        4.1
+      ]
+    },
+    "html2-attribute": {
+      "file": "html2-attribute.mp3",
+      "hash": "a47ca5470d2953af9a7822a8abdb531d1835f0a5",
+      "duration": 11.76,
+      "cues": [
+        2.96,
+        4.62,
+        5.84,
+        9.12,
+        10.5
+      ]
+    },
+    "html2-textarea": {
+      "file": "html2-textarea.mp3",
+      "hash": "d63b4c351094ad3018f262bc372e82e3c75c3526",
+      "duration": 9.91,
+      "cues": [
+        1.18,
+        3.4,
+        4.88,
+        8.8
+      ]
+    },
+    "html2-button": {
+      "file": "html2-button.mp3",
+      "hash": "f7261cfebbff3b1477fbc3425b89fa8bc3b00120",
+      "duration": 11.25,
+      "cues": [
+        2.22,
+        3.4,
+        7.16
+      ]
+    },
+    "html2-task": {
+      "file": "html2-task.mp3",
+      "hash": "1f4e2bf5e897e956054c7ae49c1809c3dac7216b",
+      "duration": 17.56,
+      "cues": [
+        3.68,
+        6.66,
+        10.12,
+        12.12,
+        13.96
+      ]
+    },
+    "html2-handover": {
+      "file": "html2-handover.mp3",
+      "hash": "4893e6740975f4e3b5cd75c0e479a7d25bab74f9",
+      "duration": 11.11,
+      "cues": [
+        0.7,
+        3.76,
+        6.84,
+        9.68
+      ]
+    }
+  }
 }

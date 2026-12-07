@@ -1,20 +1,55 @@
+import type { ReactNode } from 'react';
 import { AbsoluteFill } from 'remotion';
 import { rise, sceneText, useArrive, type SceneProps } from './sceneMotion';
 
-// Beats: "Which lessons", "stuck before", "what helped", "start from zero", then one that only moves the
-// pointer.
+// Beats: "what you finished", "where you got stuck", "what helped", "my help fits" (the coach's note on this
+// learner), "Submit for review" (a review of their lesson arrives), "where it goes wrong" and "make it better"
+// (its two notes, each on its words).
 
 const ROWS = [
   { label: 'Lessons you finished', value: 'Lesson 1 · Lesson 2' },
   { label: 'Where you got stuck', value: 'A missing closing tag' },
-  { label: 'What helped you', value: 'Seeing it change on the page' },
+  { label: 'What helped you', value: 'Seeing it on the page' },
 ];
 
-/** The coach's note on this learner filling in, a line for each thing it remembers. */
+/** What a review says: where the code goes wrong, and how to make it better, each about a real line. */
+const NOTES = [
+  { mark: '✕', line: 'Line 7', text: "This label isn't around its input." },
+  { mark: '↑', line: 'Better', text: 'One main heading per page.' },
+];
+
+function Card({ title, p, children }: { title: string; p: number; children: ReactNode }) {
+  return (
+    <div
+      style={{
+        width: 540,
+        padding: 30,
+        borderRadius: 16,
+        background: 'var(--color-paper)',
+        border: '1px solid var(--color-line)',
+        boxShadow: 'var(--shadow-panel)',
+        ...rise(p),
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+        <span
+          style={{ width: 12, height: 12, borderRadius: 999, background: 'var(--color-coach)' }}
+        />
+        <span style={{ fontSize: 26, fontWeight: 700 }}>{title}</span>
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/** The coach's note on this learner filling in, a line for each thing it remembers; then a review of their
+ *  lesson, saying where the code goes wrong and how to make it better. */
 export function KnowsYouScene({ beats }: SceneProps) {
   const card = useArrive(beats, -1);
   const rows = [useArrive(beats, 0), useArrive(beats, 1), useArrive(beats, 2)];
   const yours = useArrive(beats, 3);
+  const review = useArrive(beats, 4);
+  const notes = [useArrive(beats, 5), useArrive(beats, 6)];
 
   return (
     <AbsoluteFill
@@ -25,53 +60,81 @@ export function KnowsYouScene({ beats }: SceneProps) {
         justifyContent: 'center',
       }}
     >
-      <div
-        style={{
-          width: 760,
-          padding: 36,
-          borderRadius: 16,
-          background: 'var(--color-paper)',
-          border: '1px solid var(--color-line)',
-          boxShadow: 'var(--shadow-panel)',
-          ...rise(card),
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 20 }}>
-          <span
-            style={{ width: 14, height: 14, borderRadius: 999, background: 'var(--color-coach)' }}
-          />
-          <span style={{ fontSize: 28, fontWeight: 700 }}>What your coach remembers</span>
-        </div>
-        {ROWS.map((row, i) => (
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 36 }}>
+        <Card title="What I remember" p={card}>
+          {ROWS.map((row, i) => (
+            <div
+              key={row.label}
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 2,
+                padding: '12px 0',
+                borderTop: '1px solid var(--color-line)',
+                ...rise(rows[i], 12),
+              }}
+            >
+              <span style={{ fontSize: 18, color: 'var(--color-secondary)' }}>{row.label}</span>
+              <span style={{ fontSize: 22, fontWeight: 600 }}>{row.value}</span>
+            </div>
+          ))}
           <div
-            key={row.label}
             style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              gap: 24,
-              padding: '18px 0',
-              borderTop: '1px solid var(--color-line)',
-              fontSize: 24,
-              ...rise(rows[i], 14),
+              marginTop: 10,
+              padding: '12px 16px',
+              borderRadius: 12,
+              background: 'var(--color-coach-pale)',
+              fontSize: 20,
+              fontWeight: 600,
+              ...rise(yours, 12),
             }}
           >
-            <span style={{ color: 'var(--color-secondary)' }}>{row.label}</span>
-            <span style={{ fontWeight: 600 }}>{row.value}</span>
+            Next time, I start from here.
           </div>
-        ))}
-        <div
-          style={{
-            marginTop: 16,
-            padding: '16px 20px',
-            borderRadius: 12,
-            background: 'var(--color-coach-pale)',
-            fontSize: 24,
-            fontWeight: 600,
-            ...rise(yours, 14),
-          }}
-        >
-          Next time, I start from here.
-        </div>
+        </Card>
+
+        <Card title="Review: Lesson 2" p={review}>
+          {NOTES.map((note, i) => (
+            <div
+              key={note.text}
+              style={{
+                display: 'flex',
+                gap: 14,
+                padding: '14px 0',
+                borderTop: '1px solid var(--color-line)',
+                ...rise(notes[i], 12),
+              }}
+            >
+              <span
+                style={{
+                  display: 'grid',
+                  placeItems: 'center',
+                  width: 32,
+                  height: 32,
+                  flexShrink: 0,
+                  borderRadius: 999,
+                  background: i === 0 ? 'var(--color-subtle)' : 'var(--color-coach-pale)',
+                  fontSize: 18,
+                  fontWeight: 700,
+                }}
+              >
+                {note.mark}
+              </span>
+              <span style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <span
+                  style={{
+                    fontFamily: 'var(--font-mono)',
+                    fontSize: 17,
+                    color: 'var(--color-secondary)',
+                  }}
+                >
+                  {note.line}
+                </span>
+                <span style={{ fontSize: 22, fontWeight: 600 }}>{note.text}</span>
+              </span>
+            </div>
+          ))}
+        </Card>
       </div>
     </AbsoluteFill>
   );

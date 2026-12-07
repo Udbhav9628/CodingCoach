@@ -26,7 +26,15 @@ export type TourTarget =
 
 /** An animation a lesson's tour plays in the preview. Lesson 1's: QuizMe's Make a quiz page with its words
  *  lifting out of it, the CSS removed from them, then the HTML file they are made from. */
-export type TourScene = 'makeQuizPage' | 'removeCss' | 'thisIsHtml';
+export type TourScene =
+  | 'makeQuizPage'
+  | 'removeCss'
+  | 'thisIsHtml'
+  | 'formArrives'
+  | 'formStyled'
+  | 'twoTypes'
+  | 'labelTies'
+  | 'attribute';
 
 /** A change the coach makes to a file at once, with no typing: `from` (its first match) becomes `to`. */
 export interface TourChange {
@@ -54,6 +62,10 @@ export type TourStep = TourLine & {
    *  for both, so it never shows a lone opening tag making the rest of the page part of its element. */
   wrap?: { file: string; text: string; tag: string; lines?: boolean };
   open?: string;
+  /** The step plays on the coach's own practice page, never the learner's files. The first step of a run gives
+   *  the practice page's files; the steps after it say `true`. The first step without it brings the learner's
+   *  files back, as they were. */
+  practice?: { name: string; language: 'html' | 'css' | 'javascript'; content: string }[] | true;
   /** Shown in the browser pane in place of the learner's page until a step without it. */
   preview?: { name: string; language: 'html' | 'css' | 'javascript'; content: string }[];
   /** The goal page, labelled Goal, so it can be compared. With `wide`, beside the learner's page across the
@@ -76,14 +88,26 @@ export type TourStep = TourLine & {
     at?: TourTarget;
     say?: string;
     change?: TourChange;
+    /** A change made the way a person makes it, as its word is said: what differs between `from` and `to` is
+     *  deleted a character at a time, then typed in. Several are made one after another, like both tags of a
+     *  pair. */
+    retype?: TourChange | TourChange[];
     /** The step's typing (and the naming of a file it makes) waits for this word. */
     typeHere?: boolean;
+    /** As its word is said, the coach drags the bottom-right corner of this box on the page down by `by` pixels,
+     *  the way a learner resizes it with the mouse. Point `at` the same box. */
+    drag?: { app: string; by: number };
   }[];
   await?: {
     /** The learner types into a box of this tag on the page, like `input`: trying the box the coach made. */
     typeApp?: 'input' | 'textarea';
     /** The learner presses the element on the page with this id, like a button the coach wants them to try. */
     tapApp?: string;
+    /** The learner picks an answer, shown as buttons under the line: `answer` is the right one's index. A
+     *  wrong pick plays `wrong` and lets them pick again. For a question that checks they know why. */
+    choose?: { options: string[]; answer: number };
+    /** Said when they pick a wrong answer to `choose`. */
+    wrong?: TourLine;
     /** The file's text has `has` in it and/or no longer has `lacks`. For what the page can't show. */
     source?: { file: string; has?: string; lacks?: string };
     nudge: TourLine;
@@ -97,4 +121,7 @@ export type TourStep = TourLine & {
   };
   /** Ms the caption holds when there is no audio. Defaults from word count. */
   hold?: number;
+  /** Ms the step stays on screen after its line ends, before the next one: for an animation that is still
+   *  playing out what the line's last words started. */
+  linger?: number;
 };

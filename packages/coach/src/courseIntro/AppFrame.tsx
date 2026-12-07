@@ -99,7 +99,6 @@ export function AppFrame({
         __coachCmd: true,
         type: 'point',
         selector: latest.current.point,
-        finger: false,
       }),
     [post],
   );

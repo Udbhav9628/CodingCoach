@@ -60,6 +60,43 @@ describe('course intro', () => {
     });
   });
 
+  it('changes only text that is in the file when the cue word comes', () => {
+    COURSE_INTRO_LESSON_STEPS.forEach((step, i) => {
+      const files = introFilesAt(COURSE_INTRO_LESSON_STEPS, i);
+      for (const cue of step.cues ?? []) {
+        for (const change of [cue.change, ...[cue.retype ?? []].flat()]) {
+          if (!change) continue;
+          const file = files.find((f) => f.name === change.file);
+          expect(file?.content, `${step.id}: ${change.from}`).toContain(change.from);
+        }
+      }
+    });
+  });
+
+  it('asks a question with one right answer, and says something on a wrong one', () => {
+    for (const step of COURSE_INTRO_LESSON_STEPS) {
+      const choose = step.await?.choose;
+      if (!choose) continue;
+      expect(choose.options.length).toBeGreaterThan(1);
+      expect(choose.options[choose.answer]).toBeDefined();
+      expect(step.await?.wrong).toBeDefined();
+    }
+  });
+
+  it('never calls it a course out loud', () => {
+    const lines = [
+      ...COURSE_INTRO_STEPS.map((s) => s.voice),
+      ...COURSE_INTRO_LESSON_STEPS.flatMap((s) => [
+        s.voice,
+        s.await?.nudge.voice,
+        s.await?.nudge2?.voice,
+        s.await?.wrong?.voice,
+        s.await?.success.voice,
+      ]),
+    ];
+    for (const voice of lines) expect(voice ?? '').not.toMatch(/\bcourse\b/i);
+  });
+
   it('asks the learner to press only what is on the page', () => {
     COURSE_INTRO_LESSON_STEPS.forEach((step, i) => {
       const id = step.await?.tapApp;

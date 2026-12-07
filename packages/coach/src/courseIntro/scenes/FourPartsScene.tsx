@@ -4,10 +4,10 @@ import { PartIcon } from './PartIcon';
 import { rise, sceneText, useArrive, type SceneProps } from './sceneMotion';
 import { PART_CENTRES, Travelling, useTravel } from './Travelling';
 
-// Beats: "First, the front end" the browser lights up, "Second, the back end" a server takes the request,
-// "Third, the database" saves it, "And fourth" the app goes onto the internet and phones anywhere open it. Each
-// part's label comes with its picture. Then, at "Think of", the diagram steps back, and each kind of app lands on
-// its own word ("food delivery", "train booking", "chat app", "Your own idea"), each built from the same four.
+// Beats: "The front end" the browser lights up, "The back end" a server takes the request, "The database" saves
+// it, "And deployment" the app goes onto the internet and phones anywhere open it. Each part's label comes with
+// its picture. Then, at "Other apps", the diagram steps back, and each kind of app lands on its own word ("food
+// delivery", "train booking", "chat", "so will yours"), each built from the same four.
 // The voice is the clock: each picture moves on the word that names it.
 
 /** The apps the four parts make, with a drawing each (stroked in the current colour). The last is theirs. */
@@ -49,7 +49,8 @@ const TRAVEL = 36;
 // the internet: the app is put there, and people anywhere open it.
 const BROWSER = { left: 30, top: 140, width: 260, height: 170 };
 const SERVER = { left: 405, top: 140, width: 150, height: 170 };
-const DATABASE = { left: 720, top: 132, width: 160, height: 186 };
+// Drawn at its drawing's own size, so the cylinder isn't scaled off-centre from the badge on it.
+const DATABASE = { left: 710, top: 128, width: 180, height: 200 };
 const GLOBE = { x: PART_CENTRES[3], y: 222, r: 58 };
 /** The devices that open the app once it is online, around the globe: a phone, a phone, a laptop. */
 const DEVICES = [
@@ -476,7 +477,7 @@ export function FourPartsScene({ beats }: SceneProps) {
             style={{
               position: 'absolute',
               left: 30,
-              top: 110,
+              top: 96,
               width: 120,
               height: 34,
               display: 'grid',

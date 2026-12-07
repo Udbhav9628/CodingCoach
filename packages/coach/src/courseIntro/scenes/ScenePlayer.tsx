@@ -3,16 +3,25 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { Player, type PlayerRef } from '@remotion/player';
 import type { IntroScene, TourScene } from '@coding-coach/content';
+import { AiCodeScene } from './AiCodeScene';
+import { AskCoachScene } from './AskCoachScene';
 import { FourPartsScene } from './FourPartsScene';
 import { KnowsYouScene } from './KnowsYouScene';
+import { LessonFlowScene } from './LessonFlowScene';
 import { PartsInAppScene } from './PartsInAppScene';
 import { PromiseScene } from './PromiseScene';
 import { SCENE_FPS, SCENE_FRAMES, SCENE_HEIGHT, SCENE_WIDTH } from '../constants';
 import type { SceneProps } from './sceneMotion';
 import { StartScene } from './StartScene';
+import { WhatYouLearnScene } from './WhatYouLearnScene';
 import { RemoveCssScene } from '../../tour/scenes/RemoveCssScene';
 import { MakeQuizPageScene } from '../../tour/scenes/MakeQuizPageScene';
 import { ThisIsHtmlScene } from '../../tour/scenes/ThisIsHtmlScene';
+import { FormArrivesScene } from '../../tour/scenes/FormArrivesScene';
+import { FormStyledScene } from '../../tour/scenes/FormStyledScene';
+import { TwoTypesScene } from '../../tour/scenes/TwoTypesScene';
+import { LabelTiesScene } from '../../tour/scenes/LabelTiesScene';
+import { AttributeScene } from '../../tour/scenes/AttributeScene';
 
 const SCENES: Record<IntroScene | TourScene, ComponentType<SceneProps>> = {
   promise: PromiseScene,
@@ -20,9 +29,18 @@ const SCENES: Record<IntroScene | TourScene, ComponentType<SceneProps>> = {
   partsInApp: PartsInAppScene,
   knowsYou: KnowsYouScene,
   start: StartScene,
+  askCoach: AskCoachScene,
+  lessonFlow: LessonFlowScene,
+  aiCode: AiCodeScene,
+  whatYouLearn: WhatYouLearnScene,
   makeQuizPage: MakeQuizPageScene,
   removeCss: RemoveCssScene,
   thisIsHtml: ThisIsHtmlScene,
+  formArrives: FormArrivesScene,
+  formStyled: FormStyledScene,
+  twoTypes: TwoTypesScene,
+  labelTies: LabelTiesScene,
+  attribute: AttributeScene,
 };
 
 interface Props {

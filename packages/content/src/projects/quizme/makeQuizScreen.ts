@@ -61,6 +61,14 @@ const NOTES_HINT = 'Paste one unit of notes here';
 const COUNTS = [5, 10];
 const GENERATE = 'Generate →';
 
+/** The form's pieces as words, for drawing the plain form a learner makes in Lesson 2. */
+export const MAKE_QUIZ_FORM_PIECES = {
+  fields: FIELDS.map(({ label }) => label),
+  notesHint: NOTES_HINT,
+  counts: COUNTS,
+  generate: GENERATE,
+};
+
 /** The app's form, indented for its place on the create screen. */
 export const MAKE_QUIZ_FORM_HTML = `<form class="card form" id="createForm" novalidate>
             <div class="form__fields">
