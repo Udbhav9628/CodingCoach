@@ -32,6 +32,7 @@ export {
   X as CloseIcon,
   VolumeX as MuteIcon,
   Users as CoachIcon,
+  History as MemoryIcon,
   ChartNoAxesColumnIncreasing as PathBarsIcon,
 } from 'lucide-react';
 

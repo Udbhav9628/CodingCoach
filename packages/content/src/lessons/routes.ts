@@ -5,3 +5,6 @@ export const HTML_1_TOPIC_ID = 'html-1-tags';
 export const HTML_1_PATH = topicPath(HTML_1_TOPIC_ID);
 
 export const HTML_2_TOPIC_ID = 'html-2-form';
+
+/** Lesson 1 with the course intro played first, even for a learner who has seen it. */
+export const COURSE_INTRO_PATH = `${HTML_1_PATH}&intro=1`;

@@ -1,5 +1,5 @@
-// Just enough highlighting for the hero's code pane (QuizMe's HTML, CSS and JS), in the
-// editor's colours. Not a general tokenizer.
+// Just enough highlighting for the landing page's code, in the editor's colours. Not a general
+// tokenizer.
 
 type TokenKind =
   'plain' | 'comment' | 'keyword' | 'string' | 'number' | 'punct' | 'property' | 'call';

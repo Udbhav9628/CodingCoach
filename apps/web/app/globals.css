@@ -126,18 +126,6 @@
   --color-surface-sunken: #0f1017;
 }
 
-/* The coach's caption replacing the last one in the landing page walkthrough. */
-@keyframes caption-in {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 body {
   background: var(--color-ivory);
   color: var(--color-ink);

@@ -1,8 +1,8 @@
-// Generates the coach's voice for every lesson's tour, the course intro, and the landing page walkthrough's captions.
+// Generates the coach's voice for every lesson's tour and the course intro.
 //
 //   node scripts/tour-voice.mjs          only clips whose text changed
 //   node scripts/tour-voice.mjs --all    everything
-//   add --only <part> to either to make one part's clips: intro, landing, or a lesson's topic id (html-1-tags)
+//   add --only <part> to either to make one part's clips: intro, or a lesson's topic id (html-1-tags)
 //
 // For each line: OpenAI TTS → public/audio/tour/<clip>.mp3, then Whisper
 // with word timestamps, so each cue fires on the word it names. Results go to
@@ -66,14 +66,6 @@ if (wants('intro')) {
     clips.push({ id: step.id, voice: step.voice, cues: [] });
   }
   COURSE_INTRO_LESSON_STEPS.forEach(addTourStep);
-}
-
-// The landing page walkthrough's captions, played when a visitor turns sound on.
-if (wants('landing')) {
-  const { HERO_CAPTIONS } = await jiti.import(path.join(root, 'app/_landing/heroWalkthrough.ts'));
-  for (const [id, voice] of Object.entries(HERO_CAPTIONS)) {
-    clips.push({ id: `hero-${id}`, voice, cues: [] });
-  }
 }
 
 if (only && !clips.length) throw new Error(`--only ${only}: no such part`);

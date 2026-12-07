@@ -1,39 +1,38 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { HTML_1_PATH } from '@coding-coach/content/routes';
-import { ArrowRightIcon, buttonClass, Highlight, PlayIcon, Tag } from '@coding-coach/ui';
+import { ArrowRightIcon, buttonClass, Highlight, Tag } from '@coding-coach/ui';
 
 /** The headline, what the course is, and what a beginner gets from it. */
 export function HeroCopy({ actions }: { actions: ReactNode }) {
   return (
     <div>
       <Tag tone="butter">For complete beginners</Tag>
-      <h1 className="mt-5 text-page/[1.08] font-bold tracking-display text-ink xl:text-hero">
-        Go from your first HTML tag to building <Highlight>a real app.</Highlight>
+      <h1 className="mt-5 text-balance text-page/[1.08] font-bold tracking-display text-ink xl:text-hero">
+        {/* Kept whole: a line break inside "full-stack" or before the comma reads as a typo. */}
+        Become a <span className="whitespace-nowrap">full-stack</span> developer who{' '}
+        <span className="whitespace-nowrap">
+          <Highlight>builds with AI</Highlight>,
+        </span>{' '}
+        not one who copies from it.
       </h1>
       <p className="mt-5 max-w-[32rem] text-body-lg text-secondary">
-        Learn web development step by step, with practice, one real project, and a coach who&apos;s
-        there when you get stuck.
+        Step by step from HTML to a full-stack app you&apos;d really use with your class. A coach
+        that shows you, checks your work, and never just hands you the answer.
       </p>
       <div className="mt-8">{actions}</div>
     </div>
   );
 }
 
-/** Start the first lesson, or go to the walkthrough. */
-export function HeroActions({ onWatchDemo }: { onWatchDemo: () => void }) {
+/** Start the first lesson. */
+export function HeroActions() {
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3">
-        <Link href={HTML_1_PATH} className={buttonClass('primary')}>
-          Start learning
-          <ArrowRightIcon className="size-4" />
-        </Link>
-        <button type="button" onClick={onWatchDemo} className={buttonClass('secondary')}>
-          <PlayIcon className="size-4" />
-          Watch the demo
-        </button>
-      </div>
+      <Link href={HTML_1_PATH} className={buttonClass('primary')}>
+        Start learning
+        <ArrowRightIcon className="size-4" />
+      </Link>
       <p className="mt-3 text-small text-secondary">
         It runs in your browser, so there is nothing to install.
       </p>
