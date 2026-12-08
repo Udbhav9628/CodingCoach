@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { AbsoluteFill } from 'remotion';
-import { COURSE_PARTS, QUIZME_COLORS } from '@coding-coach/content';
+import { COURSE_PARTS, QUIZME_COLORS, QUIZME_SAMPLE } from '@coding-coach/content';
 import { PartIcon } from './PartIcon';
 import { rise, sceneText, useArrive, useBeatAge, type SceneProps } from './sceneMotion';
 import { PART_CENTRES, Travelling, useTravel } from './Travelling';
@@ -78,7 +78,7 @@ function Laptop({ shown, press }: { shown: number; press: number }) {
             color: QUIZME_COLORS.ink,
           }}
         >
-          DBMS Unit 3
+          {QUIZME_SAMPLE.title}
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7, padding: '4px 2px' }}>
           <span style={bar('92%')} />

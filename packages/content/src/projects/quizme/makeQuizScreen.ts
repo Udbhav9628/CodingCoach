@@ -29,6 +29,9 @@ const TIP: ScreenText = {
   text: 'One unit at a time works best · Typed notes beat tables · Takes about 5 seconds',
 };
 
+/** The screen's words by name, for drawing or writing them outside the app. */
+export const MAKE_QUIZ_WORDS = { heading: HEADING.text, sub: SUB.text, tip: TIP.text };
+
 /** Lesson 1's piece, top to bottom: the heading, the line under it, the tip. */
 export const MAKE_QUIZ_TEXT = [HEADING, SUB, TIP];
 
@@ -60,13 +63,16 @@ const NOTES_HINT = 'Paste one unit of notes here';
 /** How many questions the toggle offers. */
 const COUNTS = [5, 10];
 const GENERATE = 'Generate →';
+/** What Generate says while the questions are being written. */
+const WRITING = 'Writing questions…';
 
-/** The form's pieces as words, for drawing the plain form a learner makes in Lesson 2. */
+/** The form's words, for drawing or writing the form outside the app (Lesson 2's plain form, the course intro's code, the animations). */
 export const MAKE_QUIZ_FORM_PIECES = {
   fields: FIELDS.map(({ label }) => label),
   notesHint: NOTES_HINT,
   counts: COUNTS,
   generate: GENERATE,
+  writing: WRITING,
 };
 
 /** The app's form, indented for its place on the create screen. */

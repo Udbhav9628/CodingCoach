@@ -2,6 +2,8 @@
 // result (Aman, 7 of 10 on Riya's DBMS quiz). The app's script writes the same words when it draws the screen;
 // resultCard.test.ts keeps the two in step.
 
+import { QUIZME_SAMPLE } from '../../constants';
+
 interface CardText {
   tag: 'p' | 'h1';
   className: string;
@@ -13,7 +15,7 @@ const QUIZ: CardText = {
   tag: 'p',
   className: 'score-card__quiz mono small',
   id: 'resultQuiz',
-  text: 'DBMS Unit 3 · Riya',
+  text: `${QUIZME_SAMPLE.title} · ${QUIZME_SAMPLE.maker}`,
 };
 const SCORE: CardText = { tag: 'h1', className: 'big', id: 'score', text: '7/10' };
 const RANK: CardText = { tag: 'p', className: 'rank', id: 'rank', text: '4th of 24' };

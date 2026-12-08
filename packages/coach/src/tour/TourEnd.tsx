@@ -1,6 +1,7 @@
 'use client';
 
 import { formatContent } from '../shell/speechText';
+import { START_LESSON_1_LABEL } from '@coding-coach/content';
 import { ArrowRightIcon, Button } from '@coding-coach/ui';
 import type { TourView } from './types';
 
@@ -23,7 +24,7 @@ export function TourEnd({ tour }: { tour: TourView }) {
   if (courseIntro)
     return (
       <Button variant="secondary" size="sm" className="h-8 self-end" onClick={tour.onFinish}>
-        Start lesson 1
+        {START_LESSON_1_LABEL}
         <ArrowRightIcon className="size-4" />
       </Button>
     );

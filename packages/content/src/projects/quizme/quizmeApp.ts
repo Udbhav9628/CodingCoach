@@ -3,9 +3,14 @@
 // can also click through it.
 
 import { QUIZME_TARGETS } from './quizmeTargets';
-import { MAKE_QUIZ_ABOVE_FORM, MAKE_QUIZ_FORM_HTML, MAKE_QUIZ_TIP } from './makeQuizScreen';
+import {
+  MAKE_QUIZ_ABOVE_FORM,
+  MAKE_QUIZ_FORM_HTML,
+  MAKE_QUIZ_FORM_PIECES,
+  MAKE_QUIZ_TIP,
+} from './makeQuizScreen';
 import { RESULT_CARD_HTML } from './resultCard';
-import { QUIZME_DOMAIN, QUIZME_NAME } from '../../constants';
+import { QUIZME_DOMAIN, QUIZME_NAME, QUIZME_SAMPLE } from '../../constants';
 
 /** How the app behaves, in the words the coach reads, kept beside the code it describes. Generate doesn't call
  *  an AI here: the sample always writes the same DBMS questions, so the coach's demos play the same way. */
@@ -111,8 +116,8 @@ const PLAYERS = [
 /** The sample player's answers: 7 of 10 right. */
 const AMAN = [1, 1, 2, 1, 0, 3, 2, 0, 1, 0];
 
-/** The sample quiz and its people, also named to the coach so a demo can type them exactly. */
-export const QUIZME_SAMPLE = { title: 'DBMS Unit 3', maker: 'Riya', player: 'Aman' };
+/** The links in the app's top bar. */
+export const QUIZME_TOP_LINKS = { sample: 'Try a sample', make: 'Make a quiz' };
 
 /** The top of the home page. Lesson 1 tags these same words while it teaches, so they stay the app's own. */
 export const QUIZME_HERO = {
@@ -132,8 +137,8 @@ const HTML = `<!DOCTYPE html>
       <a class="brand" href="#home" data-nav="home">quizme<span class="dot"></span></a>
       <span class="chip mono" id="stepChip" hidden></span>
       <nav class="top__links" id="topLinks">
-        <a class="top__link" href="#play" data-nav="play">Try a sample</a>
-        <a class="btn btn--dark btn--sm" href="#create" data-nav="create">Make a quiz</a>
+        <a class="top__link" href="#play" data-nav="play">${QUIZME_TOP_LINKS.sample}</a>
+        <a class="btn btn--dark btn--sm" href="#create" data-nav="create">${QUIZME_TOP_LINKS.make}</a>
       </nav>
     </header>
 
@@ -144,7 +149,7 @@ const HTML = `<!DOCTYPE html>
           <h1 class="hero__title">${QUIZME_HERO.title} <span class="soft">${QUIZME_HERO.soft}</span></h1>
           <p class="hero__sub">${QUIZME_HERO.sub}</p>
           <div class="row-gap">
-            <a class="btn btn--dark" id="heroMake" href="#create">Make a quiz →</a>
+            <a class="btn btn--dark" id="heroMake" href="#create">${QUIZME_TOP_LINKS.make} →</a>
             <a class="btn btn--light" id="heroSample" href="#play">Try a sample quiz</a>
           </div>
         </div>
@@ -197,7 +202,7 @@ const HTML = `<!DOCTYPE html>
 
         <div class="cta">
           <h2>Exam on Monday?<br /><span class="soft">Make it a game.</span></h2>
-          <a class="btn btn--dark" href="#create">Make a quiz</a>
+          <a class="btn btn--dark" href="#create">${QUIZME_TOP_LINKS.make}</a>
         </div>
         <footer class="foot"><span>Made by you</span><span class="mono">Next.js · Supabase · OpenAI</span></footer>
       </section>
@@ -586,10 +591,10 @@ const MIN_NOTES = 120;
 
 const copy = (value) => JSON.parse(JSON.stringify(value));
 const seed = () => ({
-  form: { title: "DBMS Unit 3", maker: "Riya", notes: NOTES, count: 10 },
-  quiz: { title: "DBMS Unit 3", maker: "Riya", questions: copy(QUESTIONS), published: true, link: "${QUIZME_DOMAIN}/quiz/abc123" },
+  form: { title: ${JSON.stringify(QUIZME_SAMPLE.title)}, maker: ${JSON.stringify(QUIZME_SAMPLE.maker)}, notes: NOTES, count: 10 },
+  quiz: { title: ${JSON.stringify(QUIZME_SAMPLE.title)}, maker: ${JSON.stringify(QUIZME_SAMPLE.maker)}, questions: copy(QUESTIONS), published: true, link: "${QUIZME_DOMAIN}/quiz/abc123" },
   players: copy(PLAYERS),
-  player: { name: "Aman", answers: [] },
+  player: { name: ${JSON.stringify(QUIZME_SAMPLE.player)}, answers: [] },
 });
 
 let { form, quiz, players, player } = seed();
@@ -623,7 +628,9 @@ const drawCreate = () => {
   $("notes").value = form.notes;
   drawCount();
   $("generateBtn").disabled = generating;
-  $("generateBtn").textContent = generating ? "Writing questions…" : "Generate →";
+  $("generateBtn").textContent = generating
+    ? ${JSON.stringify(MAKE_QUIZ_FORM_PIECES.writing)}
+    : ${JSON.stringify(MAKE_QUIZ_FORM_PIECES.generate)};
 };
 const drawCount = () => {
   document.querySelectorAll("[data-count]").forEach((b) => {

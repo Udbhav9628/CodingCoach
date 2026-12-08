@@ -1,37 +1,107 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import Link from 'next/link';
 import { COURSE_INTRO_PATH } from '@coding-coach/content/routes';
-import { CoachIcon, FOCUS_RING, MemoryIcon, PlayIcon } from '@coding-coach/ui';
+import { CheckIcon, CoachIcon, CursorIcon, FOCUS_RING, PlayIcon } from '@coding-coach/ui';
 import { TOKEN_CLASS, tokenize } from './highlight';
+import { COACH_MOMENT } from './landingCopy';
 
-// A beginner's classic: the heading is opened twice and never closed, so the browser makes
-// everything after it part of the heading. The bug shows on the page, and its cause is one
-// character on one line.
+// A bug a beginner can't find by staring at one line: the count never moves because the script
+// looks for a box called "notes" and the box is called "note". The symptom is on the page and the
+// cause is in two places far apart in one file, so the coach walks through it the way a person
+// would, scrolling from one to the other.
+const W = COACH_MOMENT.page;
 const CODE = [
+  '<!DOCTYPE html>',
+  '<html>',
+  '<head><title>QuizMe</title></head>',
   '<body>',
-  '  <h1>Make a quiz',
-  '  <p>Paste notes, get a quiz.</p>',
-  '  <label>Title</label>',
-  '  <input placeholder="DBMS Unit 3">',
-  '  <button>Generate</button>',
+  `  <h1>${W.heading}</h1>`,
+  `  <p>${W.sub}</p>`,
+  `  <label>${W.title}</label>`,
+  `  <input placeholder="${W.titlePlaceholder}">`,
+  `  <label>${W.name}</label>`,
+  `  <input placeholder="${W.namePlaceholder}">`,
+  `  <label>${W.notes}</label>`,
+  '  <textarea id="note"></textarea>',
+  `  <p id="count">${W.countBefore}</p>`,
+  `  <button id="generate">${W.button}</button>`,
+  '  <p id="error"></p>',
+  '',
+  '  <script>',
+  "    const notes = document.getElementById('notes');",
+  "    const count = document.getElementById('count');",
+  "    const error = document.getElementById('error');",
+  '',
+  "    notes.addEventListener('input', () => {",
+  "      count.textContent = notes.value.length + ' characters';",
+  '    });',
+  '',
+  "    document.getElementById('generate')",
+  "      .addEventListener('click', () => {",
+  '        if (notes.value.trim().length < 120) {',
+  `          error.textContent = '${W.tooShort}';`,
+  '        }',
+  '      });',
+  '  </script>',
   '</body>',
+  '</html>',
 ];
-const BUG_LINE = 1;
+/** The box's line and the script's line, by index, and what on each the coach points at. */
+const BOX_LINE = 11;
+const SCRIPT_LINE = 17;
+const BOX_MARK = COACH_MOMENT.steps.box.code;
+const SCRIPT_MARK = COACH_MOMENT.steps.script.code;
+const STEPS = 3;
 
 /**
- * The loop: the page breaks, the coach points at the line, the learner types the slash, the page
- * is right again. `hint` is the still picture, so it is what the server renders and what a reader
- * who asked for less motion sees.
+ * The loop, as in a lesson: the learner submits, the coach reads, then explains in three notes (the
+ * page, the script, the box) while the rest of the code dims; the learner clicks into the box's line,
+ * types the missing letter, submits again, and it passes. Then the editor fades and comes back
+ * broken, so the end runs into the start. `box` is the still picture, so it is what the server
+ * renders and what a reader who asked for less motion sees. Nothing in it changes the picture's size.
  */
-type Phase = 'broken' | 'hint' | 'typing' | 'fixed';
-const NEXT: Record<Phase, [Phase, number]> = {
-  hint: ['typing', 3600],
-  typing: ['fixed', 900],
-  fixed: ['broken', 3000],
-  broken: ['hint', 1100],
-};
+type Phase =
+  | 'enter'
+  | 'toSubmit'
+  | 'click'
+  | 'read'
+  | 'page'
+  | 'script'
+  | 'box'
+  | 'toEdit'
+  | 'typing'
+  | 'typed'
+  | 'toSubmit2'
+  | 'click2'
+  | 'check'
+  | 'pass'
+  | 'reset';
+const LOOP: [Phase, number][] = [
+  ['enter', 900],
+  ['toSubmit', 900],
+  ['click', 400],
+  ['read', 1700],
+  ['page', 3000],
+  ['script', 3200],
+  ['box', 3200],
+  ['toEdit', 1000],
+  ['typing', 700],
+  ['typed', 800],
+  ['toSubmit2', 1000],
+  ['click2', 400],
+  ['check', 1400],
+  ['pass', 2600],
+  ['reset', 700],
+];
+const STILL = LOOP.findIndex(([phase]) => phase === 'box');
 
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
@@ -47,17 +117,26 @@ function usePhase(): Phase {
     () => window.matchMedia(REDUCED_MOTION).matches,
     () => true,
   );
-  const [phase, setPhase] = useState<Phase>('hint');
+  const [step, setStep] = useState(STILL);
   useEffect(() => {
     if (reduced) return;
-    const [next, wait] = NEXT[phase];
-    const timer = window.setTimeout(() => setPhase(next), wait);
+    const timer = window.setTimeout(() => setStep((step + 1) % LOOP.length), LOOP[step][1]);
     return () => window.clearTimeout(timer);
-  }, [phase, reduced]);
-  return reduced ? 'hint' : phase;
+  }, [step, reduced]);
+  return LOOP[reduced ? STILL : step][0];
 }
 
-const FADE = 'transition-[opacity,transform] duration-500 ease-out motion-reduce:transition-none';
+const FADE = 'transition-opacity duration-500 ease-out motion-reduce:transition-none';
+const FIXED: Phase[] = ['typed', 'toSubmit2', 'click2', 'check', 'pass', 'reset'];
+const EXPLAINING: Phase[] = ['page', 'script', 'box'];
+const EDITING: Phase[] = ['toEdit', 'typing', 'typed'];
+
+/** How far the editor is scrolled, in lines: to the script for step 2, a little down for step 3. */
+function scrollFor(phase: Phase) {
+  if (phase === 'script') return SCRIPT_LINE - 8;
+  if (phase === 'box' || EDITING.includes(phase)) return 2;
+  return 0;
+}
 
 function TrafficLights({ size }: { size: string }) {
   return (
@@ -77,250 +156,391 @@ function Tokens({ text }: { text: string }) {
   ));
 }
 
-/**
- * The heading's second tag: wavy red while it is wrong, a caret where the slash goes, then the
- * slash. A dashed line runs from it to the page it broke.
- */
-function BugLine({ phase }: { phase: Phase }) {
-  const wrong = phase !== 'fixed';
-  const pointed = phase === 'hint' || phase === 'typing';
-  return (
-    <div
-      className={`flex items-center whitespace-pre border-l-2 ${
-        pointed ? 'border-coach bg-code-hover' : 'border-transparent'
-      } transition-colors duration-500 motion-reduce:transition-none`}
-    >
-      <span className="relative w-9 shrink-0 pr-3 text-right text-code-text-muted">
-        <span
-          className={`absolute left-1.5 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-danger ${FADE} ${
-            wrong ? 'opacity-100' : 'opacity-0'
-          }`}
-        />
-        {BUG_LINE + 1}
-      </span>
-      <span className="shrink-0">
-        <Tokens text={CODE[BUG_LINE]} />
-        <span
-          className={`underline-offset-4 ${
-            wrong ? 'underline decoration-danger decoration-wavy decoration-1' : ''
-          }`}
-        >
-          <span className="text-code-function">&lt;</span>
-          {phase === 'typing' && (
-            <span className="inline-block h-4 w-0.5 translate-y-0.5 bg-code-text motion-safe:animate-pulse" />
-          )}
-          {phase === 'fixed' && <span className="text-code-function">/</span>}
-          <span className="text-code-function">h1</span>
-          <span className="text-code-punct">&gt;</span>
-        </span>
-      </span>
-      <span
-        className={`-mr-4 ml-3 min-w-4 flex-1 border-t border-dashed border-danger ${FADE} ${
-          wrong ? 'opacity-100' : 'opacity-0'
-        }`}
-      />
-    </div>
-  );
-}
-
-function Editor({ phase }: { phase: Phase }) {
-  return (
-    <div className="pt-3 font-mono text-caption leading-7 sm:text-small sm:leading-7" aria-hidden>
-      {CODE.map((text, i) =>
-        i === BUG_LINE ? (
-          <BugLine key={i} phase={phase} />
-        ) : (
-          <div key={i} className="flex whitespace-pre border-l-2 border-transparent">
-            <span className="w-9 shrink-0 pr-3 text-right text-code-text-muted">{i + 1}</span>
-            <span className="overflow-hidden">
-              <Tokens text={text} />
-            </span>
-          </div>
-        ),
-      )}
-    </div>
-  );
-}
-
-/** A form control keeps its own font, so the field and button look the same either way. */
-function Field() {
-  return (
-    <>
-      <span className="mt-2 flex h-8 items-center rounded-input border border-line bg-paper px-2.5 text-caption text-muted">
-        DBMS Unit 3
-      </span>
-      <span className="mt-2 inline-flex h-8 items-center self-start rounded-input bg-ink px-3 text-caption font-medium text-paper">
-        Generate
-      </span>
-    </>
-  );
-}
+const ARROW = 'absolute -top-1 size-2 rotate-45 bg-coach-pale';
 
 /**
- * The learner's page as the browser draws it. Both versions sit in the same place and cross-fade:
- * broken, everything after the heading is heading too; fixed, a heading, a line, a field and a
- * button.
+ * One of the coach's notes: who is talking and which step this is, then what it says, its code in
+ * mono. Its arrow points up at what it is about, placed by the caller, or drawn by it.
  */
-function Page({ phase }: { phase: Phase }) {
-  const broken = phase !== 'fixed';
+function Note({
+  n,
+  step,
+  arrow,
+}: {
+  n: number;
+  step: { before: string; code: string; after: string };
+  arrow?: CSSProperties;
+}) {
   return (
-    <div className="flex h-64 flex-col overflow-hidden rounded-card bg-paper" aria-hidden>
-      <div className="flex h-7 shrink-0 items-center gap-2 border-b border-line bg-subtle px-2.5">
-        <TrafficLights size="size-1.5" />
-        <span className="flex-1 truncate rounded-full bg-paper px-2 text-micro text-muted">
-          localhost:3000
+    <div className="relative w-max max-w-64 rounded-card bg-coach-pale px-3 py-2 font-sans leading-normal text-ink shadow-panel">
+      {arrow && <span className={ARROW} style={arrow} />}
+      <p className="flex items-center gap-1.5 text-caption font-semibold">
+        <CoachIcon aria-hidden className="size-3.5" />
+        {COACH_MOMENT.coach}
+        <span className="font-normal text-secondary">
+          · {n} {COACH_MOMENT.of} {STEPS}
         </span>
-      </div>
-      <div className="relative grid flex-1 p-4">
-        <div
-          className={`col-start-1 row-start-1 flex flex-col border-l-2 border-danger pl-2.5 ${FADE} ${
-            broken ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          <span className="text-card font-bold leading-tight text-ink">Make a quiz</span>
-          <span className="text-card font-bold leading-tight text-ink">
-            Paste notes, get a quiz.
-          </span>
-          <span className="text-card font-bold leading-tight text-ink">Title</span>
-          <Field />
-        </div>
-        <div
-          className={`col-start-1 row-start-1 flex flex-col ${FADE} ${
-            broken ? 'opacity-0' : 'opacity-100'
-          }`}
-        >
-          <span className="text-card font-bold tracking-heading text-ink">Make a quiz</span>
-          <span className="text-caption text-secondary">Paste notes, get a quiz.</span>
-          <span className="mt-4 text-caption font-medium text-ink">Title</span>
-          <Field />
-        </div>
-        <span
-          className={`absolute bottom-3 right-3 rounded-full bg-danger/10 px-2 py-0.5 text-caption font-medium text-danger ${FADE} ${
-            broken ? 'opacity-100' : 'opacity-0'
-          }`}
-        >
-          Everything is a heading
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The coach's message: it read the code, it points at the line, and it asks rather than tells.
- * Once the slash is in, it says so. The memory strip is what a video or a chat can't do.
- */
-function CoachMessage({ phase }: { phase: Phase }) {
-  return (
-    <div
-      className={`rounded-panel border border-line bg-paper p-4 shadow-float ${FADE} ${
-        phase === 'broken' ? 'translate-y-3 opacity-0' : 'translate-y-0 opacity-100'
-      }`}
-    >
-      <div className="flex gap-3">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-coach-pale text-ink">
-          <CoachIcon className="size-4" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-small font-semibold text-ink">Your coach</p>
-          {phase === 'fixed' ? (
-            <p className="mt-1 text-small text-secondary">
-              There it is. The{' '}
-              <span className="rounded-sm bg-coach-pale px-1 font-mono text-caption text-ink">
-                /
-              </span>{' '}
-              closes your heading, so the rest of the page is free again.
-            </p>
-          ) : (
-            <p className="mt-1 text-small text-secondary">
-              Your whole page turned into a heading. Look at{' '}
-              <span className="rounded-sm bg-coach-pale px-1 font-mono text-caption text-ink">
-                line 2
-              </span>
-              : where does your heading end?
-            </p>
-          )}
-        </div>
-      </div>
-      <p className="mt-3 flex items-center gap-2 rounded-card bg-subtle px-3 py-2 text-small text-ink">
-        <MemoryIcon className="size-4 shrink-0" />
-        Last week, a closing tag tripped you up too.
+      </p>
+      <p className="mt-0.5 text-small">
+        {step.before}
+        {step.code && (
+          <>
+            {' '}
+            <span className="font-mono text-caption">{step.code}</span>
+          </>
+        )}
+        {step.after}
       </p>
     </div>
   );
 }
 
-/** The handwritten aside, its arrow ending on the coach's hint. Only while it is a hint. */
-function HandNote({ phase }: { phase: Phase }) {
-  const shown = phase === 'hint' || phase === 'typing';
+/** What the coach points at on a line: a thin gold ring while it does. */
+function Mark({ lit, children }: { lit: boolean; children: ReactNode }) {
   return (
-    <div
-      className={`hidden w-40 shrink-0 pt-10 sm:block ${FADE} ${shown ? 'opacity-100' : 'opacity-0'}`}
-      aria-hidden
+    <span
+      className={`rounded-sm outline-2 outline-offset-2 transition-[outline-color] duration-500 motion-reduce:transition-none ${
+        lit ? 'outline outline-coach' : 'outline-transparent'
+      }`}
     >
-      <svg viewBox="0 0 64 28" className="-ml-8 h-6 w-14 text-ink" fill="none">
-        <path
-          d="M62 22C44 26 22 22 6 8M4 16l2-9 9 2"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span className="mt-1 block -rotate-3 font-hand text-section leading-none text-ink">
-        A hint, not the answer
-      </span>
+      {children}
+    </span>
+  );
+}
+
+/** One line of code with its number, faded while the coach is talking about another one. */
+function Line({ n, dim, children }: { n: number; dim: boolean; children: ReactNode }) {
+  return (
+    <div className={`flex whitespace-pre ${FADE} ${dim ? 'opacity-40' : 'opacity-100'}`}>
+      <span className="w-9 shrink-0 pr-3 text-right text-code-text-muted">{n}</span>
+      <span className="overflow-hidden">{children}</span>
     </div>
   );
 }
 
-function Picture({ play }: { play: boolean }) {
-  const phase = usePhase();
+/**
+ * A line the coach points into, and its note, which opens between this line and the next the way
+ * a review comment does, so it covers no code. The editor's height is fixed, so opening it moves
+ * only the lines inside.
+ */
+function PointedLine({
+  index,
+  mark,
+  lit,
+  dim,
+  note,
+  children,
+}: {
+  index: number;
+  mark: string;
+  lit: boolean;
+  dim: boolean;
+  note: ReactNode;
+  children: ReactNode;
+}) {
+  const text = CODE[index];
+  const at = text.indexOf(mark);
   return (
-    <div>
-      <div className="overflow-hidden rounded-panel border border-code-line bg-code-bg shadow-panel">
-        <div className="flex h-11 items-center gap-3 border-b border-code-line px-3">
-          <TrafficLights size="size-2.5" />
-          <span className="font-mono text-caption text-code-text">index.html</span>
-          {play && (
-            <span className="ml-auto flex items-center gap-2 rounded-full bg-paper py-1 pl-1 pr-3 text-caption font-medium text-ink transition-colors group-hover:bg-subtle">
-              <span className="grid size-5 place-items-center rounded-full bg-ink text-paper">
-                <PlayIcon className="ml-px size-2.5" />
-              </span>
-              Watch how it works
-            </span>
-          )}
-        </div>
-        <div className="grid grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] gap-4 p-4 pb-10">
-          <Editor phase={phase} />
-          <Page phase={phase} />
+    <>
+      <Line n={index + 1} dim={dim && !lit}>
+        <Tokens text={text.slice(0, at)} />
+        <Mark lit={lit}>{children}</Mark>
+        <Tokens text={text.slice(at + mark.length)} />
+      </Line>
+      <div
+        className={`grid transition-[grid-template-rows,opacity] duration-500 ease-out motion-reduce:transition-none ${
+          lit ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+        }`}
+      >
+        <div className="relative overflow-hidden">
+          {/* The arrow sits over the code it points at, whether or not the note fits under it. */}
+          <span
+            className={`${ARROW} top-1.5 z-10`}
+            style={{ left: `calc(2.25rem + ${at + 1}ch)` }}
+          />
+          {/* In the code's font, so `ch` lines the note up under the code it is about. The note
+              starts under it, or as far right as it fits. */}
+          <div
+            className="pb-1.5 pt-2.5"
+            style={{ marginLeft: `min(calc(2.25rem + ${at}ch - 0.75rem), calc(100% - 16rem))` }}
+          >
+            {note}
+          </div>
         </div>
       </div>
-      <div className="relative -mt-6 flex items-start gap-3 px-4 sm:px-6">
-        <div className="min-w-0 flex-1">
-          <CoachMessage phase={phase} />
-        </div>
-        <HandNote phase={phase} />
+    </>
+  );
+}
+
+/** The box's name: the learner's caret goes in before the closing quote, then the missing "s". */
+function BoxName({ phase }: { phase: Phase }) {
+  return (
+    <span className={TOKEN_CLASS.string}>
+      {BOX_MARK.slice(0, -1)}
+      {FIXED.includes(phase) && 's'}
+      {(phase === 'typing' || phase === 'typed') && (
+        <span className="inline-block h-4 w-0.5 translate-y-0.5 bg-code-text motion-safe:animate-pulse" />
+      )}
+      {BOX_MARK.slice(-1)}
+    </span>
+  );
+}
+
+/**
+ * The file, taller than the editor: it scrolls to the script for the coach's second step and back
+ * for the third, the way a person shows you two places in one file.
+ */
+function Editor({ phase }: { phase: Phase }) {
+  const dim = EXPLAINING.includes(phase);
+  return (
+    <div
+      className="relative h-98 overflow-hidden font-mono text-caption leading-7 sm:text-small"
+      aria-hidden
+    >
+      <div
+        className="transition-transform duration-700 ease-in-out motion-reduce:transition-none"
+        style={{ transform: `translateY(${-scrollFor(phase) * 1.75}rem)` }}
+      >
+        {CODE.map((text, i) =>
+          i === BOX_LINE ? (
+            <PointedLine
+              key={i}
+              index={i}
+              mark={BOX_MARK}
+              lit={phase === 'box'}
+              dim={dim}
+              note={<Note n={3} step={COACH_MOMENT.steps.box} />}
+            >
+              <BoxName phase={phase} />
+            </PointedLine>
+          ) : i === SCRIPT_LINE ? (
+            <PointedLine
+              key={i}
+              index={i}
+              mark={SCRIPT_MARK}
+              lit={phase === 'script'}
+              dim={dim}
+              note={<Note n={2} step={COACH_MOMENT.steps.script} />}
+            >
+              <Tokens text={SCRIPT_MARK} />
+            </PointedLine>
+          ) : (
+            <Line key={i} n={i + 1} dim={dim}>
+              <Tokens text={text} />
+            </Line>
+          ),
+        )}
       </div>
     </div>
   );
 }
 
 /**
- * The hero's picture: one moment a beginner knows, stuck on their own code, and what the coach does
- * about it. A video can't see their code and a chat hands over the fix; the coach reads it, points
- * at the line, asks, and remembers. It loops: the page breaks, the coach hints, the slash goes in,
- * the page is right. With `play`, it opens the course intro.
+ * The learner's page, small and floating in the corner: it is not the point, the coach in the code
+ * is. The coach's first step rings its count, with the note under the page so it covers no code;
+ * for the other two it fades back with the code. A phone has no room for it beside the code, so it
+ * shows only the code.
  */
-export function CoachMoment({ play = false }: { play?: boolean }) {
-  if (!play) return <Picture play={false} />;
+function Page({ phase }: { phase: Phase }) {
+  const counted = phase === 'check' || phase === 'pass' || phase === 'reset';
+  const pointed = phase === 'page';
+  const faded = phase === 'script' || phase === 'box';
+  return (
+    <div className="absolute right-3 top-3 hidden w-40 sm:block" aria-hidden>
+      <div
+        className={`overflow-hidden rounded-card bg-paper shadow-panel ${FADE} ${
+          faded ? 'opacity-40' : 'opacity-100'
+        }`}
+      >
+        <div className="flex h-4 items-center border-b border-line bg-subtle px-2">
+          <TrafficLights size="size-1" />
+        </div>
+        <div className="flex flex-col p-2.5">
+          <span className="text-caption font-bold leading-tight text-ink">{W.heading}</span>
+          <span className="text-micro text-secondary">{W.sub}</span>
+          <span className="mt-1.5 flex flex-col gap-1 rounded-sm border border-line p-1.5">
+            <span className="h-1 rounded-full bg-line" />
+            <span className="h-1 rounded-full bg-line" />
+            <span className="h-1 w-2/3 rounded-full bg-line" />
+          </span>
+          <span
+            className={`mt-1.5 self-start rounded-sm text-micro text-ink outline-2 outline-offset-2 transition-[outline-color] duration-500 motion-reduce:transition-none ${
+              pointed ? 'outline outline-coach' : 'outline-transparent'
+            }`}
+          >
+            {counted ? W.countAfter : W.countBefore}
+          </span>
+          <span className="mt-1.5 h-4 w-10 rounded-sm bg-ink" />
+        </div>
+      </div>
+      <div
+        className={`absolute right-0 top-full mt-3 ${FADE} ${pointed ? 'opacity-100' : 'opacity-0'}`}
+      >
+        <Note n={1} step={COACH_MOMENT.steps.page} arrow={{ left: '0.75rem' }} />
+      </div>
+    </div>
+  );
+}
+
+/** What the title bar says is happening, by phase: whose turn it is, and what the coach is doing. */
+function statusFor(phase: Phase) {
+  if (phase === 'read') return 'reading';
+  if (EXPLAINING.includes(phase)) return 'found';
+  if (EDITING.includes(phase) || phase === 'toSubmit2') return 'yourTurn';
+  if (phase === 'check') return 'checking';
+  if (phase === 'pass') return 'pass';
+  return null;
+}
+
+/** The title bar's status, beside Submit. Each one fades in place of the last. */
+function Status({ phase }: { phase: Phase }) {
+  const now = statusFor(phase);
+  const shown = (name: string) => `${FADE} ${now === name ? 'opacity-100' : 'opacity-0'}`;
+  const slot =
+    'absolute right-0 top-1/2 flex -translate-y-1/2 items-center gap-2 whitespace-nowrap text-caption';
+  const { status } = COACH_MOMENT;
+  return (
+    <span className="relative mr-3 h-5 flex-1">
+      <span className={`${slot} text-code-text ${shown('reading')}`}>
+        <span className="size-1.5 rounded-full bg-coach motion-safe:animate-pulse" />
+        {status.reading}
+      </span>
+      <span className={`${slot} text-code-text ${shown('found')}`}>
+        <CoachIcon aria-hidden className="size-3.5 text-coach" />
+        {status.found}
+      </span>
+      <span className={`${slot} ${shown('yourTurn')}`}>
+        <span className="rounded-full bg-coach-pale px-2 py-0.5 font-semibold text-ink">
+          {status.yourTurn}
+        </span>
+      </span>
+      <span className={`${slot} text-code-text ${shown('checking')}`}>
+        <span className="size-1.5 rounded-full bg-coach motion-safe:animate-pulse" />
+        {status.checking}
+      </span>
+      <span className={`${slot} text-code-text-muted ${shown('pass')}`}>
+        <CheckIcon aria-hidden className="size-3.5 text-success" />
+        {status.pass}
+      </span>
+    </span>
+  );
+}
+
+/** Submit, quiet in the title bar. It presses in when clicked, and a ring spreads from it. */
+function SubmitButton({ phase }: { phase: Phase }) {
+  const pressed = phase === 'click' || phase === 'click2';
+  const after = phase === 'read' || phase === 'check';
+  return (
+    <span
+      className={`relative shrink-0 transition-transform duration-150 motion-reduce:transition-none ${
+        pressed ? 'scale-95' : 'scale-100'
+      }`}
+    >
+      <span
+        className={`absolute inset-0 rounded-button border border-code-text ${
+          pressed
+            ? 'scale-100 opacity-60'
+            : after
+              ? 'scale-125 opacity-0 transition-[transform,opacity] duration-500 ease-out'
+              : 'scale-100 opacity-0'
+        }`}
+      />
+      <span
+        className={`block rounded-button border border-code-line px-2.5 py-0.5 text-caption transition-colors duration-300 motion-reduce:transition-none ${
+          pressed || after ? 'bg-code-hover text-code-text' : 'text-code-text-muted'
+        }`}
+      >
+        {COACH_MOMENT.submit}
+      </span>
+    </span>
+  );
+}
+
+/** A spot in the code, as the picture places it: under the title bar and padding, past the gutter. */
+const codeAt = (row: number, col: number): CSSProperties => ({
+  left: `calc(3.5rem + ${col}ch)`,
+  top: `calc(4rem + 1px + ${row - 0.3} * 1.75rem)`,
+});
+const EDIT_ROW = BOX_LINE + 1 - 2;
+const EDIT_COL = CODE[BOX_LINE].indexOf(BOX_MARK) + BOX_MARK.length - 1;
+const POINTER_AT = {
+  submit: { left: 'calc(100% - 3rem)', top: '1.4rem' },
+  nearSubmit: { left: 'calc(100% - 7rem)', top: '4.5rem' },
+  edit: codeAt(EDIT_ROW, EDIT_COL),
+  nearEdit: codeAt(EDIT_ROW + 2, EDIT_COL + 6),
+};
+
+/**
+ * The learner's mouse. It shows only while the learner acts: it fades in a little way from where it
+ * is going and moves there, then fades out while the coach talks. While hidden it waits near its
+ * next target, so it never sweeps across the picture.
+ */
+function Pointer({ phase }: { phase: Phase }) {
+  const at: Record<Phase, CSSProperties> = {
+    enter: POINTER_AT.nearSubmit,
+    toSubmit: POINTER_AT.submit,
+    click: POINTER_AT.submit,
+    read: POINTER_AT.submit,
+    page: POINTER_AT.submit,
+    script: POINTER_AT.nearEdit,
+    box: POINTER_AT.nearEdit,
+    toEdit: POINTER_AT.edit,
+    typing: POINTER_AT.edit,
+    typed: POINTER_AT.edit,
+    toSubmit2: POINTER_AT.submit,
+    click2: POINTER_AT.submit,
+    check: POINTER_AT.submit,
+    pass: POINTER_AT.nearSubmit,
+    reset: POINTER_AT.nearSubmit,
+  };
+  const shown = ['enter', 'toSubmit', 'click', ...EDITING, 'toSubmit2', 'click2'].includes(phase);
+  return (
+    // In the code's font, so its `ch` places it on the code's columns.
+    <span
+      aria-hidden
+      className={`pointer-events-none absolute z-20 font-mono text-caption transition-[left,top,opacity] duration-1000 ease-in-out motion-reduce:transition-none sm:text-small ${
+        shown ? 'opacity-100' : 'opacity-0'
+      }`}
+      style={at[phase]}
+    >
+      <CursorIcon className="size-4 fill-paper text-ink" />
+    </span>
+  );
+}
+
+/**
+ * The hero's picture: what the coach does when a beginner is stuck on something spread across their
+ * file. The learner submits; the coach reads the code, then explains it in three notes, from the
+ * page to the script to the box; the learner fixes it and submits again, and it passes. A small
+ * play button in the middle opens the course intro, and so does the rest of the picture.
+ */
+export function CoachMoment() {
+  const phase = usePhase();
   return (
     <Link
       href={COURSE_INTRO_PATH}
-      aria-label="Watch how the course works"
-      className={`group block rounded-panel ${FOCUS_RING}`}
+      aria-label={COACH_MOMENT.watch}
+      className={`group relative block overflow-hidden rounded-panel border border-code-line bg-code-bg shadow-panel ${FOCUS_RING}`}
     >
-      <Picture play />
+      <div className="flex h-11 items-center gap-3 border-b border-code-line px-4">
+        <TrafficLights size="size-2.5" />
+        <span className="font-mono text-caption text-code-text">{COACH_MOMENT.file}</span>
+        <Status phase={phase} />
+        <SubmitButton phase={phase} />
+      </div>
+      {/* At the end of the loop the code and page fade out and come back broken. */}
+      <div
+        className={`relative p-5 transition-opacity duration-500 motion-reduce:transition-none ${
+          phase === 'reset' ? 'opacity-0' : 'opacity-100'
+        }`}
+      >
+        <Editor phase={phase} />
+        <Page phase={phase} />
+      </div>
+      <Pointer phase={phase} />
+      <span className="pointer-events-none absolute left-1/2 top-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-paper text-ink shadow-float transition-transform duration-300 group-hover:scale-105 motion-reduce:transition-none">
+        <PlayIcon className="ml-0.5 size-4" />
+      </span>
     </Link>
   );
 }

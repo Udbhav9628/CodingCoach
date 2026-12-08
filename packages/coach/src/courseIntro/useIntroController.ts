@@ -85,6 +85,9 @@ class ActivityLog {
     }));
 }
 
+/** The tool's note when the learner stopped the coach mid-line, so the step never ran. */
+const CUT_OFF = 'Cut off before moving on.';
+
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 type DemoStep = IntroToolArgs<'demo'>['steps'][number];
@@ -237,7 +240,7 @@ export function useIntroController(deps: Deps) {
           note: 'The tour has ended. Call startLesson to begin lesson 1.',
         };
       }
-      if (!(await announce(say))) return { status: 'refused', note: 'Cut off before moving on.' };
+      if (!(await announce(say))) return { status: 'refused', note: CUT_OFF };
       const { intro: now } = latest.current;
       release();
       if (!now.started) now.start();
@@ -250,7 +253,7 @@ export function useIntroController(deps: Deps) {
     },
 
     goToStep: async ({ stepId, say }) => {
-      if (!(await announce(say))) return { status: 'refused', note: 'Cut off before moving on.' };
+      if (!(await announce(say))) return { status: 'refused', note: CUT_OFF };
       const { intro: now } = latest.current;
       const index = now.stepIds.indexOf(stepId);
       release();
@@ -320,7 +323,7 @@ export function useIntroController(deps: Deps) {
     },
 
     startLesson: async ({ say }) => {
-      if (!(await announce(say))) return { status: 'refused', note: 'Cut off before moving on.' };
+      if (!(await announce(say))) return { status: 'refused', note: CUT_OFF };
       // The intro is ending, so there is no step screen to go back to.
       release(false);
       latest.current.onDone(true);

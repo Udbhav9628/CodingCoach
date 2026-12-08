@@ -1,4 +1,8 @@
 import type { IntroFile } from '../../types';
+import { QUIZME_SAMPLE } from '../../constants';
+import { MAKE_QUIZ_FORM_PIECES, MAKE_QUIZ_WORDS } from './makeQuizScreen';
+
+const [TITLE, NAME] = MAKE_QUIZ_FORM_PIECES.fields;
 
 // The scratch code the course intro opens on the lesson screen: QuizMe's Make a quiz form, the piece Capstone 1
 // builds, cut down to be short enough to read. It is real code the preview runs, and it is gone once lesson 1
@@ -15,17 +19,17 @@ const html = (notes: string): IntroFile => ({
   name: 'index.html',
   language: 'html',
   content: `<main class="page">
-  <h1>What are you studying?</h1>
-  <p class="sub">Paste your notes. We'll write the questions.</p>
+  <h1>${MAKE_QUIZ_WORDS.heading}</h1>
+  <p class="sub">${MAKE_QUIZ_WORDS.sub}</p>
   <form class="card">
     <div class="fields">
-      <label>Title <input id="title" value="DBMS Unit 3"></label>
-      <label>Your name <input id="maker" value="Riya"></label>
+      <label>${TITLE} <input id="title" value="${QUIZME_SAMPLE.title}"></label>
+      <label>${NAME} <input id="maker" value="${QUIZME_SAMPLE.maker}"></label>
     </div>
     <textarea id="notes" rows="5">${notes}</textarea>
     <div class="bar">
       <span id="count"></span>
-      <button type="button" id="generate">Generate →</button>
+      <button type="button" id="generate">${MAKE_QUIZ_FORM_PIECES.generate}</button>
     </div>
   </form>
   <p class="error" id="error"></p>
@@ -85,7 +89,7 @@ generate.addEventListener("click", () => {
     error.textContent = "Paste more notes.";
   } else {
     error.textContent = "";
-    generate.textContent = "Writing questions…";
+    generate.textContent = "${MAKE_QUIZ_FORM_PIECES.writing}";
   }
 });
 `;

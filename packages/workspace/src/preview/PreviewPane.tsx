@@ -12,6 +12,7 @@ import {
   FOCUS_RING,
   ReloadIcon,
   ShrinkIcon,
+  IconButton,
   Tooltip,
 } from '@coding-coach/ui';
 import { PANE_LABEL, PANE_SLIDE } from '../constants';
@@ -135,29 +136,26 @@ export function PreviewPane({
         )}
         <span className="flex-1" />
         {folded ? (
-          <Tooltip label="Show the page" side="bottom" align="end">
-            <button
-              type="button"
-              onClick={onToggleCollapsed}
-              aria-label="Show the page"
-              className={PREVIEW_ICON}
-            >
-              <ChevronDownIcon className="size-3.5" />
-            </button>
-          </Tooltip>
+          <IconButton
+            label="Show the page"
+            side="bottom"
+            align="end"
+            onClick={onToggleCollapsed}
+            className={PREVIEW_ICON}
+          >
+            <ChevronDownIcon className="size-3.5" />
+          </IconButton>
         ) : (
           !intro && (
             <>
-              <Tooltip label="Reload the page" side="bottom">
-                <button
-                  type="button"
-                  onClick={onReload}
-                  aria-label="Reload the page"
-                  className={PREVIEW_ICON}
-                >
-                  <ReloadIcon className="size-3.5" />
-                </button>
-              </Tooltip>
+              <IconButton
+                label="Reload the page"
+                side="bottom"
+                onClick={onReload}
+                className={PREVIEW_ICON}
+              >
+                <ReloadIcon className="size-3.5" />
+              </IconButton>
               <Tooltip label="Open in a new tab" side="bottom">
                 <button
                   type="button"
@@ -213,16 +211,15 @@ export function PreviewPane({
                 </Tooltip>
               )}
               {floating && (
-                <Tooltip label="Fold the page away" side="bottom" align="end">
-                  <button
-                    type="button"
-                    onClick={onToggleCollapsed}
-                    aria-label="Fold the page away"
-                    className={PREVIEW_ICON}
-                  >
-                    <ChevronUpIcon className="size-3.5" />
-                  </button>
-                </Tooltip>
+                <IconButton
+                  label="Fold the page away"
+                  side="bottom"
+                  align="end"
+                  onClick={onToggleCollapsed}
+                  className={PREVIEW_ICON}
+                >
+                  <ChevronUpIcon className="size-3.5" />
+                </IconButton>
               )}
             </>
           )

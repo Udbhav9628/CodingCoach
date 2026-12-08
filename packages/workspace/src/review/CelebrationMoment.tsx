@@ -4,7 +4,7 @@ import { Fragment } from 'react';
 import { motion } from 'framer-motion';
 import type { Celebration } from '@coding-coach/content';
 import { formatContent, useRevealAfterTyping } from '@coding-coach/coach';
-import { Button, NavArrow, EASE } from '@coding-coach/ui';
+import { Button, CheckIcon, NavArrow, EASE } from '@coding-coach/ui';
 
 interface Props {
   celebration: Celebration;
@@ -43,15 +43,7 @@ export function CelebrationMoment({ celebration, onContinue }: Props) {
             animate={{ scale: 1, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 460, damping: 16 }}
           >
-            <svg
-              className="w-8 h-8 text-emerald-300"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2.5}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
+            <CheckIcon className="w-8 h-8 text-emerald-300" strokeWidth={2.5} aria-hidden />
           </motion.div>
         </div>
 
@@ -63,15 +55,7 @@ export function CelebrationMoment({ celebration, onContinue }: Props) {
           transition={{ delay: 0.3, duration: 0.4, ease: EASE }}
         >
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.05] border border-white/[0.14] text-white/70 text-[12px] font-medium uppercase tracking-wider">
-            <svg
-              className="w-3.5 h-3.5"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2.5}
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-            </svg>
+            <CheckIcon className="w-3.5 h-3.5" strokeWidth={2.5} aria-hidden />
             {celebration.badge}
           </span>
         </motion.div>

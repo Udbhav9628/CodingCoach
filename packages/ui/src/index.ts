@@ -4,6 +4,7 @@ export * from './focus';
 export * from './fonts';
 export * from './Highlight';
 export * from './Icons';
+export * from './IconButton';
 export * from './LogoMark';
 export * from './MarkdownRenderer';
 export * from './motion';

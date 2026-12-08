@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { FOCUS_RING, LockIcon, Tooltip } from '@coding-coach/ui';
+import { FOCUS_RING, IconButton, LockIcon } from '@coding-coach/ui';
 import type { PreviewFile } from '@coding-coach/sandbox';
 import { FileIcon } from './FileIcon';
-import { PANE_LABEL } from '../constants';
+import { NEW_FILE, PANE_LABEL } from '../constants';
 
 /** A file's name and its ending: `index` and `.html`. */
 const splitName = (name: string) => {
@@ -41,19 +41,18 @@ export function FileExplorer({
       <div className="flex h-10 shrink-0 items-center justify-between border-b border-code-line px-3">
         <span className={PANE_LABEL}>Files</span>
         {canAdd && (
-          <Tooltip label="New file" side="bottom" align="end">
-            <button
-              type="button"
-              data-tour="newFile"
-              onClick={onNewFile}
-              aria-label="New file"
-              className={`grid size-6 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`}
-            >
-              <span aria-hidden className="text-body leading-none">
-                +
-              </span>
-            </button>
-          </Tooltip>
+          <IconButton
+            label={NEW_FILE}
+            side="bottom"
+            align="end"
+            data-tour="newFile"
+            onClick={onNewFile}
+            className={`grid size-6 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`}
+          >
+            <span aria-hidden className="text-body leading-none">
+              +
+            </span>
+          </IconButton>
         )}
       </div>
       <div className="scroll-quiet flex-1 overflow-y-auto py-2">

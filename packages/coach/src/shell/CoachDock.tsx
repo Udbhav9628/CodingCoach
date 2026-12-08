@@ -14,6 +14,7 @@ import {
   LoadingIcon,
   SkipBackIcon,
   SkipForwardIcon,
+  IconButton,
   Tooltip,
   MuteIcon,
   PauseIcon,
@@ -90,16 +91,9 @@ export function CoachDock({
             onShowApp={tour!.kind === 'courseIntro' ? undefined : onShowApp}
           />
         )}
-        <Tooltip label="Put the coach away" align="end">
-          <button
-            type="button"
-            onClick={onDismiss}
-            aria-label="Put the coach away"
-            className={ICON}
-          >
-            <CloseIcon className="size-4" />
-          </button>
-        </Tooltip>
+        <IconButton label="Put the coach away" align="end" onClick={onDismiss} className={ICON}>
+          <CloseIcon className="size-4" />
+        </IconButton>
       </div>
 
       <div className="scroll-quiet flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pb-3">
@@ -235,30 +229,30 @@ function TourControls({
     <div className="flex shrink-0 items-center">
       {stepped && (
         <>
-          <IconButton label="Go back one step" onClick={tour.onBack} disabled={tour.index === 0}>
+          <DockButton label="Go back one step" onClick={tour.onBack} disabled={tour.index === 0}>
             <SkipBackIcon className="size-4" />
-          </IconButton>
-          <IconButton label="Go to the next step" onClick={tour.onForward} disabled={tour.isLast}>
+          </DockButton>
+          <DockButton label="Go to the next step" onClick={tour.onForward} disabled={tour.isLast}>
             <SkipForwardIcon className="size-4" />
-          </IconButton>
+          </DockButton>
         </>
       )}
       {/* Speed and captions give way on a phone, where the row has room for the controls a viewer needs. */}
       <span className="hidden sm:contents">
         {/* A reply is said once, at its own pace: speed is for the lessons. */}
         {tour.kind !== 'help' && <SpeedMenu rate={tour.rate} onRate={tour.onRate} />}
-        <IconButton
+        <DockButton
           label={captions ? 'Hide captions' : 'Show captions'}
           onClick={onCaptions}
           pressed={captions}
         >
           <CaptionsIcon className="size-4" />
-        </IconButton>
+        </DockButton>
       </span>
-      <IconButton label={tour.muted ? 'Turn sound on' : 'Turn sound off'} onClick={tour.onMute}>
+      <DockButton label={tour.muted ? 'Turn sound on' : 'Turn sound off'} onClick={tour.onMute}>
         {tour.muted ? <MuteIcon className="size-4" /> : <VolumeIcon className="size-4" />}
-      </IconButton>
-      <IconButton label={tour.paused ? 'Continue' : 'Pause'} onClick={tour.onPause}>
+      </DockButton>
+      <DockButton label={tour.paused ? 'Continue' : 'Pause'} onClick={tour.onPause}>
         {tour.paused ? (
           <PlayIcon className="size-4" />
         ) : tour.loading ? (
@@ -266,16 +260,16 @@ function TourControls({
         ) : (
           <PauseIcon className="size-4" />
         )}
-      </IconButton>
+      </DockButton>
       {onShowApp && (
-        <IconButton label="Show the finished app again" onClick={onShowApp}>
+        <DockButton label="Show the finished app again" onClick={onShowApp}>
           <AppWindowIcon className="size-4" />
-        </IconButton>
+        </DockButton>
       )}
       {skip && (
-        <IconButton label={skip} onClick={tour.onSkip}>
+        <DockButton label={skip} onClick={tour.onSkip}>
           <FastForwardIcon className="size-4" />
-        </IconButton>
+        </DockButton>
       )}
     </div>
   );
@@ -359,8 +353,8 @@ function SpeedMenu({ rate, onRate }: { rate: number; onRate: (rate: number) => v
   );
 }
 
-/** An icon button whose short tooltip is also its accessible name. `region` names it for the coach's pointer. */
-function IconButton({
+/** An icon button in the dock's controls, in the dock's style. */
+function DockButton({
   label,
   onClick,
   children,
@@ -374,17 +368,14 @@ function IconButton({
   pressed?: boolean;
 }) {
   return (
-    <Tooltip label={label}>
-      <button
-        type="button"
-        onClick={onClick}
-        aria-label={label}
-        aria-pressed={pressed}
-        disabled={disabled}
-        className={`${ICON} disabled:pointer-events-none disabled:opacity-40 ${pressed ? 'text-code-text' : ''}`}
-      >
-        {children}
-      </button>
-    </Tooltip>
+    <IconButton
+      label={label}
+      onClick={onClick}
+      aria-pressed={pressed}
+      disabled={disabled}
+      className={`${ICON} disabled:pointer-events-none disabled:opacity-40 ${pressed ? 'text-code-text' : ''}`}
+    >
+      {children}
+    </IconButton>
   );
 }

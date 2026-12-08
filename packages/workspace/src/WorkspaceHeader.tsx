@@ -1,5 +1,6 @@
 'use client';
 
+import { SUBMIT_LABEL } from '@coding-coach/content';
 import { Button, FOCUS_RING, Tooltip } from '@coding-coach/ui';
 import {
   CoachHeaderButton,
@@ -87,7 +88,7 @@ export function WorkspaceHeader({ crumbs, courseIntro, tour, onTask, coach, subm
                   onClick={submit.onClick}
                   disabled={submit.disabled}
                 >
-                  {submit.checking ? 'Checking…' : 'Submit for review'}
+                  {submit.checking ? 'Checking…' : SUBMIT_LABEL}
                 </Button>
               </Tooltip>
             </span>

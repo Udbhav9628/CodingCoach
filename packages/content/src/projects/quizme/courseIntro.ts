@@ -1,4 +1,5 @@
 import type { IntroLessonStep, IntroStep } from '../../types';
+import { QUIZME_SAMPLE, SUBMIT_LABEL } from '../../constants';
 import { NOTES } from './quizmeApp';
 import {
   INTRO_COUNT_CODE,
@@ -94,11 +95,11 @@ export const COURSE_INTRO_STEPS: IntroStep[] = [
       },
       {
         word: 'names her quiz',
-        actions: [{ do: 'type', into: '#quizTitle', text: 'DBMS Unit 3' }],
+        actions: [{ do: 'type', into: '#quizTitle', text: QUIZME_SAMPLE.title }],
       },
       {
         word: 'adds her name',
-        actions: [{ do: 'type', into: '#makerName', text: 'Riya' }],
+        actions: [{ do: 'type', into: '#makerName', text: QUIZME_SAMPLE.maker }],
       },
       {
         word: 'pastes her notes',
@@ -373,14 +374,14 @@ export const COURSE_INTRO_LESSON_STEPS: IntroLessonStep[] = [
     cover: { scene: 'knowsYou' },
     at: { region: 'browser' },
     ...line(
-      'I also remember you: what you finished, where you got stuck, and what helped. So my help fits you. When you finish a task, click Submit for review. I check your code, show you where it goes wrong, and how to make it better.',
+      `I also remember you: what you finished, where you got stuck, and what helped. So my help fits you. When you finish a task, click ${SUBMIT_LABEL}. I check your code, show you where it goes wrong, and how to make it better.`,
     ),
     cues: [
       { word: 'what you finished' },
       { word: 'where you got stuck' },
       { word: 'what helped' },
       { word: 'my help fits' },
-      { word: 'Submit for review', at: { region: 'submit' } },
+      { word: SUBMIT_LABEL, at: { region: 'submit' } },
       { word: 'where it goes wrong' },
       { word: 'make it better' },
     ],

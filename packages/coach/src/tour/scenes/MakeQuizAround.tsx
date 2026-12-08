@@ -1,11 +1,18 @@
 import type { CSSProperties } from 'react';
-import { QUIZME_COLORS, QUIZME_SAMPLE } from '@coding-coach/content';
+import {
+  MAKE_QUIZ_FORM_PIECES,
+  QUIZME_COLORS,
+  QUIZME_SAMPLE,
+  QUIZME_TOP_LINKS,
+} from '@coding-coach/content';
 
 // The rest of QuizMe's Make a quiz page around its words, as the app lays it out on a laptop: the top bar and
 // the form between the words. Drawn at the size the words have on the whole page (MakeQuizDrawing's IN_PAGE),
 // from the top-left of the page's content.
 
 const FORM = { x: 200, y: 142, w: 520, h: 256 };
+/** What Riya typed in the form's fields, in their order. */
+const FIELD_VALUES = [QUIZME_SAMPLE.title, QUIZME_SAMPLE.maker];
 
 const grey: CSSProperties = {
   display: 'flex',
@@ -58,7 +65,7 @@ export function MakeQuizAround({ shown }: { shown: number }) {
         >
           Step 1 of 2
         </span>
-        <span style={{ color: QUIZME_COLORS.muted, fontSize: 12 }}>Try a sample</span>
+        <span style={{ color: QUIZME_COLORS.muted, fontSize: 12 }}>{QUIZME_TOP_LINKS.sample}</span>
         <span
           style={{
             padding: '6px 12px',
@@ -69,7 +76,7 @@ export function MakeQuizAround({ shown }: { shown: number }) {
             fontWeight: 600,
           }}
         >
-          Make a quiz
+          {QUIZME_TOP_LINKS.make}
         </span>
       </div>
 
@@ -92,18 +99,15 @@ export function MakeQuizAround({ shown }: { shown: number }) {
         }}
       >
         <div style={{ display: 'flex', gap: 6 }}>
-          {[
-            ['Title', QUIZME_SAMPLE.title],
-            ['Your name', QUIZME_SAMPLE.maker],
-          ].map(([label, value]) => (
+          {MAKE_QUIZ_FORM_PIECES.fields.map((label, i) => (
             <span key={label} style={{ ...grey, flex: 1, height: 30, padding: '0 10px' }}>
               {label}
-              <b style={{ color: QUIZME_COLORS.ink, fontWeight: 600 }}>{value}</b>
+              <b style={{ color: QUIZME_COLORS.ink, fontWeight: 600 }}>{FIELD_VALUES[i]}</b>
             </span>
           ))}
         </div>
         <div style={{ flex: 1, padding: '6px 10px', color: QUIZME_COLORS.faint }}>
-          Paste one unit of notes here
+          {MAKE_QUIZ_FORM_PIECES.notesHint}
         </div>
         <div
           style={{
@@ -141,7 +145,7 @@ export function MakeQuizAround({ shown }: { shown: number }) {
               fontWeight: 600,
             }}
           >
-            Generate →
+            {MAKE_QUIZ_FORM_PIECES.generate}
           </span>
         </div>
       </div>

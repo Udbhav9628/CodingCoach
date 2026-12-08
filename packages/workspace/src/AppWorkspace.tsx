@@ -36,7 +36,7 @@ import { useFileEdits } from './project/useFileEdits';
 import { useSavedFiles } from './project/useSavedFiles';
 import { useCoachStrip } from './useCoachStrip';
 import { WorkspaceHeader } from './WorkspaceHeader';
-import { EDITOR_THEME, PANE_SLIDE, RELOAD_DEBOUNCE_MS } from './constants';
+import { EDITOR_THEME, NEW_FILE, PANE_SLIDE, RELOAD_DEBOUNCE_MS } from './constants';
 
 interface Props {
   /** Where the learner is, broadest first, for the header. */
@@ -418,7 +418,7 @@ export function AppWorkspace({
                         onClick={newFile.start}
                         className={`rounded-input border border-code-line px-3 py-1.5 text-caption text-code-text transition-colors hover:bg-code-hover ${FOCUS_RING}`}
                       >
-                        New file
+                        {NEW_FILE}
                       </button>
                     )}
                   </div>

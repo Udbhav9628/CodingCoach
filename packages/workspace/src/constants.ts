@@ -44,3 +44,6 @@ export const EDITOR_LOADING = 'Loading the editor…';
 export const EDITOR_SLOW = 'Still loading the editor. A slow connection can take a moment.';
 export const EDITOR_FAILED =
   'The editor didn’t load. Check your connection, then reload. Your files are saved.';
+
+/** The new-file control's name: the explorer's + button and the empty project's button. */
+export const NEW_FILE = 'New file';

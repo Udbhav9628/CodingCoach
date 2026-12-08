@@ -1,4 +1,5 @@
 import { AbsoluteFill } from 'remotion';
+import { MAKE_QUIZ_FORM_PIECES, MAKE_QUIZ_WORDS } from '@coding-coach/content';
 import { rise, useArrive, useBeatAge, type SceneProps } from './sceneMotion';
 
 // Beats: "I explain" (the coach's cursor types its lines), "your turn" (the cursor becomes the learner's, who
@@ -6,11 +7,11 @@ import { rise, useArrive, useBeatAge, type SceneProps } from './sceneMotion';
 // one lesson: the coach writes first, then the learner does.
 
 /** The lines each of them writes, in order. */
-const COACH = [
-  '<h1>What are you studying?</h1>',
-  "<p>Paste your notes. We'll write the questions.</p>",
+const COACH = [`<h1>${MAKE_QUIZ_WORDS.heading}</h1>`, `<p>${MAKE_QUIZ_WORDS.sub}</p>`];
+const YOURS = [
+  `<label>${MAKE_QUIZ_FORM_PIECES.fields[0]} <input></label>`,
+  `<button>${MAKE_QUIZ_FORM_PIECES.generate}</button>`,
 ];
-const YOURS = ['<label>Title <input></label>', '<button>Generate →</button>'];
 /** Characters typed per frame. */
 const SPEED = 1.6;
 

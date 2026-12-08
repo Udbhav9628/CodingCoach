@@ -1,7 +1,8 @@
 import Link from 'next/link';
-import { HTML_1_PATH } from '@coding-coach/content/routes';
-import { SITE_NAME } from '@coding-coach/content/constants';
+import { COURSE_INTRO_PATH, HTML_1_PATH } from '@coding-coach/content/routes';
+import { SITE_NAME, START_LESSON_1_LABEL } from '@coding-coach/content/constants';
 import { buttonClass, FOCUS_RING, LogoMark } from '@coding-coach/ui';
+import { NAV } from './landingCopy';
 
 const NAV_LINK = `hidden rounded-input text-secondary hover:text-ink sm:block ${FOCUS_RING}`;
 
@@ -20,14 +21,14 @@ export function Nav() {
           {SITE_NAME}
         </Link>
         <div className="flex items-center gap-6 text-small">
-          <a href="#how-it-works" className={NAV_LINK}>
-            How it works
-          </a>
-          <a href="#what-youll-build" className={NAV_LINK}>
-            What you&apos;ll build
+          <Link href={COURSE_INTRO_PATH} className={NAV_LINK}>
+            {NAV.howItWorks}
+          </Link>
+          <a href="#roadmap" className={NAV_LINK}>
+            {NAV.whatYoullBuild}
           </a>
           <Link href={HTML_1_PATH} className={buttonClass('primary', 'sm')}>
-            Start lesson 1
+            {START_LESSON_1_LABEL}
           </Link>
         </div>
       </nav>
