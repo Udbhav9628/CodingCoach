@@ -17,7 +17,7 @@
   --color-paper: #ffffff; /* Content surfaces, cards, the live preview */
   --color-butter: #ffe18a; /* Brand accent: highlights */
   --color-butter-pale: #fff0c2; /* Tags, brand fills */
-  --color-marker: #f2dc9c; /* The Highlight marker: butter with the saturation taken down, so it sits behind a bold headline instead of competing with it */
+  --color-marker: #f2dc9c; /* The marker sweep under words in the course intro's scenes: butter with the saturation taken down, so it sits under bold words instead of competing with them */
   --color-coach: #d6ad45; /* The coach at work: its pointer, the line it is on, "Your turn". Nothing else */
   --color-coach-pale: #fff3cc; /* The coach's hints and labels on a light surface */
 
@@ -137,6 +137,13 @@ html:has([data-site]),
 body:has([data-site]) {
   overscroll-behavior-y: none;
   scrollbar-width: none;
+}
+
+/* The nav's links glide to their section, unless the learner has asked for less motion. */
+@media (prefers-reduced-motion: no-preference) {
+  html:has([data-site]) {
+    scroll-behavior: smooth;
+  }
 }
 
 html:has([data-site])::-webkit-scrollbar {

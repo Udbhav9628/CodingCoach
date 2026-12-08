@@ -20,6 +20,7 @@ export {
   LoaderCircle as LoadingIcon,
   Lock as LockIcon,
   Maximize2 as ExpandIcon,
+  Menu as MenuIcon,
   MousePointer2 as CursorIcon,
   Minimize2 as ShrinkIcon,
   AppWindow as AppWindowIcon,

@@ -9,7 +9,22 @@ import { buttonClass } from '@coding-coach/ui';
  * where there is one (AirDrop, mail, messages), otherwise a copied link. `goal` finishes the
  * sentence "Open it on your laptop to …".
  */
-export function SendLink({ path, goal }: { path: string; goal: string }) {
+const ALIGN = {
+  start: 'items-start',
+  center: 'items-center text-center',
+  /** The button fills its column. */
+  stretch: 'items-stretch text-center',
+};
+
+export function SendLink({
+  path,
+  goal,
+  align = 'start',
+}: {
+  path: string;
+  goal: string;
+  align?: keyof typeof ALIGN;
+}) {
   const [status, setStatus] = useState('');
 
   const send = async () => {
@@ -28,7 +43,7 @@ export function SendLink({ path, goal }: { path: string; goal: string }) {
   };
 
   return (
-    <div className="flex flex-col items-start gap-2">
+    <div className={`flex flex-col gap-2 ${ALIGN[align]}`}>
       <button type="button" onClick={send} className={buttonClass('primary')}>
         Send the link to my laptop
       </button>

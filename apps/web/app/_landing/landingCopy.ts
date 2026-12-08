@@ -6,17 +6,18 @@ import { COURSE_INTRO_PATH } from '@coding-coach/content/routes';
 export const NAV = {
   skip: 'Skip to content',
   howItWorks: 'How it works',
-  whatYoullBuild: "What you'll build",
+  whyUs: 'Why us',
+  roadmap: 'Roadmap',
+  pricing: 'Pricing',
+  start: 'Start free',
+  openMenu: 'Open menu',
+  closeMenu: 'Close menu',
 };
 
 export const HERO = {
   tag: 'For complete beginners',
-  /** In the pieces the hero draws differently: `highlight` is marked. The page title is `start` and
-   *  `highlight` (`SITE_TITLE` in app/constants.ts), so it changes with the headline. */
-  headline: {
-    start: 'Learn to code with a coach',
-    highlight: 'inside your editor',
-  },
+  /** The page title is made from it (`SITE_TITLE` in app/constants.ts), so it changes with the headline. */
+  headline: 'Learn to code with a coach inside your editor',
   subline:
     "Made for the AI era. Go from your first HTML tag to a full-stack app, with a coach that shows you what's wrong right in your code, so you fix it yourself.",
   start: 'Start learning',
@@ -39,109 +40,83 @@ export const FEATURES = {
   ],
 } as const;
 
+/** The whole stack in one row, the roadmap at a glance. `id` picks each part's mark. */
+export const STACK = [
+  { id: 'html', name: 'HTML', body: 'The page' },
+  { id: 'css', name: 'CSS', body: 'The look' },
+  { id: 'js', name: 'JavaScript', body: 'The logic' },
+  { id: 'react', name: 'React + Next.js', body: 'The app' },
+  { id: 'backend', name: 'Node + SQL', body: 'The server' },
+  { id: 'deploy', name: 'Deploy', body: 'Online' },
+] as const;
+
 /** The roadmap: what they will build, then each stage and checkpoint, as QuizMe grows. `id` picks each
  *  stage's picture. Times are rough, for a beginner going at an easy pace. */
 export const ROADMAP = {
   label: "What you'll build",
-  heading: "You'll build QuizMe, an app your class will really use.",
-  sub: 'Paste your notes, AI writes the questions, share one link, and your friends play on their phones. Everyone lands on a leaderboard.',
-  forYou: 'No coding experience needed. Made for college students, in plain English.',
-  total: 'About 75 hours in all. Around 4 months at 5 hours a week.',
-  ableTo: "You'll be able to",
-  youBuild: 'You build',
-  youLearn: "You'll learn",
-  checkpoint: 'Checkpoint',
+  heading: 'One real app, from your first tag to a live link',
+  sub: 'QuizMe: paste your notes, get a quiz, and your class plays it on their phones.',
+  forYou: 'No coding experience needed.',
   steps: [
     {
       kind: 'stage',
       id: 'html',
       name: 'HTML',
-      hours: 'about 3 hours',
-      ableTo: 'Put things on a web page',
-      build: 'The Make a quiz page: its words, boxes and buttons.',
+      hours: '3 h',
+      ableTo: 'Put things on a page',
       learn: ['tags', 'elements', 'input', 'button'],
     },
     {
       kind: 'stage',
       id: 'css',
       name: 'CSS',
-      hours: 'about 5 hours',
-      ableTo: 'Make a page look like a real app',
-      build: 'The form, styled exactly like QuizMe.',
-      learn: ['selectors', 'classes', 'the box model', 'flexbox'],
+      hours: '5 h',
+      ableTo: 'Make it look like a real app',
+      learn: ['selectors', 'classes', 'box model', 'flexbox'],
     },
     {
       kind: 'stage',
       id: 'js',
       name: 'JavaScript',
-      hours: 'about 10 hours',
-      ableTo: 'Make a page react to what people do',
-      build: 'The form checks itself and counts as you type.',
+      hours: '10 h',
+      ableTo: 'Make it react to people',
       learn: ['variables', 'if', 'functions', 'events'],
     },
-    {
-      kind: 'checkpoint',
-      name: 'Capstone 1',
-      hours: 'about 4 hours',
-      now: 'You can build a feature on your own.',
-      build: 'A working Make a quiz form, with nothing typed for you.',
-    },
+    { kind: 'checkpoint', name: 'Capstone 1', now: 'Build a feature on your own' },
     {
       kind: 'stage',
       id: 'data',
       name: 'Working with data',
-      hours: 'about 10 hours',
-      ableTo: 'Handle lists and talk to a server',
-      build: 'Generate writes the questions, and you can edit them.',
+      hours: '10 h',
+      ableTo: 'Get questions from a server',
       learn: ['arrays', 'objects', 'map', 'fetch', 'async'],
     },
-    {
-      kind: 'checkpoint',
-      name: 'Capstone 2',
-      hours: 'about 4 hours',
-      now: 'You can make a page talk to a server.',
-      build: 'Paste notes and get a real quiz back.',
-    },
+    { kind: 'checkpoint', name: 'Capstone 2', now: 'Turn notes into a real quiz' },
     {
       kind: 'stage',
       id: 'react',
       name: 'React + Next.js',
-      hours: 'about 15 hours',
+      hours: '15 h',
       ableTo: 'Build apps the way companies do',
-      build: "QuizMe's screens as components: play and results.",
       learn: ['components', 'props', 'state'],
     },
-    {
-      kind: 'checkpoint',
-      name: 'Capstone 3',
-      hours: 'about 4 hours',
-      now: 'You can build a whole app in React.',
-      build: 'Your friends play a quiz on their phones.',
-    },
+    { kind: 'checkpoint', name: 'Capstone 3', now: 'Friends play on their phones' },
     {
       kind: 'stage',
       id: 'backend',
       name: 'Backend',
-      hours: 'about 12 hours',
-      ableTo: 'Write your own server and database',
-      build: 'The AI call on your server, with quizzes and scores saved.',
+      hours: '12 h',
+      ableTo: 'Save scores on your own server',
       learn: ['APIs', 'Node.js', 'SQL', 'Supabase'],
     },
-    {
-      kind: 'checkpoint',
-      name: 'Capstone 4',
-      hours: 'about 4 hours',
-      now: 'You can build a full-stack app.',
-      build: 'A real leaderboard, saved for everyone.',
-    },
+    { kind: 'checkpoint', name: 'Capstone 4', now: 'A real leaderboard for everyone' },
     {
       kind: 'stage',
       id: 'ship',
       name: 'Ship it',
-      hours: 'about 4 hours',
-      ableTo: 'Put your app online for real',
-      build: 'One link your class can open anywhere.',
-      learn: ['Git', 'GitHub', 'deploying to Vercel'],
+      hours: '4 h',
+      ableTo: 'Put it online for real',
+      learn: ['Git', 'GitHub', 'Vercel'],
     },
   ],
 } as const;
@@ -149,7 +124,7 @@ export const ROADMAP = {
 /** The words drawn inside the roadmap's small QuizMe screens. */
 export const QUIZME_PICTURES = {
   heading: 'What are you studying?',
-  sub: "Paste your notes. We'll write the questions.",
+  sub: 'Paste notes. Get a quiz.',
   fields: ['Title', 'Your name'],
   generate: 'Generate',
   count: '86 / 120 characters',
@@ -175,136 +150,102 @@ export const QUIZME_PICTURES = {
   share: 'Copy link',
 };
 
-/** Why this and not a video or a chatbot, in things a beginner has already felt. */
+/** Why this and not a video or a chatbot, as a table a beginner can scan. Each row is something
+ *  they have missed in one or the other. */
 export const COMPARE = {
-  heading: "You've tried YouTube and ChatGPT. Here's what's different.",
+  heading: 'Not another video. Not another chatbot.',
+  columns: ['Videos', 'AI chat', 'Coding Coach'],
+  /** What a screen reader says for a tick and a cross. */
+  yes: 'Yes',
+  no: 'No',
   rows: [
-    {
-      felt: 'I followed the whole video, then couldn’t build it alone.',
-      from: 'YouTube',
-      here: 'The coach shows you once, in your own editor. Then you build it yourself, every lesson.',
-    },
-    {
-      felt: 'ChatGPT gave me code that works, and I don’t know why.',
-      from: 'ChatGPT',
-      here: 'The coach never writes your code. It points at what’s wrong, and you fix it.',
-    },
-    {
-      felt: 'My code broke, and nobody could see my screen.',
-      from: 'Both',
-      here: 'The coach sees your code and your page, and remembers where you got stuck before.',
-    },
-    {
-      felt: 'I learn bits and pieces, and never finish anything.',
-      from: 'Both',
-      here: 'One real app, built piece by piece, from your first tag to a live link.',
-    },
+    { what: 'Explains it step by step', has: [true, true, true] },
+    { what: 'Answers your questions', has: [false, true, true] },
+    { what: 'Knows what you’ve learned so far', has: [false, false, true] },
+    { what: 'Points at the mistake in your code', has: [false, false, true] },
+    { what: 'Remembers where you got stuck', has: [false, false, true] },
+    { what: 'You build one live app yourself', has: [false, false, true] },
   ],
-  hereLabel: 'Here',
 };
 
 /** Why it is made for the AI era, in a beginner's words. */
 export const AI_ERA = {
   label: 'Made for the AI era',
-  heading: "You won't memorise syntax.",
-  body: 'AI can write code fast. It can’t decide what to build, and it can’t tell when its code is wrong. So you won’t learn every tag by heart. You’ll learn how an app fits together, from the page to the server, and read code well enough to guide an AI and catch its mistakes.',
+  heading: "You won't memorise syntax",
+  sub: 'You’ll understand code well enough to work with AI.',
   points: [
-    'Tell an AI exactly what to build',
-    'Read every line it writes',
-    'Spot when it’s wrong, and why',
+    { title: 'Tell it what to build', body: 'Know how an app fits together.' },
+    { title: 'Read what it writes', body: 'Every line, not just copy-paste.' },
+    { title: 'Understand why it works', body: 'The reason behind the code, so you can change it.' },
+    { title: 'Catch its mistakes', body: 'And know why they are wrong.' },
   ],
 };
 
 /** What they leave with. */
 export const OUTCOME = {
   heading: 'No certificate. Something better.',
-  sub: 'At the end you have proof anyone can open, not a PDF.',
-  have: {
-    label: "You'll have",
-    items: [
-      {
-        title: 'A live app',
-        body: 'QuizMe on its own link, that your class can open on any phone.',
-      },
-      { title: 'Your code on GitHub', body: 'Every commit, from the first tag to the last fix.' },
-      {
-        title: 'A project you can explain',
-        body: 'You built every piece, so you can walk an interviewer through all of it.',
-      },
-    ],
-  },
-  can: {
-    label: "You'll be able to",
-    items: [
-      'Build a full-stack app from an empty folder',
-      'Read and fix code that AI writes',
-      'Put an app online and share it',
-    ],
-  },
+  items: [
+    { title: 'A live app', body: 'Your class opens it on any phone.' },
+    { title: 'Your code on GitHub', body: 'Every commit, first tag to last fix.' },
+    { title: 'A project to show', body: 'You built it, so you can explain it.' },
+  ],
 };
 
 /** The plain facts: price, time, what you need, who it is for. */
 export const FACTS = {
   label: 'The details',
-  free: {
-    tag: 'Beta',
-    title: 'Free for the first 50 learners',
-    body: 'We’ve just launched and we’re in beta. The first 50 people to join learn for free.',
-  },
   items: [
-    { title: 'About 75 hours', body: 'Lessons take about 20 minutes. Go at your own pace.' },
-    { title: 'A laptop and a browser', body: 'Nothing to install. It all runs in your browser.' },
-    { title: 'No experience needed', body: 'You start with your very first tag.' },
+    { title: 'About 75 hours', body: '20-minute lessons, your pace.' },
+    { title: 'Just a laptop', body: 'Nothing to install.' },
+    { title: 'No experience', body: 'You start with your first tag.' },
   ],
+};
+
+/** One plan while the course is in beta. No later price is promised here: it is not set yet. */
+export const PRICING = {
+  label: 'Pricing',
+  heading: 'Free while we are in beta',
+  sub: 'The first 50 learners get the whole course for free.',
+  plan: 'Beta',
+  price: '₹0',
+  priceNote: 'for the first 50 learners',
+  includes: [
+    'Every lesson, from HTML to a live app',
+    'The coach inside your editor',
+    'A review from the coach on every Submit',
+    'QuizMe, live on your own link',
+  ],
+  start: 'Start free',
 };
 
 /** Questions a beginner asks before starting. */
 export const FAQ = {
   heading: 'Questions',
   items: [
+    { q: 'Do I need to know any coding?', a: 'No. Lesson 1 starts with your very first tag.' },
     {
-      q: 'Do I need to know any coding?',
-      a: 'No. Lesson 1 starts with your very first tag, and every new word is explained when it first comes up.',
-    },
-    {
-      q: 'I’m not good at maths. Can I still do this?',
-      a: 'Yes. Building web apps is mostly about reading carefully and thinking step by step. The maths you need is counting and comparing.',
+      q: 'I’m not good at maths. Is that a problem?',
+      a: 'No. It’s about reading carefully, not maths.',
     },
     {
       q: 'Can I learn on my phone?',
-      a: 'You can read about the course on a phone, but the lessons need a laptop: your code and your app sit side by side, and a phone has no room for both.',
+      a: 'No. Lessons need a laptop, so your code and your app fit side by side.',
     },
-    {
-      q: 'What if I get stuck?',
-      a: 'Ask the coach. It sees your code and your page, and helps a step at a time: first a hint, then more if you need it.',
-    },
-    {
-      q: 'Will the coach just give me the answer?',
-      a: 'No. It points at what’s wrong and explains why, so you fix it yourself. That’s how it sticks.',
-    },
+    { q: 'What if I get stuck?', a: 'Ask the coach. It sees your screen and gives a hint first.' },
+    { q: 'Will the coach give me the answer?', a: 'No. It shows you where, and you fix it.' },
     {
       q: 'How long does it take?',
-      a: 'About 75 hours in all. Lessons take about 20 minutes, so at 5 hours a week you finish in around 4 months.',
+      a: 'About 75 hours. Around 4 months at 5 hours a week.',
     },
-    {
-      q: 'Is it really free?',
-      a: 'Yes, for the first 50 learners while we’re in beta. No card needed.',
-    },
-    {
-      q: 'Do I get a certificate?',
-      a: 'No. You get something more useful: a live app with its own link, and all your code on GitHub to show.',
-    },
-    {
-      q: 'What language is it in?',
-      a: 'Simple English: short sentences, one name for each thing, and every idea also shown on screen.',
-    },
+    { q: 'Is it really free?', a: 'Yes, for the first 50 learners while we’re in beta.' },
+    { q: 'Do I get a certificate?', a: 'No. You get a live app and your code on GitHub.' },
+    { q: 'What language is it in?', a: 'Simple English, with every idea also shown on screen.' },
   ],
 };
 
 /** The last push to start. */
 export const FINAL_CTA = {
   heading: 'Your first tag takes 2 minutes.',
-  sub: 'Open lesson 1, watch the coach build a page, then write your own.',
 };
 
 /** The bottom of the page. Placeholder links for now. */

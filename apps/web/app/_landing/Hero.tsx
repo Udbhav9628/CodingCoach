@@ -17,7 +17,9 @@ export function Hero() {
       <section className="mx-auto flex min-h-[calc(100svh-var(--spacing)*17)] max-w-page flex-col px-4 pb-8 pt-10 sm:px-6 lg:px-8 lg:pt-12">
         <div className="grid flex-1 content-center items-center gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
           <div className="lg:hidden">
-            <HeroCopy actions={<SendLink path={HTML_1_PATH} goal={HERO.sendLinkGoal} />} />
+            <HeroCopy
+              actions={<SendLink path={HTML_1_PATH} goal={HERO.sendLinkGoal} align="center" />}
+            />
           </div>
           <div className="hidden lg:block">
             <HeroCopy actions={<HeroActions />} />

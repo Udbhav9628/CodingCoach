@@ -1,6 +1,8 @@
 const SIZES = {
   sm: 'size-6 text-caption',
   md: 'size-7 text-micro',
+  /** Alone, without the name beside it: as tall as a small button (h-9) next to it. */
+  lg: 'size-9 text-small',
 };
 
 /** The course's mark, the `</>` square shown before its name in the site's and the lesson's headers. */

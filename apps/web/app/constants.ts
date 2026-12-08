@@ -3,10 +3,10 @@ import { HERO } from './_landing/landingCopy';
 
 export const DESKTOP_MIN_WIDTH = 1024;
 
-const { start, highlight } = HERO.headline;
+const { headline } = HERO;
 
-/** The site's title in the browser tab, search results and link previews: the landing headline's first part. */
-export const SITE_TITLE = `${SITE_NAME}: ${start.charAt(0).toLowerCase()}${start.slice(1)} ${highlight}`;
+/** The site's title in the browser tab, search results and link previews: the landing headline. */
+export const SITE_TITLE = `${SITE_NAME}: ${headline.charAt(0).toLowerCase()}${headline.slice(1)}`;
 
 /** The site's description in search results and link previews. */
 export const SITE_DESCRIPTION =

@@ -2,7 +2,6 @@ export * from './Button';
 export * from './CodeBlock';
 export * from './focus';
 export * from './fonts';
-export * from './Highlight';
 export * from './Icons';
 export * from './IconButton';
 export * from './LogoMark';

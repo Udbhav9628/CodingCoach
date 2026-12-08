@@ -2,6 +2,7 @@
 
 import {
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
@@ -18,6 +19,8 @@ import { COACH_MOMENT } from './landingCopy';
 // cause is in two places far apart in one file, so the coach walks through it the way a person
 // would, scrolling from one to the other.
 const W = COACH_MOMENT.page;
+// Every line fits 40 columns, the way a formatter breaks a long line, so the whole file reads on a
+// phone with nothing cut off at the right.
 const CODE = [
   '<!DOCTYPE html>',
   '<html>',
@@ -32,24 +35,19 @@ const CODE = [
   `  <label>${W.notes}</label>`,
   '  <textarea id="note"></textarea>',
   `  <p id="count">${W.countBefore}</p>`,
-  `  <button id="generate">${W.button}</button>`,
-  '  <p id="error"></p>',
+  `  <button>${W.button}</button>`,
   '',
   '  <script>',
-  "    const notes = document.getElementById('notes');",
-  "    const count = document.getElementById('count');",
-  "    const error = document.getElementById('error');",
+  '    const notes =',
+  "      document.getElementById('notes');",
+  '    const count =',
+  "      document.getElementById('count');",
   '',
-  "    notes.addEventListener('input', () => {",
-  "      count.textContent = notes.value.length + ' characters';",
-  '    });',
-  '',
-  "    document.getElementById('generate')",
-  "      .addEventListener('click', () => {",
-  '        if (notes.value.trim().length < 120) {',
-  `          error.textContent = '${W.tooShort}';`,
-  '        }',
-  '      });',
+  '    notes.oninput = () => {',
+  '      const n = notes.value.length;',
+  '      count.textContent =',
+  "        n + ' characters';",
+  '    };',
   '  </script>',
   '</body>',
   '</html>',
@@ -111,7 +109,8 @@ function subscribeReducedMotion(onChange: () => void) {
   return () => query.removeEventListener('change', onChange);
 }
 
-function usePhase(): Phase {
+/** `held`: someone is looking at it closely (hover or focus), or it is off screen, so it holds still. */
+function usePhase(held: boolean): Phase {
   const reduced = useSyncExternalStore(
     subscribeReducedMotion,
     () => window.matchMedia(REDUCED_MOTION).matches,
@@ -119,10 +118,10 @@ function usePhase(): Phase {
   );
   const [step, setStep] = useState(STILL);
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || held) return;
     const timer = window.setTimeout(() => setStep((step + 1) % LOOP.length), LOOP[step][1]);
     return () => window.clearTimeout(timer);
-  }, [step, reduced]);
+  }, [step, reduced, held]);
   return LOOP[reduced ? STILL : step][0];
 }
 
@@ -294,7 +293,7 @@ function Editor({ phase }: { phase: Phase }) {
   const dim = EXPLAINING.includes(phase);
   return (
     <div
-      className="relative h-98 overflow-hidden font-mono text-caption leading-7 sm:text-small"
+      className="relative h-98 overflow-hidden font-mono text-micro leading-7 sm:text-small"
       aria-hidden
     >
       <div
@@ -338,15 +337,20 @@ function Editor({ phase }: { phase: Phase }) {
 /**
  * The learner's page, small and floating in the corner: it is not the point, the coach in the code
  * is. The coach's first step rings its count, with the note under the page so it covers no code;
- * for the other two it fades back with the code. A phone has no room for it beside the code, so it
- * shows only the code.
+ * for the other two it fades back with the code. A phone has no room for it beside the code, so
+ * there it is a short strip above the code, laid out across (its words left, the count right), and
+ * its note opens over the code, which is dimmed while the coach talks about the page. Its height
+ * there is fixed (`--above`), so the picture never changes size.
  */
 function Page({ phase }: { phase: Phase }) {
   const counted = phase === 'check' || phase === 'pass' || phase === 'reset';
   const pointed = phase === 'page';
   const faded = phase === 'script' || phase === 'box';
   return (
-    <div className="absolute right-3 top-3 hidden w-40 sm:block" aria-hidden>
+    <div
+      className="relative z-10 order-first mb-3 h-21 [--note-arrow:calc(100%-2rem)] sm:absolute sm:right-3 sm:top-3 sm:order-none sm:mb-0 sm:h-auto sm:w-40 sm:[--note-arrow:--spacing(3)]"
+      aria-hidden
+    >
       <div
         className={`overflow-hidden rounded-card bg-paper shadow-panel ${FADE} ${
           faded ? 'opacity-40' : 'opacity-100'
@@ -355,28 +359,32 @@ function Page({ phase }: { phase: Phase }) {
         <div className="flex h-4 items-center border-b border-line bg-subtle px-2">
           <TrafficLights size="size-1" />
         </div>
-        <div className="flex flex-col p-2.5">
-          <span className="text-caption font-bold leading-tight text-ink">{W.heading}</span>
-          <span className="text-micro text-secondary">{W.sub}</span>
-          <span className="mt-1.5 flex flex-col gap-1 rounded-sm border border-line p-1.5">
+        <div className="flex items-center gap-3 p-2.5 sm:flex-col sm:items-stretch sm:gap-0">
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-caption font-bold leading-tight text-ink">{W.heading}</span>
+            <span className="text-micro text-secondary">{W.sub}</span>
+          </span>
+          <span className="mt-1.5 hidden flex-col gap-1 rounded-sm border border-line p-1.5 sm:flex">
             <span className="h-1 rounded-full bg-line" />
             <span className="h-1 rounded-full bg-line" />
             <span className="h-1 w-2/3 rounded-full bg-line" />
           </span>
-          <span
-            className={`mt-1.5 self-start rounded-sm text-micro text-ink outline-2 outline-offset-2 transition-[outline-color] duration-500 motion-reduce:transition-none ${
-              pointed ? 'outline outline-coach' : 'outline-transparent'
-            }`}
-          >
-            {counted ? W.countAfter : W.countBefore}
+          <span className="flex flex-col items-end gap-1.5 sm:mt-1.5 sm:items-start">
+            <span
+              className={`rounded-sm text-micro text-ink outline-2 outline-offset-2 transition-[outline-color] duration-500 motion-reduce:transition-none ${
+                pointed ? 'outline outline-coach' : 'outline-transparent'
+              }`}
+            >
+              {counted ? W.countAfter : W.countBefore}
+            </span>
+            <span className="h-4 w-10 rounded-sm bg-ink" />
           </span>
-          <span className="mt-1.5 h-4 w-10 rounded-sm bg-ink" />
         </div>
       </div>
       <div
         className={`absolute right-0 top-full mt-3 ${FADE} ${pointed ? 'opacity-100' : 'opacity-0'}`}
       >
-        <Note n={1} step={COACH_MOMENT.steps.page} arrow={{ left: '0.75rem' }} />
+        <Note n={1} step={COACH_MOMENT.steps.page} arrow={{ left: 'var(--note-arrow)' }} />
       </div>
     </div>
   );
@@ -456,10 +464,12 @@ function SubmitButton({ phase }: { phase: Phase }) {
   );
 }
 
-/** A spot in the code, as the picture places it: under the title bar and padding, past the gutter. */
+/** A spot in the code, as the picture places it: under the title bar (2.75rem and its border), the
+ *  padding (`--pad`, narrower on a phone) and, on a phone, the page's strip (`--above`), past the
+ *  gutter. */
 const codeAt = (row: number, col: number): CSSProperties => ({
-  left: `calc(3.5rem + ${col}ch)`,
-  top: `calc(4rem + 1px + ${row - 0.3} * 1.75rem)`,
+  left: `calc(var(--pad) + 2.25rem + ${col}ch)`,
+  top: `calc(2.75rem + var(--pad) + var(--above) + 1px + ${row - 0.3} * 1.75rem)`,
 });
 const EDIT_ROW = BOX_LINE + 1 - 2;
 const EDIT_COL = CODE[BOX_LINE].indexOf(BOX_MARK) + BOX_MARK.length - 1;
@@ -498,7 +508,7 @@ function Pointer({ phase }: { phase: Phase }) {
     // In the code's font, so its `ch` places it on the code's columns.
     <span
       aria-hidden
-      className={`pointer-events-none absolute z-20 font-mono text-caption transition-[left,top,opacity] duration-1000 ease-in-out motion-reduce:transition-none sm:text-small ${
+      className={`pointer-events-none absolute z-20 font-mono text-micro transition-[left,top,opacity] duration-1000 ease-in-out motion-reduce:transition-none sm:text-small ${
         shown ? 'opacity-100' : 'opacity-0'
       }`}
       style={at[phase]}
@@ -515,22 +525,43 @@ function Pointer({ phase }: { phase: Phase }) {
  * play button in the middle opens the course intro, and so does the rest of the picture.
  */
 export function CoachMoment() {
-  const phase = usePhase();
+  // The loop never ends, so it stops while someone hovers or tabs to it (time to read a note), and while it
+  // is off screen, where moving on only spends their attention and battery.
+  const ref = useRef<HTMLAnchorElement>(null);
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const [onScreen, setOnScreen] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setOnScreen(entry.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const phase = usePhase(hovered || focused || !onScreen);
   return (
     <Link
+      ref={ref}
       href={COURSE_INTRO_PATH}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={() => setFocused(true)}
+      onBlur={() => setFocused(false)}
       aria-label={COACH_MOMENT.watch}
-      className={`group relative block overflow-hidden rounded-panel border border-code-line bg-code-bg shadow-panel ${FOCUS_RING}`}
+      className={`group relative block overflow-hidden rounded-panel border border-code-line bg-code-bg shadow-panel [--above:--spacing(24)] [--pad:--spacing(3)] sm:[--above:--spacing(0)] sm:[--pad:--spacing(5)] ${FOCUS_RING}`}
     >
-      <div className="flex h-11 items-center gap-3 border-b border-code-line px-4">
+      <div className="flex h-11 items-center gap-3 border-b border-code-line px-(--pad) sm:px-4">
         <TrafficLights size="size-2.5" />
-        <span className="font-mono text-caption text-code-text">{COACH_MOMENT.file}</span>
+        {/* On a phone the status needs the room; the file name comes back from sm up. */}
+        <span className="hidden font-mono text-caption text-code-text sm:inline">
+          {COACH_MOMENT.file}
+        </span>
         <Status phase={phase} />
         <SubmitButton phase={phase} />
       </div>
       {/* At the end of the loop the code and page fade out and come back broken. */}
       <div
-        className={`relative p-5 transition-opacity duration-500 motion-reduce:transition-none ${
+        className={`relative flex flex-col p-(--pad) transition-opacity sm:block duration-500 motion-reduce:transition-none ${
           phase === 'reset' ? 'opacity-0' : 'opacity-100'
         }`}
       >

@@ -12,17 +12,17 @@ Every colour has a job. Use the Tailwind class built from the token (`bg-ink`, `
 
 ### Brand
 
-| Token         | Hex     | Use                                                                                   |
-| ------------- | ------- | ------------------------------------------------------------------------------------- |
-| `ink`         | #202020 | Text, headings, primary button                                                        |
-| `ink-hover`   | #3A3A3A | Primary button hover                                                                  |
-| `ivory`       | #F8F6F2 | Page background                                                                       |
-| `paper`       | #FFFFFF | Content surfaces, cards, the live preview                                             |
-| `butter`      | #FFE18A | Brand accent, highlights                                                              |
-| `butter-pale` | #FFF0C2 | Tags, brand fills                                                                     |
-| `marker`      | #F2DC9C | The `Highlight` marker stroke (butter desaturated, so it sits behind a bold headline) |
-| `coach`       | #D6AD45 | The coach at work: pointer, its line, "Your turn". Nothing else                       |
-| `coach-pale`  | #FFF3CC | Coach hints and labels on a light surface                                             |
+| Token         | Hex     | Use                                                                                                         |
+| ------------- | ------- | ----------------------------------------------------------------------------------------------------------- |
+| `ink`         | #202020 | Text, headings, primary button                                                                              |
+| `ink-hover`   | #3A3A3A | Primary button hover                                                                                        |
+| `ivory`       | #F8F6F2 | Page background                                                                                             |
+| `paper`       | #FFFFFF | Content surfaces, cards, the live preview                                                                   |
+| `butter`      | #FFE18A | Brand accent, highlights                                                                                    |
+| `butter-pale` | #FFF0C2 | Tags, brand fills                                                                                           |
+| `marker`      | #F2DC9C | The marker sweep under words in the course intro's scenes (butter desaturated, so it sits under bold words) |
+| `coach`       | #D6AD45 | The coach at work: pointer, its line, "Your turn". Nothing else                                             |
+| `coach-pale`  | #FFF3CC | Coach hints and labels on a light surface                                                                   |
 
 ### Neutral
 
@@ -133,7 +133,6 @@ Use the primitives from `@coding-coach/ui`; do not restyle them in place.
 - **Form fields:** `h-12 w-full rounded-input border bg-paper px-4 text-body text-ink placeholder:text-muted`, 1px `line` border. Focus swaps the border and a 1px ring to `success`. Error uses a `danger` border and a `text-caption text-danger` message below.
 - **Icons** are Lucide outlines in `currentColor`, re-exported by name from `packages/ui/src/Icons.tsx`. Add one there, never import `lucide-react` elsewhere. Only icons something imports are kept; delete one that nothing uses.
 - **`Tag`** is the lesson label pill, neutral or `butter-pale` (`tone="butter"`).
-- **`Highlight`** is the hand-painted yellow marker. Once per screen at most.
 - **Progress bar:** 8px (`h-2`) `rounded-full` track on `subtle`, fill on `progress`, with `role="progressbar"` and `aria-value*`.
 - **Coach hint:** `rounded-card bg-coach-pale p-6`, a lightbulb icon and a semibold label, body in `text-ink`.
 - **Content card:** `rounded-card border border-line bg-paper p-6`, hover border `ink/30`. Not everything is a card.
