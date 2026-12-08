@@ -1,13 +1,6 @@
-import type { Metadata } from 'next';
-import { Hero } from './_landing/Hero';
 import { FOCUS_RING } from '@coding-coach/ui';
+import { Hero } from './_landing/Hero';
 import { Nav } from './_landing/Nav';
-
-export const metadata: Metadata = {
-  title: 'Coding Coach: become a full-stack developer who builds with AI',
-  description:
-    "Step by step from HTML to a full-stack app you'd really use with your class. A coach that shows you, checks your work, and never just hands you the answer.",
-};
 
 export default function HomePage() {
   return (

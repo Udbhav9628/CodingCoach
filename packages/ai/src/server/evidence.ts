@@ -136,9 +136,15 @@ export function screenText(screen: Screen, when: 'then' | 'now'): string[] {
     now
       ? 'What their page shows now (quote these words exactly for "theirs"):'
       : 'What their page showed then:',
-    screen.pageText.trim() || `(nothing: the page ${now ? 'is' : 'was'} blank)`,
-    `The elements on their page that have an id, and what each ${now ? 'shows' : 'showed'} ${when}:`,
-    ...pageSpots(screen.page),
+    ...(screen.pageText === null
+      ? [
+          `(their page could not be read ${when}, so you don't know what it ${now ? 'shows' : 'showed'}: don't say what is on it, or that it is blank)`,
+        ]
+      : [
+          screen.pageText.trim() || `(nothing: the page ${now ? 'is' : 'was'} blank)`,
+          `The elements on their page that have an id, and what each ${now ? 'shows' : 'showed'} ${when}:`,
+          ...pageSpots(screen.page),
+        ]),
     screen.error
       ? `Their page ${now ? 'has' : 'had'} stopped with an error: ${errorText(screen.error)}`
       : `Their page ${now ? 'has' : 'had'} no error.`,

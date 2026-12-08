@@ -5,8 +5,16 @@ import { useTour } from '../tour/useTour';
 import type { TourView } from '../tour/types';
 import type { TourStep } from '@coding-coach/content';
 import type { PreviewFile } from '@coding-coach/sandbox';
-import { askCoachHelp, reviewSubmission } from '@coding-coach/ai';
-import type { AttachedCode, CoachHelpRequest, HelpAsk, Screen } from '@coding-coach/ai';
+import { REPLY_LOST, streamCoachHelp, streamSubmitReview } from '@coding-coach/ai';
+import type {
+  AttachedCode,
+  CoachHelpRequest,
+  CoachReply,
+  HelpAsk,
+  ReplyEvent,
+  Screen,
+} from '@coding-coach/ai';
+import { ReplyVoices } from '../tour/replyVoices';
 import { readPage } from './readPage';
 import { HelpPanel, type HelpTurn, type Pending } from './HelpPanel';
 import { HelpReply } from './HelpReply';
@@ -44,9 +52,20 @@ type HelpScript = {
   ask?: HelpAsk;
   /** A Submit's walkthrough: when it ends, its last line stays up until they edit. */
   review?: boolean;
+  /** Steps are still streaming in. */
+  more?: boolean;
+  voices: ReplyVoices;
 };
 
-type Answer = Omit<HelpScript, 'id'>;
+type Answer = Omit<HelpScript, 'id' | 'more'>;
+
+/** A reply as it came in: its steps, and the whole reply once it all arrived (null when it broke off). */
+interface Streamed {
+  /** The script its steps play in. */
+  id: string;
+  steps: TourStep[];
+  done: { reply: CoachReply; ask?: HelpAsk } | null;
+}
 
 interface LineAnswer {
   file: string;
@@ -77,7 +96,8 @@ export function useCoachHelp({
   /** Asking, for the strip; null while it is closed. */
   thread: ReactNode;
   lineAnswer: LineAnswer | undefined;
-  /** Submit as a turn with the coach: true on a pass, false on a fail (its walkthrough plays), null when
+  /** Submit as a turn with the coach: true on a pass (once its note, if any, has played), false on a fail
+   *  (its walkthrough plays), null when
    *  the coach couldn't be reached (the strip says so). */
   submit: (files: PreviewFile[]) => Promise<boolean | null>;
 } {
@@ -118,11 +138,16 @@ export function useCoachHelp({
   const [attached, setAttached] = useState<AttachedCode | null>(null);
   // Replayed by "Show me again".
   const lastAnswer = useRef<Answer | null>(null);
+  // The script on screen, and what waits for it to end: a pass's note plays before the lesson celebrates.
+  const playing = useRef<string | null>(null);
+  const afterScript = useRef<(() => void) | null>(null);
   // How the screen looked at the coach's last turn, to tell what they've done since.
   const seen = useRef<Snapshot | null>(null);
   const seq = useRef(0);
   // An answer that comes back after a newer ask or Submit is dropped.
   const latest = useRef(0);
+  // The reply streaming in now, and its voice: both stop if the learner closes the answer before it is all in.
+  const streaming = useRef<{ stop: AbortController; voices: ReplyVoices } | null>(null);
 
   /** Everything on their screen now, sent with the request and kept on their turn; and the snapshot that
    *  becomes `seen` once the coach answers. `shown` is the files as in the editor; `saved`, when asking, is
@@ -136,7 +161,7 @@ export function useCoachHelp({
     const logs = logsRef.current;
     const since = changesSince(seen.current, shown, error, logs);
     const notSaved = saved && unsavedEdits(saved, shown);
-    const { items, text } = await readPage(frameRef.current);
+    const read = await readPage(() => frameRef.current);
     const screen: Screen = {
       files: shown.map(({ name, language, content, readOnly }) => ({
         name,
@@ -144,8 +169,8 @@ export function useCoachHelp({
         content,
         ...(readOnly ? { readOnly } : {}),
       })),
-      page: items,
-      pageText: text,
+      page: read?.items ?? [],
+      pageText: read ? read.text : null,
       error,
       console: logs,
       ...(since ? { since } : {}),
@@ -156,10 +181,78 @@ export function useCoachHelp({
   }
 
   const play = (answer: Answer) => {
-    setScript({ id: `help-${++seq.current}`, ...answer });
+    const id = `help-${++seq.current}`;
+    playing.current = id;
+    setScript({ id, ...answer });
     setOpen(false);
     setHeld(null);
   };
+
+  /** Ends the answer on screen. One still streaming in is given up: nothing more of it is asked for or said,
+   *  and it isn't kept in the conversation. */
+  function endScript() {
+    if (script?.more) {
+      latest.current++;
+      streaming.current?.stop.abort();
+      streaming.current?.voices.abort();
+      streaming.current = null;
+    }
+    setScript(null);
+    playing.current = null;
+    const after = afterScript.current;
+    afterScript.current = null;
+    after?.();
+  }
+
+  /** Plays a reply as it streams in: its first step starts the walkthrough, and later ones join it while it
+   *  plays. A reply that breaks off after it started ends on the coach saying so. Null when a newer ask or
+   *  Submit took over. */
+  async function streamIn(
+    run: (onEvent: (event: ReplyEvent) => void, signal: AbortSignal) => Promise<boolean>,
+    mine: number,
+    voices: ReplyVoices,
+    review: boolean,
+  ): Promise<Streamed | null> {
+    streaming.current?.stop.abort();
+    streaming.current?.voices.abort();
+    const stop = new AbortController();
+    streaming.current = { stop, voices };
+    const id = `help-${++seq.current}`;
+    const steps: TourStep[] = [];
+    let done: Streamed['done'] = null;
+    await run((event) => {
+      if (mine !== latest.current) return;
+      if (event.type === 'done') {
+        done = { reply: event.reply, ...(event.ask ? { ask: event.ask } : {}) };
+        return;
+      }
+      voices.add(event.step.id, event.step.voice, event.sig);
+      steps.push(event.step);
+      const now = [...steps];
+      if (now.length > 1) {
+        setScript((s) => (s?.id === id ? { ...s, steps: now } : s));
+        return;
+      }
+      setPending(null);
+      playing.current = id;
+      setScript({ id, steps: now, review, more: true, voices });
+      setOpen(false);
+      setHeld(null);
+    }, stop.signal);
+    if (mine !== latest.current) return null;
+    if (streaming.current?.stop === stop) streaming.current = null;
+    // Set inside the callback above, which TypeScript can't follow.
+    const got = done as Streamed['done'];
+    const lost: TourStep = { ...REPLY_LOST };
+    setScript((s) =>
+      s?.id === id
+        ? got
+          ? { ...s, ask: got.ask, more: false }
+          : { ...s, steps: [...steps, lost], more: false }
+        : s,
+    );
+    return { id, steps, done: got };
+  }
 
   const { view } = useTour(
     script?.steps,
@@ -170,11 +263,11 @@ export function useCoachHelp({
       onReset: () => {},
       onDone: () => {
         if (script?.review) setHeld(draftRef.current);
-        setScript(null);
+        endScript();
         setOpen(true);
       },
     },
-    { kind: 'help' },
+    { kind: 'help', runId: script?.id, more: !!script?.more, voices: script?.voices },
   );
 
   function ask(text: string, intent?: CoachHelpRequest['intent']) {
@@ -214,6 +307,8 @@ export function useCoachHelp({
     if (pending) return;
 
     const mine = ++latest.current;
+    // Made in the click that asked, which is what lets the coach's voice play.
+    const voices = new ReplyVoices();
 
     setPending({ question: text });
     setFailed(null);
@@ -233,26 +328,31 @@ export function useCoachHelp({
       screen,
     };
 
-    const answer = await askCoachHelp(request);
-
-    if (mine !== latest.current) return;
-
+    const answer = await streamIn(
+      (onEvent, signal) => streamCoachHelp(request, onEvent, signal),
+      mine,
+      voices,
+      false,
+    );
+    if (!answer) return;
     setPending(null);
 
-    if (!answer) {
-      setFailed(ASK_FAILED);
+    if (!answer.done) {
+      // Before any step, the strip says so; after some, the coach already did.
+      if (!answer.steps.length) setFailed(ASK_FAILED);
       if (!intent) setQuestion(text);
       setAttached((a) => a ?? sentLines);
       return;
     }
 
+    const { reply, ask } = answer.done;
     // Kept exactly as it was sent, with what the coach read their message as.
     const learner: HelpTurn = {
       role: 'user',
       content: text,
       metadata: {
         at,
-        about: answer.reply.kind ?? 'question',
+        about: reply.kind ?? 'question',
         screen,
         ...(sentLines ? { attached: sentLines } : {}),
         ...(intent ? { intent } : {}),
@@ -261,21 +361,21 @@ export function useCoachHelp({
     const coach: HelpTurn = {
       role: 'assistant',
       content: answer.steps.map((s) => s.say).join(' '),
-      metadata: { at: Date.now(), reply: answer.reply },
+      metadata: { at: Date.now(), reply },
     };
 
     seen.current = now;
     setThread((t) => [...t, learner, coach]);
     setQuestion('');
-    lastAnswer.current = { steps: answer.steps, ask: answer.ask };
-    play(lastAnswer.current);
+    lastAnswer.current = { steps: answer.steps, ask, voices };
   }
 
   async function submit(submitted: PreviewFile[]): Promise<boolean | null> {
     if (!task) return null;
     const mine = ++latest.current;
+    const voices = new ReplyVoices();
     // A Submit takes over from whatever the coach was saying.
-    setScript(null);
+    endScript();
     setHeld(null);
     setFailed(null);
     setPending({});
@@ -283,23 +383,30 @@ export function useCoachHelp({
 
     const at = Date.now();
     const [screen, now] = await screenOf(submitted, at);
-    const verdict = await reviewSubmission({
+    const request = {
       ...task,
       messages: thread.slice(-40),
       sentAt: at,
       // Counted from the whole conversation: only its latest turns are sent.
       submits: thread.filter((m) => m.role === 'user' && m.metadata.about === 'submitted').length,
       screen,
-    });
+    };
+    const verdict = await streamIn(
+      (onEvent, signal) => streamSubmitReview(request, onEvent, signal),
+      mine,
+      voices,
+      true,
+    );
 
-    if (mine !== latest.current) return null;
+    if (!verdict) return null;
     setPending(null);
-    if (!verdict) {
-      setFailed(SUBMIT_FAILED);
+    if (!verdict.done) {
+      if (!verdict.steps.length) setFailed(SUBMIT_FAILED);
       return null;
     }
 
-    const pass = verdict.reply.pass === true;
+    const { reply, ask } = verdict.done;
+    const pass = reply.pass === true;
     // Pressing Submit has no words: the turn is everything on their screen then.
     const learner: HelpTurn = {
       role: 'user',
@@ -308,26 +415,33 @@ export function useCoachHelp({
     };
     const coach: HelpTurn = {
       role: 'assistant',
-      content: pass
-        ? 'Your page does what the task asks.'
-        : verdict.steps.map((s) => s.say).join(' '),
-      metadata: { at: Date.now(), reply: verdict.reply },
+      content:
+        pass && !verdict.steps.length
+          ? 'Your page does what the task asks.'
+          : verdict.steps.map((s) => s.say).join(' '),
+      metadata: { at: Date.now(), reply },
     };
     seen.current = now;
     setThread((t) => [...t, learner, coach]);
     if (pass) {
       setOpen(false);
+      // A note on a pass is said first, and nothing waits under it; the lesson celebrates once it ends.
+      if (playing.current === verdict.id) {
+        setScript((s) => (s?.id === verdict.id ? { ...s, review: false } : s));
+        await new Promise<void>((resolve) => {
+          afterScript.current = resolve;
+        });
+      }
       return true;
     }
-    lastAnswer.current = { steps: verdict.steps, ask: verdict.ask, review: true };
-    play(lastAnswer.current);
+    lastAnswer.current = { steps: verdict.steps, ask, review: true, voices };
     return false;
   }
 
   // Attaching while an answer is playing ends it and brings the conversation back, as replying does.
   function attach(lines: AttachedCode) {
     if (disabled) return;
-    setScript(null);
+    endScript();
     setOpen(true);
     setAttached(lines);
   }
@@ -336,7 +450,7 @@ export function useCoachHelp({
   // ends the answer and brings the conversation back while the next one loads.
   const last = view?.isLast && script ? script.steps.at(-1) : undefined;
   const reply = (text: string, intent?: ReplyIntent) => {
-    setScript(null);
+    endScript();
     setOpen(true);
     ask(text, intent);
   };

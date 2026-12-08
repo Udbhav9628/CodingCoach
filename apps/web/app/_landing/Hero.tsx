@@ -7,8 +7,8 @@ import { SendLink } from '../SendLink';
 
 /**
  * The copy beside a coach moment, then the path through the course. Lessons need a laptop, so a
- * phone gets a link to send there instead of a start button, and the picture without the play
- * button that opens the course intro.
+ * phone gets a link to send there instead of a start button, and the picture without the button
+ * that opens the course intro.
  */
 export function Hero() {
   return (
@@ -24,7 +24,7 @@ export function Hero() {
           <div className="lg:hidden">
             <CoachMoment />
           </div>
-          <div className="hidden pt-5 lg:block">
+          <div className="hidden lg:block">
             <CoachMoment play />
           </div>
         </div>

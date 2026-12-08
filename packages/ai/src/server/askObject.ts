@@ -7,10 +7,17 @@ import {
   NoOutputGeneratedError,
   Output,
   RetryError,
-  generateText,
+  streamText,
+  type DeepPartial,
 } from 'ai';
 import type { z } from 'zod';
-import { DEFAULT_MODEL, MODEL_MAX_RETRIES, MODEL_TIMEOUT_MS } from './constants';
+import {
+  DEFAULT_MODEL,
+  MODEL_IDLE_MS,
+  MODEL_MAX_RETRIES,
+  MODEL_START_MS,
+  MODEL_START_RETRIES,
+} from './constants';
 import { MASTER_PROMPT } from './masterPrompt';
 
 // Server only. Every model call goes through here: the reply is one object, through the AI SDK. The input
@@ -49,6 +56,10 @@ interface ObjectCall<W> {
   /** The shape sent to OpenAI's strict mode, which shapes the reply. Every field required, no length limits. */
   schema: z.ZodType<W>;
   distinctId: string;
+  /** The reply so far, each time more of it arrives, so a feature can use a finished part before the rest. */
+  onPartial?: (partial: DeepPartial<W>) => void;
+  /** The learner gave up on the answer (closed it): the model call stops. */
+  signal?: AbortSignal;
 }
 
 /** What went wrong, for the error event. A timeout shows as an abort, and a retry wraps the last error. */
@@ -66,7 +77,8 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 
 /** The model's reply as the feature's object, returned as the model wrote it. Null only when the SDK gets no
  *  object at all; throws when the call itself fails (HTTP, network, timeout), so the route answers with its
- *  usual error. */
+ *  usual error. Streamed: `onPartial` sees the reply grow. A failed call is retried only before anything
+ *  arrives, so a part already used is never written twice. */
 export async function askObject<W>({
   feature,
   mode,
@@ -74,6 +86,8 @@ export async function askObject<W>({
   messages,
   schema,
   distinctId,
+  onPartial,
+  signal: cancelled,
 }: ObjectCall<W>): Promise<W | null> {
   console.log('REQUEST =', messages);
   if (!process.env.LLM_KEY) throw new Error('LLM_KEY is not configured');
@@ -82,56 +96,92 @@ export async function askObject<W>({
   const fail = (kind: Kind, status: number | null, error: unknown) =>
     trackServer(distinctId, 'ai_chat_error', { model, feature, status, error, kind });
 
-  const signal = AbortSignal.timeout(MODEL_TIMEOUT_MS);
-  const started = Date.now();
   try {
-    const reply = await generateText({
-      model: provider(model),
-      // The SDK's own `instructions`, not OpenAI's top-level field of that name: system messages, sent
-      // first in the input as developer messages.
-      instructions: [
-        { role: 'system', content: MASTER_PROMPT },
-        { role: 'system', content: mode },
-        ...(context ? [{ role: 'system' as const, content: context }] : []),
-      ],
-      messages,
-      output: Output.object({ schema, name: feature }),
-      maxRetries: MODEL_MAX_RETRIES,
-      abortSignal: signal,
-      providerOptions: { openai: openaiOptions },
-    });
-    console.log('RESPONSE =', reply);
-    const latencyMs = Date.now() - started;
-    const { usage } = reply;
-    trackServer(distinctId, 'ai_chat_completed', {
-      model,
-      feature,
-      input_tokens: usage.inputTokens ?? 0,
-      cached_input_tokens: usage.inputTokenDetails.cacheReadTokens ?? 0,
-      output_tokens: usage.outputTokens ?? 0,
-      reasoning_tokens: usage.outputTokenDetails.reasoningTokens ?? 0,
-      latency_ms: latencyMs,
-    });
-    if (process.env.NODE_ENV === 'development') {
-      console.info(`[${feature}] tokens`, {
-        input: usage.inputTokens,
-        cached: usage.inputTokenDetails.cacheReadTokens,
-        output: usage.outputTokens,
-        reasoning: usage.outputTokenDetails.reasoningTokens,
-        latencyMs,
-      });
-    }
+    // Timed by silence, not in total: a reply that keeps arriving is never cut off. One that never starts is
+    // asked again once, which is safe because nothing of it has been used yet.
+    for (let attempt = 0; ; attempt++) {
+      const watch = new AbortController();
+      let stalled = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const silentFor = (ms: number) => {
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          stalled = true;
+          watch.abort(new Error(`No reply for ${ms / 1000}s`));
+        }, ms);
+      };
+      let begun = false;
+      const arrived = () => {
+        begun = true;
+        silentFor(MODEL_IDLE_MS);
+      };
+      silentFor(MODEL_START_MS);
+      const signal = cancelled ? AbortSignal.any([watch.signal, cancelled]) : watch.signal;
+      const started = Date.now();
+      try {
+        const reply = streamText({
+          model: provider(model),
+          // The SDK's own `instructions`, not OpenAI's top-level field of that name: system messages, sent
+          // first in the input as developer messages.
+          instructions: [
+            { role: 'system', content: MASTER_PROMPT },
+            { role: 'system', content: mode },
+            ...(context ? [{ role: 'system' as const, content: context }] : []),
+          ],
+          messages,
+          output: Output.object({ schema, name: feature }),
+          maxRetries: MODEL_MAX_RETRIES,
+          abortSignal: signal,
+          providerOptions: { openai: openaiOptions },
+          onChunk: arrived,
+          // Thrown from `output` below, where it is reported once.
+          onError: () => {},
+        });
+        if (onPartial) for await (const partial of reply.partialOutputStream) onPartial(partial);
+        const output = await reply.output;
+        clearTimeout(timer);
+        console.log('RESPONSE =', output);
+        const latencyMs = Date.now() - started;
+        const usage = await reply.usage;
+        trackServer(distinctId, 'ai_chat_completed', {
+          model,
+          feature,
+          input_tokens: usage.inputTokens ?? 0,
+          cached_input_tokens: usage.inputTokenDetails.cacheReadTokens ?? 0,
+          output_tokens: usage.outputTokens ?? 0,
+          reasoning_tokens: usage.outputTokenDetails.reasoningTokens ?? 0,
+          latency_ms: latencyMs,
+        });
+        if (process.env.NODE_ENV === 'development') {
+          console.info(`[${feature}] tokens`, {
+            input: usage.inputTokens,
+            cached: usage.inputTokenDetails.cacheReadTokens,
+            output: usage.outputTokens,
+            reasoning: usage.outputTokenDetails.reasoningTokens,
+            latencyMs,
+            attempt: attempt + 1,
+          });
+        }
 
-    return reply.output;
-  } catch (error) {
-    const { kind, status } = failureOf(error, signal.aborted);
-    fail(kind, status, message(error).slice(0, 200));
-    if (kind === 'invalid_output' || kind === 'no_output') {
-      const text = NoObjectGeneratedError.isInstance(error) ? error.text : undefined;
-      console.warn(`[${feature}] unusable reply:`, (text ?? message(error)).slice(0, 800));
-      return null;
+        return output;
+      } catch (error) {
+        clearTimeout(timer);
+        // Closed by the learner: nobody is waiting for it, and it isn't the model's failure.
+        if (cancelled?.aborted) return null;
+        const { kind, status } = failureOf(error, stalled);
+        fail(kind, status, message(error).slice(0, 200));
+        if (stalled && !begun && attempt < MODEL_START_RETRIES) {
+          console.warn(`[${feature}] the model didn't start; asking again`);
+          continue;
+        }
+        if (kind === 'invalid_output' || kind === 'no_output') {
+          const text = NoObjectGeneratedError.isInstance(error) ? error.text : undefined;
+          console.warn(`[${feature}] unusable reply:`, (text ?? message(error)).slice(0, 800));
+          return null;
+        }
+        throw error;
+      }
     }
-    throw error;
   } finally {
     await flushServerEvents();
   }

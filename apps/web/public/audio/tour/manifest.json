@@ -632,6 +632,12 @@
         6.84,
         9.68
       ]
+    },
+    "coach-reply-lost": {
+      "file": "coach-reply-lost.mp3",
+      "hash": "c70d2228365d17faca65d211f5b5af987d960279",
+      "duration": 3.55,
+      "cues": []
     }
   }
 }

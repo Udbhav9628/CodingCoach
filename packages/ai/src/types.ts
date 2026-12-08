@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { TourStep } from '@coding-coach/content';
 import { IntroContextSchema, type IntroActionCall } from './courseIntroTools';
+import { SPEECH_MAX_CHARS } from './constants';
 
 // The route validates the request. The browser only uses the types.
 
@@ -48,9 +49,9 @@ const MESSAGE_KINDS = [
 const TURN_ABOUT = [...MESSAGE_KINDS, 'submitted'] as const;
 export type TurnAbout = (typeof TURN_ABOUT)[number];
 
-/** Where a step points: the goal page beside theirs, their page, lines of their code, an area of the
- *  workspace, or nowhere (only talk). */
-const STEP_SHOWS = ['compare', 'theirs', 'code', 'console', 'editor', 'task', 'none'] as const;
+/** Where a point is: the goal page beside theirs, their page, lines of their code, or an area of the
+ *  workspace. */
+const POINT_SHOWS = ['compare', 'theirs', 'code', 'console', 'editor', 'task'] as const;
 
 /** The coach's reply, one shape for Help and Submit, as OpenAI's strict mode writes it: every field required,
  *  nullable where a feature or a step doesn't use it, no length limits. Kept raw on the coach's turn and sent
@@ -66,18 +67,29 @@ export const CoachReplySchema = z.object({
   representation: z.enum(REPRESENTATIONS).nullable(),
   /** The learner's mistake behind the problem, in a few general words. */
   slip: z.string().nullable(),
+  /** One thought each: its beats are said as one caption, with the pointer moving to each beat's thing. */
   steps: z.array(
     z.object({
-      show: z.enum(STEP_SHOWS),
-      /** Words to ring on the page (both pages, for "compare"). */
-      quote: z.string().nullable(),
-      file: z.string().nullable(),
-      from: z.number().nullable(),
-      to: z.number().nullable(),
-      /** For "code": pieces of those lines to ring each on its own, like one tag. */
-      parts: z.array(z.string()).nullable(),
-      /** What the coach says: the caption, and read aloud. */
-      say: z.string(),
+      beats: z.array(
+        z.object({
+          /** What is lit while its words are said: one thing, or several at once. Empty: only talk, and what
+           *  was lit stays lit. */
+          points: z.array(
+            z.object({
+              show: z.enum(POINT_SHOWS),
+              /** Words to ring on the page (both pages, for "compare"). */
+              quote: z.string().nullable(),
+              file: z.string().nullable(),
+              from: z.number().nullable(),
+              to: z.number().nullable(),
+              /** For "code": pieces of those lines to ring each on its own, like one tag. */
+              parts: z.array(z.string()).nullable(),
+            }),
+          ),
+          /** What the coach says while they are lit: shown, and read aloud. */
+          say: z.string(),
+        }),
+      ),
     }),
   ),
   /** How they can answer the last step's question by tapping. */
@@ -144,8 +156,8 @@ const ScreenSchema = z.object({
   files: z.array(FileSchema).max(20),
   /** Every spot on the page, by id. */
   page: z.array(PageItemSchema).max(300),
-  /** The words the page shows, top to bottom. */
-  pageText: text(5_000),
+  /** The words the page shows, top to bottom. Null when the page didn't answer (mid-reload, or crashed). */
+  pageText: text(5_000).nullable(),
   error: ErrorSchema,
   console: lines(200),
   /** What they changed since the coach's last turn. Absent before the coach's first turn. */
@@ -212,14 +224,6 @@ export type HelpAsk =
   | { kind: 'line'; file: string; from: number; to: number; none?: string }
   | { kind: 'choice'; options: string[] };
 
-/** A coach turn, Help or Submit: the steps to play, the question's tap targets, and the raw reply the
- *  browser keeps for the conversation. */
-export interface CoachResponse {
-  steps: TourStep[];
-  ask?: HelpAsk;
-  reply: CoachReply;
-}
-
 /** Ask-me during the course intro. No learner code exists yet, so the request is the conversation and the moment they asked. */
 export const CourseIntroAskRequestSchema = z.object({
   question: z.string(),
@@ -253,3 +257,18 @@ export const SubmitReviewRequestSchema = z.object({
   screen: ScreenSchema,
 });
 export type SubmitReviewRequest = z.infer<typeof SubmitReviewRequestSchema>;
+
+/** One step's line to be said in the coach's voice, with the server's signature from the reply it came in:
+ *  only a line the coach wrote can be said, so the route can't be used to voice any text. */
+export const SpeechRequestSchema = z.object({
+  text: z.string().min(1).max(SPEECH_MAX_CHARS),
+  sig: z.string().max(100),
+});
+export type SpeechRequest = z.infer<typeof SpeechRequestSchema>;
+
+/** One line of a streamed coach reply (Help or Submit). A step comes as soon as the model has finished it,
+ *  with the signature its voice is asked for with; `done` ends a whole reply. A stream that ends without
+ *  `done` broke off. */
+export type ReplyEvent =
+  | { type: 'step'; step: TourStep; sig: string }
+  | { type: 'done'; reply: CoachReply; ask?: HelpAsk };

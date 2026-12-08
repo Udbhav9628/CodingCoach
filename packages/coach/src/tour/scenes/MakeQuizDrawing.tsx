@@ -9,6 +9,9 @@ import { SceneLabel, type SceneLabelProps } from './SceneLabel';
 // puts it on a plain page. Sizes are the scene's (1280 by 720), not the app's. Inside the page, positions are
 // from the top-left of the page's content, under the address bar.
 
+/** The browser's own font, for a page drawn before any CSS. */
+export const SERIF = "'Times New Roman', Times, serif";
+
 export const PAGE = { x: 180, y: 40, w: 920, h: 560, bar: 44 };
 
 interface Spot {
@@ -199,7 +202,7 @@ export function MakeQuizDrawing({
                 lineHeight: lerp(LEADING[i].styled, LEADING[i].plain, plain),
                 letterSpacing: isHeading ? `${-0.045 * styled}em` : 0,
                 fontWeight: isHeading ? 700 : 400,
-                fontFamily: serif ? "'Times New Roman', Times, serif" : 'var(--font-sans)',
+                fontFamily: serif ? SERIF : 'var(--font-sans)',
                 color: mix(COLORS[i], styled, QUIZME_COLORS.ink),
               }}
             >

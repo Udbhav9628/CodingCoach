@@ -1,5 +1,5 @@
 import type { PageItem } from '@coding-coach/ai';
-import { PAGE_TIMEOUT_MS } from '../constants';
+import { PAGE_READ_TRIES, PAGE_TIMEOUT_MS } from '../constants';
 
 let seq = 0;
 
@@ -10,13 +10,13 @@ export interface PageRead {
   text: string;
 }
 
-// Resolves empty if the app doesn't answer (crashed, or mid-reload): no answer beats a wrong one.
-export function readPage(frame: HTMLIFrameElement | null): Promise<PageRead> {
+/** One ask of one frame: what its page shows, or null if it doesn't answer in time. */
+function askFrame(frame: HTMLIFrameElement | null): Promise<PageRead | null> {
   const win = frame?.contentWindow;
-  if (!win) return Promise.resolve({ items: [], text: '' });
+  if (!win) return Promise.resolve(null);
   const id = `page-${++seq}`;
   return new Promise((resolve) => {
-    const done = (read: PageRead) => {
+    const done = (read: PageRead | null) => {
       window.removeEventListener('message', onMessage);
       clearTimeout(timer);
       resolve(read);
@@ -29,8 +29,19 @@ export function readPage(frame: HTMLIFrameElement | null): Promise<PageRead> {
         text: typeof d.text === 'string' ? d.text : '',
       });
     };
-    const timer = setTimeout(() => done({ items: [], text: '' }), PAGE_TIMEOUT_MS);
+    const timer = setTimeout(() => done(null), PAGE_TIMEOUT_MS);
     window.addEventListener('message', onMessage);
     win.postMessage({ __coachCmd: true, type: 'page', id }, '*');
   });
+}
+
+/** What the learner's page shows, or null if it can't be read. The frame is remounted on every reload, so
+ *  an ask can land on one that is going away, or on a page still loading: each try asks the frame there is
+ *  then. Null is never a blank page: no answer beats a wrong one. */
+export async function readPage(frame: () => HTMLIFrameElement | null): Promise<PageRead | null> {
+  for (let i = 0; i < PAGE_READ_TRIES; i++) {
+    const read = await askFrame(frame());
+    if (read) return read;
+  }
+  return null;
 }

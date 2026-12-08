@@ -16,10 +16,12 @@ import {
 import type { FileMap } from './editor/codeMap';
 import { autoCloseTags } from './editor/autoCloseTags';
 import { AskAboutSelection } from './editor/AskAboutSelection';
+import { EditorLoading } from './editor/EditorLoading';
 import { EDITOR_OPTIONS, prepareMonaco } from './editor/editorOptions';
 import { FileExplorer } from './editor/FileExplorer';
 import { IdeToolbar } from './editor/IdeToolbar';
 import { NewFileInput } from './editor/NewFileInput';
+import { useFormatOnSave } from './editor/useFormatOnSave';
 import { useIdAssist } from './editor/useIdAssist';
 import { useLineHover } from './editor/useLineHover';
 import { useUnlockEcho } from './editor/useUnlockEcho';
@@ -107,7 +109,13 @@ export function AppWorkspace({
   // On the lesson screen, the course intro runs its scratch code as it changes, but not halfway through a line
   // the coach is typing, which would not parse yet.
   const introWorkspace = courseIntro?.workspace;
-  const { applied, unsaved, dirty, save, setSavedFiles } = useSavedFiles(
+  const {
+    applied,
+    unsaved,
+    dirty,
+    save: saveTyped,
+    setSavedFiles,
+  } = useSavedFiles(
     files,
     !tour?.holdPage && (followTyping || !!tour || (!!introWorkspace && !introWorkspace.typing)),
     filesRef,
@@ -117,6 +125,12 @@ export function AppWorkspace({
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<Monaco | null>(null);
+  const save = useFormatOnSave({
+    editorRef,
+    filesRef,
+    canFormat: !tour && !courseIntro && !editorLocked,
+    save: saveTyped,
+  });
   const preview = usePreviewFrame({
     applied,
     tourPreview: tour?.previewFiles,
@@ -215,8 +229,9 @@ export function AppWorkspace({
 
   const handleSubmit = useCallback(async () => {
     if (checking) return;
-    // A forgotten save must never fail a submit: what is typed is what is graded.
-    setSavedFiles(files);
+    // A forgotten save must never fail a submit: what is typed is what is graded. Saving rebuilds the page,
+    // so it is done only when something is unsaved: the wait below can't see a rebuild of the same files.
+    if (dirty) setSavedFiles(files);
     setChecking(true);
     try {
       // The coach reads the page, so it waits for the one built from these files.
@@ -225,7 +240,7 @@ export function AppWorkspace({
     } finally {
       setChecking(false);
     }
-  }, [checking, help, onReviewed, files, setSavedFiles, settled]);
+  }, [checking, dirty, help, onReviewed, files, setSavedFiles, settled]);
 
   const { deleteFile, newFile } = useFileEdits({
     files,
@@ -417,6 +432,7 @@ export function AppWorkspace({
                     language={monacoLanguage}
                     value={current?.content ?? ''}
                     theme={EDITOR_THEME}
+                    loading={<EditorLoading />}
                     beforeMount={prepareMonaco}
                     onMount={(editor, monaco) => {
                       editorRef.current = editor;

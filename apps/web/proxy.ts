@@ -21,8 +21,10 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
+// The coach's replies and voice, and the editor's files, skip the session refresh: it is a round trip to Supabase on every request,
+// and they need no session.
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|ingest|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|ingest|api/ai|monaco/|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };

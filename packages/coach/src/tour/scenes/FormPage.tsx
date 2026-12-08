@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { MAKE_QUIZ_FORM_PIECES, MAKE_QUIZ_TEXT, QUIZME_COLORS } from '@coding-coach/content';
 import { Marked } from '../../courseIntro/scenes/Marked';
 import { rise } from '../../courseIntro/scenes/sceneMotion';
-import { PAGE } from './MakeQuizDrawing';
+import { PAGE, SERIF } from './MakeQuizDrawing';
 
 // The Make a quiz page with its form, drawn so it can go from plain HTML (the browser's defaults, what the
 // learner builds) to QuizMe's look (what CSS adds later) one piece at a time, every piece moving from its plain
@@ -10,7 +10,6 @@ import { PAGE } from './MakeQuizDrawing';
 // the scene's size. Only what the learner builds is here: no app bar and no sample data.
 
 const C = QUIZME_COLORS;
-const SERIF = "'Times New Roman', Times, serif";
 const SANS = 'var(--font-sans)';
 const MIDDLE = PAGE.w / 2;
 

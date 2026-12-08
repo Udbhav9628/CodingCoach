@@ -13,15 +13,26 @@ export interface TourView {
   /** What the strip offers before Play. Defaults to watching the coach build the page. */
   startLine?: string;
   say: string;
+  /** A reply's thought so far, said just before `say` and kept in the caption ahead of it. */
+  said?: string;
+  /** The same while one caption is up: the beats of one thought share it, so it doesn't fade in again
+   *  as the pointer moves. Absent, the caption changes with `say`. */
+  captionId?: string;
   /** How many of the step's cue words have been said, for an animation that moves on with them. */
   cue?: number;
   at?: TourTarget;
+  /** More things lit at the same time as `at`, each ringed on its own. */
+  also?: TourTarget[];
   /** The coach dragging a box's corner on the page, while its cue is said. `id` is new for each time it's said. */
   drag?: { app: string; by: number; id: string };
   typing: boolean;
   /** `none`: nothing is being pointed at, so nothing dims (a reply with no target). */
   focus: TourRegion | 'none';
   paused: boolean;
+  /** Waiting for the coach's voice or its next step to arrive, the way a video waits on a slow connection. */
+  loading?: boolean;
+  /** Said under the caption when something went wrong with this step, such as its voice not coming through. */
+  notice?: string;
   index: number;
   total: number;
   isLast: boolean;

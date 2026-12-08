@@ -1,4 +1,6 @@
 import { AbsoluteFill, interpolate } from 'remotion';
+import { CURSOR_PATH } from '../pointerGeometry';
+import { SERIF } from './MakeQuizDrawing';
 import {
   rise,
   sceneText,
@@ -60,7 +62,7 @@ export function LabelTiesScene({ beats }: SceneProps) {
             alignItems: 'center',
             gap: 16,
             padding: '18px 24px',
-            fontFamily: "'Times New Roman', Times, serif",
+            fontFamily: SERIF,
             fontSize: 34,
             color: '#000000',
           }}
@@ -125,7 +127,7 @@ export function LabelTiesScene({ beats }: SceneProps) {
         aria-hidden
       >
         <path
-          d="M3 2l15.5 9.2-6.6 1.6 3.9 7.4-2.9 1.5-3.9-7.4L4 18.6z"
+          d={CURSOR_PATH}
           fill="#ffffff"
           stroke="#202020"
           strokeWidth={1.6}

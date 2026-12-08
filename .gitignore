@@ -48,3 +48,6 @@ skills-lock.json
 
 # Editor settings
 .vscode/
+
+# Monaco, copied from node_modules by scripts/copy-monaco.mjs
+/apps/web/public/monaco/

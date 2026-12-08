@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "predev": "node scripts/copy-monaco.mjs",
     "dev": "next dev -p 3000",
+    "prebuild": "node scripts/copy-monaco.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
@@ -28,6 +30,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "jiti": "^2.7.0",
+    "monaco-editor": "0.55.1",
     "tailwindcss": "^4"
   }
 }

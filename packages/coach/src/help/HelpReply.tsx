@@ -3,7 +3,7 @@
 import type { HelpAsk } from '@coding-coach/ai';
 import { Button } from '@coding-coach/ui';
 import { AskBox } from '../shell/AskBox';
-import { STRIP_LINK, STRIP_OPTION } from '../shell/constants';
+import { FOLLOW_UP_PLACEHOLDER, STRIP_LINK, STRIP_OPTION } from '../shell/constants';
 import { ReplyChips, type ReplyIntent } from './ReplyChips';
 
 interface Props {
@@ -45,11 +45,7 @@ export function HelpReply({ asked, ask, onSend, onDone }: Props) {
         onEscape={onDone}
         onAsk={(text) => onSend(text)}
         placeholder={
-          asked
-            ? ask
-              ? 'Or type your answer'
-              : 'Type your answer'
-            : 'Ask more, or tell me what you tried'
+          asked ? (ask ? 'Or type your answer' : 'Type your answer') : FOLLOW_UP_PLACEHOLDER
         }
       />
 

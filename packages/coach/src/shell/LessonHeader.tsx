@@ -1,10 +1,12 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { SITE_NAME } from '@coding-coach/content';
 import {
   ChevronDownIcon,
   ChevronRightIcon,
   FOCUS_RING,
+  LogoMark,
   TargetIcon,
   Tooltip,
 } from '@coding-coach/ui';
@@ -35,13 +37,8 @@ export function LessonHeader({ crumbs, progress, onTask, chapters, actions }: Pr
   return (
     <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-3 sm:gap-4 sm:px-4">
       <span className="flex items-center gap-2 text-small font-semibold">
-        <span
-          aria-hidden
-          className="grid size-7 place-items-center rounded-input bg-ink font-mono text-micro text-paper"
-        >
-          {'</>'}
-        </span>
-        <span className="hidden sm:inline">Coding Coach</span>
+        <LogoMark size="md" />
+        <span className="hidden sm:inline">{SITE_NAME}</span>
       </span>
       <span aria-hidden className="hidden h-6 w-px bg-line sm:block" />
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">

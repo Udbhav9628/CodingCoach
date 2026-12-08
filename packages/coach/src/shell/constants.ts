@@ -16,3 +16,9 @@ export const STRIP_LINK = `rounded-input px-2 py-1 text-small text-code-text-mut
 
 /** A ready-made reply or question, one tap away. Outlined, not a bubble. */
 export const STRIP_OPTION = `rounded-full border border-code-line px-3 py-1 text-small text-code-text transition-colors hover:bg-code-bg ${FOCUS_RING}`;
+
+/** A wait for the coach's voice shorter than this shows no spinner, so it doesn't flicker. Seconds. */
+export const LOADING_SHOWS_AFTER_S = 0.4;
+
+/** The ask box's hint once the coach has answered, in the help panel and under a reply. */
+export const FOLLOW_UP_PLACEHOLDER = 'Ask more, or tell me what you tried';

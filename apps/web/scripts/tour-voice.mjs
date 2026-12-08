@@ -2,7 +2,8 @@
 //
 //   node scripts/tour-voice.mjs          only clips whose text changed
 //   node scripts/tour-voice.mjs --all    everything
-//   add --only <part> to either to make one part's clips: intro, or a lesson's topic id (html-1-tags)
+//   add --only <part> to either to make one part's clips: intro, coach (the coach's fixed lines), or a
+//   lesson's topic id (html-1-tags)
 //
 // For each line: OpenAI TTS → public/audio/tour/<clip>.mp3, then Whisper
 // with word timestamps, so each cue fires on the word it names. Results go to
@@ -12,16 +13,6 @@ import { createJiti } from 'jiti';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-
-const MODEL = 'gpt-4o-mini-tts';
-const VOICE = 'marin';
-// The learners read English as a second language, so clarity and pace come before expression.
-const INSTRUCTIONS =
-  'You are a warm, patient coding mentor sitting next to a complete beginner, talking them through the screen. ' +
-  'Many listeners speak English as a second language: speak slightly slower than normal, pronounce every word ' +
-  'clearly, and leave a short pause after each sentence. Sound encouraging and calm, never excited or salesy. ' +
-  'Talk naturally, like a friend explaining, never like someone reading a script. ' +
-  'Spell out letters like "H T M L" and "D B M S" clearly, and say code signs plainly.';
 
 const root = process.cwd();
 const outDir = path.join(root, 'public/audio/tour');
@@ -38,6 +29,13 @@ if (!key) throw new Error('LLM_KEY missing from .env.local');
 const jiti = createJiti(import.meta.url);
 const { playableTopics, COURSE_INTRO_STEPS, COURSE_INTRO_LESSON_STEPS } =
   await jiti.import('@coding-coach/content');
+// The same voice the coach speaks its replies in.
+const {
+  SPEECH_MODEL: MODEL,
+  SPEECH_VOICE: VOICE,
+  SPEECH_INSTRUCTIONS: INSTRUCTIONS,
+} = await jiti.import('@coding-coach/ai/server');
+const { REPLY_LOST } = await jiti.import('@coding-coach/ai');
 
 const clips = [];
 const addTourStep = (step) => {
@@ -67,6 +65,9 @@ if (wants('intro')) {
   }
   COURSE_INTRO_LESSON_STEPS.forEach(addTourStep);
 }
+
+// The coach's fixed lines: what it says when a reply breaks off partway.
+if (wants('coach')) clips.push({ id: REPLY_LOST.id, voice: REPLY_LOST.voice, cues: [] });
 
 if (only && !clips.length) throw new Error(`--only ${only}: no such part`);
 

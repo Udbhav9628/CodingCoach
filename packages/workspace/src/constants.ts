@@ -32,3 +32,15 @@ export const PAGE_RENDERED_NOTHING = 'The page rendered nothing.';
 
 /** The small label over a pane: Files, Preview, Console. */
 export const PANE_LABEL = 'text-micro font-semibold uppercase tracking-widest text-code-text-muted';
+
+/** Where the editor (Monaco) is served from: copied into apps/web/public by scripts/copy-monaco.mjs. */
+export const MONACO_VS_PATH = '/monaco/vs';
+
+/** When the editor's loader says it is still working, and when it gives up and offers a reload. */
+export const EDITOR_SLOW_MS = 6000;
+export const EDITOR_GIVE_UP_MS = 25000;
+
+export const EDITOR_LOADING = 'Loading the editor…';
+export const EDITOR_SLOW = 'Still loading the editor. A slow connection can take a moment.';
+export const EDITOR_FAILED =
+  'The editor didn’t load. Check your connection, then reload. Your files are saved.';

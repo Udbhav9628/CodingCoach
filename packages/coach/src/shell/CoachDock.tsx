@@ -11,6 +11,7 @@ import {
   AppWindowIcon,
   FastForwardIcon,
   GaugeIcon,
+  LoadingIcon,
   SkipBackIcon,
   SkipForwardIcon,
   Tooltip,
@@ -21,7 +22,7 @@ import {
 } from '@coding-coach/ui';
 import type { TourView } from '../tour/types';
 import { CoachMark } from './CoachMark';
-import { SPEEDS, STRIP_LINK } from './constants';
+import { LOADING_SHOWS_AFTER_S, SPEEDS, STRIP_LINK } from './constants';
 import { usePopover } from './usePopover';
 
 /** What the coach is doing, which decides what the strip shows. */
@@ -123,10 +124,11 @@ export function CoachDock({
 
         {moment.kind === 'tour' && (
           <AnimatePresence mode="wait" initial={false}>
-            {/* The instruction stays on a handover even with captions off: it is the task, not a caption. */}
-            {captions || handover ? (
+            {/* The instruction stays on a handover even with captions off: it is the task, not a caption. And a
+                line whose voice failed shows anyway, as it can't be heard. */}
+            {captions || handover || moment.tour.notice ? (
               <motion.p
-                key={moment.tour.say}
+                key={moment.tour.captionId ?? moment.tour.say}
                 initial={{ opacity: 0, y: 4 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
@@ -134,7 +136,16 @@ export function CoachDock({
                 aria-live="polite"
                 className="text-small"
               >
+                {moment.tour.said && (
+                  <span className="text-code-text-muted">{formatContent(moment.tour.said)} </span>
+                )}
                 {formatContent(line)}
+                {moment.tour.notice && (
+                  <span className="mt-1 flex items-center gap-1.5 text-caption text-code-text-muted">
+                    <MuteIcon aria-hidden className="size-3.5 shrink-0" />
+                    {moment.tour.notice}
+                  </span>
+                )}
                 {/* Saving only means something on the learner's own page, not the finished app. */}
                 {handover && moment.tour.kind !== 'courseIntro' && (
                   <button
@@ -234,7 +245,8 @@ function TourControls({
       )}
       {/* Speed and captions give way on a phone, where the row has room for the controls a viewer needs. */}
       <span className="hidden sm:contents">
-        <SpeedMenu rate={tour.rate} onRate={tour.onRate} />
+        {/* A reply is said once, at its own pace: speed is for the lessons. */}
+        {tour.kind !== 'help' && <SpeedMenu rate={tour.rate} onRate={tour.onRate} />}
         <IconButton
           label={captions ? 'Hide captions' : 'Show captions'}
           onClick={onCaptions}
@@ -247,7 +259,13 @@ function TourControls({
         {tour.muted ? <MuteIcon className="size-4" /> : <VolumeIcon className="size-4" />}
       </IconButton>
       <IconButton label={tour.paused ? 'Continue' : 'Pause'} onClick={tour.onPause}>
-        {tour.paused ? <PlayIcon className="size-4" /> : <PauseIcon className="size-4" />}
+        {tour.paused ? (
+          <PlayIcon className="size-4" />
+        ) : tour.loading ? (
+          <Loading />
+        ) : (
+          <PauseIcon className="size-4" />
+        )}
       </IconButton>
       {onShowApp && (
         <IconButton label="Show the finished app again" onClick={onShowApp}>
@@ -260,6 +278,32 @@ function TourControls({
         </IconButton>
       )}
     </div>
+  );
+}
+
+/** Waiting for the voice, on the pause button, as a video player shows it. A short wait never shows: the
+ *  spinner takes over from the pause icon only after a moment. */
+function Loading() {
+  return (
+    <span className="grid">
+      <motion.span
+        className="col-start-1 row-start-1"
+        initial={{ opacity: 1 }}
+        animate={{ opacity: 0 }}
+        transition={{ delay: LOADING_SHOWS_AFTER_S, duration: 0.15 }}
+      >
+        <PauseIcon className="size-4" />
+      </motion.span>
+      <motion.span
+        className="col-start-1 row-start-1"
+        aria-label="Loading"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: LOADING_SHOWS_AFTER_S, duration: 0.15 }}
+      >
+        <LoadingIcon className="size-4 animate-spin" />
+      </motion.span>
+    </span>
   );
 }
 

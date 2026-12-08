@@ -49,6 +49,11 @@ type TourLine = { say: string; voice: string };
 
 export type TourStep = TourLine & {
   id: string;
+  /** More things lit at the same time as `at`, each ringed on its own. */
+  also?: TourTarget[];
+  /** A coach reply's beat that goes on with the step before it: that one's words, and any before it in the
+   *  same thought, kept in the caption ahead of this one's. It follows them with no pause. */
+  said?: string;
   chapter?: string;
   at?: TourTarget;
   /** Made the way the learner would: the coach types its name into the explorer's new-file box, and the

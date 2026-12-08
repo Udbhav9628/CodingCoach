@@ -16,6 +16,7 @@ export {
   Headphones as HeadphonesIcon,
   Laptop as LaptopIcon,
   Lightbulb as LightbulbIcon,
+  LoaderCircle as LoadingIcon,
   Lock as LockIcon,
   Maximize2 as ExpandIcon,
   Minimize2 as ShrinkIcon,

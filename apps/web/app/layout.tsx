@@ -2,26 +2,30 @@ import type { Metadata } from 'next';
 import { Caveat, Inter, JetBrains_Mono } from 'next/font/google';
 import '@/app/globals.css';
 import { PHProvider } from '@/app/providers';
+import { SITE_DESCRIPTION, SITE_TITLE } from '@/app/constants';
+import { SITE_NAME, SITE_URL } from '@coding-coach/content/constants';
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains-mono' });
 const caveat = Caveat({ subsets: ['latin'], variable: '--font-caveat' });
 
+const OG_IMAGE = '/og-image.png';
+
 export const metadata: Metadata = {
-  title: 'codingcoach.dev - Learn JavaScript visually for free',
-  description: 'Stop copy-pasting. Start actually learning.',
-  metadataBase: new URL('https://codingcoach.dev'),
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  metadataBase: new URL(SITE_URL),
   openGraph: {
-    title: 'codingcoach.dev - Learn JavaScript visually for free',
-    description: 'Stop copy-pasting. Start actually learning.',
-    url: 'https://codingcoach.dev',
-    siteName: 'codingcoach.dev',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: SITE_URL,
+    siteName: SITE_NAME,
     images: [
       {
-        url: 'https://codingcoach.dev/og-image.png',
+        url: OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: 'codingcoach.dev - Learn JavaScript visually for free',
+        alt: SITE_TITLE,
         type: 'image/png',
       },
     ],
@@ -30,9 +34,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'codingcoach.dev - Learn JavaScript visually for free',
-    description: 'Stop copy-pasting. Start actually learning.',
-    images: ['https://codingcoach.dev/og-image.png'],
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    images: [OG_IMAGE],
   },
   icons: {
     icon: [

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import {
   filesAtStart,
   typedPieces,
@@ -12,6 +12,7 @@ import {
 import { sourceHolds, type PreviewFile } from '@coding-coach/sandbox';
 import type { TourView } from './types';
 import { speak } from './speak';
+import { setReplyVoiceMuted, type ReplyVoices, type VoicePlayback } from './replyVoices';
 import { loadVoiceManifest } from './voiceManifest';
 import { NORMAL_SPEED } from '../shell/constants';
 import {
@@ -25,6 +26,7 @@ import {
   NUDGE_AFTER_MS,
   EDIT_SETTLE_MS,
   TYPED_SETTLE_MS,
+  VOICE_NOTICE,
 } from '../constants';
 
 type Phase = 'main' | 'nudge' | 'nudge2' | 'wrong' | 'success';
@@ -85,6 +87,12 @@ const burst = (i: number, per: number) => (per > 2 ? per : 1 + ((i * 7 + 3) % 3)
 /** How long a caption holds when nothing is spoken, so cues keep their rhythm. */
 const silentHold = (text: string, hold?: number) => hold ?? 1300 + 320 * words(text);
 
+/** Stops a reply step's voice for good: a new step, or the end of the run. */
+function stopVoice(ref: RefObject<{ playback: VoicePlayback } | null>) {
+  ref.current?.playback.stop();
+  ref.current = null;
+}
+
 const regionOf = (at: TourTarget | undefined, typing: boolean): TourRegion => {
   if (typing || !at) return 'editor';
   if ('region' in at) return at.region;
@@ -115,13 +123,36 @@ interface PlayerOptions {
   startAt?: number;
   /** Holds the tour still without pausing it, while the learner asks something; it says its line again after. */
   hold?: boolean;
+  /** A run whose steps keep arriving (a coach reply, as it streams in): a new step doesn't restart it. Without
+   *  it, new steps are a new run. */
+  runId?: string;
+  /** More steps are still coming: the last one so far isn't the end, and the coach waits there for the next. */
+  more?: boolean;
+  /** A coach reply's voice: its steps are said in it, each caption showing once its voice starts. */
+  voices?: ReplyVoices;
+}
+
+/** The first step of the thought a step belongs to: a reply's beats that go on with it come after. */
+function thoughtStart(steps: TourStep[], i: number) {
+  let first = i;
+  while (first > 0 && steps[first].said) first--;
+  return first;
 }
 
 export function useTour(
   steps: TourStep[] | undefined,
   active: boolean,
   cb: Callbacks,
-  { kind = 'build', seed, sound, startAt = 0, hold = false }: PlayerOptions = {},
+  {
+    kind = 'build',
+    seed,
+    sound,
+    startAt = 0,
+    hold = false,
+    runId,
+    more = false,
+    voices,
+  }: PlayerOptions = {},
 ): { view: TourView | undefined; notify: (e: TourEvent) => void } {
   const autoStart = kind !== 'build';
   const [started, setStarted] = useState(autoStart);
@@ -144,6 +175,15 @@ export function useTour(
   // The answers to the step's question already picked and found wrong, so they show as tried.
   const [wrongPicks, setWrongPicks] = useState<number[]>([]);
   const [manifest, setManifest] = useState<Manifest | null>(null);
+  // A reply step's voice: the run of the step whose voice has started (its caption shows from then), and the
+  // one that is waiting for sound.
+  const [voiceOn, setVoiceOn] = useState<string | null>(null);
+  const [voiceLoading, setVoiceLoading] = useState<string | null>(null);
+  // A reply step whose voice failed, and how, so the strip says so instead of failing silently.
+  const [voiceLost, setVoiceLost] = useState<{ key: string; how: 'missing' | 'cut' } | null>(null);
+  // The browser blocked a reply's sound, which muted it: every step says so until the learner turns sound on.
+  const [soundBlocked, setSoundBlocked] = useState(false);
+  const replyPlay = useRef<{ key: string; playback: VoicePlayback } | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const typed = useRef<Record<number, number>>({});
@@ -161,12 +201,13 @@ export function useTour(
 
   // Every run starts at the play screen, from the top. A new script (a new
   // help answer) is a new run too.
+  const run = runId ?? steps;
   const [runFor, setRunFor] = useState(active);
-  const [stepsFor, setStepsFor] = useState(steps);
-  if (runFor !== active || stepsFor !== steps) {
+  const [stepsFor, setStepsFor] = useState(run);
+  if (runFor !== active || stepsFor !== run) {
     if (active) setRunSeed(seed ?? []);
     setRunFor(active);
-    setStepsFor(steps);
+    setStepsFor(run);
     setStarted(autoStart);
     setIndex(startAt);
     setPhase('main');
@@ -184,9 +225,14 @@ export function useTour(
     if (!active && wasActive.current) {
       audioRef.current?.pause();
       if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
+      stopVoice(replyPlay);
     }
     wasActive.current = active;
   }, [active]);
+  useEffect(() => () => stopVoice(replyPlay), []);
+  useEffect(() => {
+    if (voices) setReplyVoiceMuted(muted);
+  }, [voices, muted]);
 
   useEffect(() => {
     void loadVoiceManifest<Manifest>().then(setManifest);
@@ -202,7 +248,8 @@ export function useTour(
   }, []);
 
   const step = steps?.[index];
-  const isLast = !!steps && index === steps.length - 1;
+  const isLast = !!steps && !more && index === steps.length - 1;
+  const hasNext = !!steps && index < steps.length - 1;
   const running = active && started && !!step && !hold;
   const key = `${index}|${phase}|${nonce}`;
   const line = !step
@@ -340,9 +387,13 @@ export function useTour(
     // A tour that starts itself (the course intro's lesson screen, help) never pressed Play, where the audio
     // element is otherwise made; without one here, a line with a recording fell back to the browser's voice.
     const audio = clip && running ? (audioRef.current ??= new Audio()) : audioRef.current;
-    if (!running || !line) return;
+    if (!running || !line) {
+      stopVoice(replyPlay);
+      return;
+    }
     if (paused) {
       audio?.pause();
+      replyPlay.current?.playback.pause();
       return;
     }
 
@@ -357,11 +408,18 @@ export function useTour(
       const onEnd = () => setClipEnded(key);
       audio.addEventListener('ended', onEnd);
       audio.play().catch((err: DOMException) => {
+        // A reply's recorded line (it broke off) whose file can't be played: said in words, then it ends.
+        if (voices && err?.name === 'NotSupportedError') {
+          setVoiceLost({ key, how: 'missing' });
+          setTimeout(() => setClipEnded(key), silentHold(line.say));
+          return;
+        }
         // Swapping clips aborts the previous play() — that's not a failure.
         if (err?.name !== 'NotAllowedError') return;
-        // Sound genuinely blocked: carry on silently rather than stall.
+        // Sound genuinely blocked: carry on silently rather than stall. In a reply, the learner is told.
         audio.muted = true;
         setMuted(true);
+        if (voices) setSoundBlocked(true);
         audio.play().catch(() => setClipEnded(key));
       });
       const id = setInterval(() => {
@@ -373,6 +431,30 @@ export function useTour(
         audio.removeEventListener('ended', onEnd);
         clearInterval(id);
       };
+    }
+
+    // A coach reply's step: said in the coach's voice as its sound streams in. A pause keeps its place.
+    if (voices && step && (!muted || replyPlay.current?.key === key)) {
+      const current = replyPlay.current;
+      if (current?.key === key) current.playback.resume();
+      else {
+        stopVoice(replyPlay);
+        replyPlay.current = {
+          key,
+          playback: voices.play(step.id, {
+            onStart: () => setVoiceOn(key),
+            onLoading: (loading) => setVoiceLoading(loading ? key : null),
+            onEnd: () => setClipEnded(key),
+            onBlocked: () => {
+              setMuted(true);
+              setSoundBlocked(true);
+            },
+            onLost: (how) => setVoiceLost({ key, how }),
+          }),
+        };
+      }
+      replyPlay.current!.playback.setMuted(muted);
+      return;
     }
 
     // No recorded clip: the browser's own voice reads the line, with cues
@@ -417,7 +499,7 @@ export function useTour(
       }
     }, 100);
     return () => clearInterval(id);
-  }, [running, paused, key, clip, line, muted, rate, phase, step, setMuted]);
+  }, [running, paused, key, clip, line, muted, rate, phase, step, setMuted, voices]);
 
   useEffect(() => {
     if (!running || paused || !step) return;
@@ -425,9 +507,11 @@ export function useTour(
     if (phase === 'main' && ended && typeDone) {
       if (step.await)
         t = setTimeout(() => setPhase((p) => (p === 'main' ? 'nudge' : p)), NUDGE_AFTER_MS);
-      else if (!isLast)
-        t = setTimeout(() => goTo(index + 1, false), NEXT_GAP_MS + (step.linger ?? 0) / rate);
-      else if (kind === 'brief') t = setTimeout(() => handlers.current.onDone(true), NEXT_GAP_MS);
+      else if (hasNext) {
+        // A beat that goes on with this thought follows it the way words follow words, with no pause.
+        const gap = steps![index + 1].said ? 0 : NEXT_GAP_MS;
+        t = setTimeout(() => goTo(index + 1, false), gap + (step.linger ?? 0) / rate);
+      } else if (kind === 'brief') t = setTimeout(() => handlers.current.onDone(true), NEXT_GAP_MS);
     }
     if (phase === 'nudge' && ended && step.await?.nudge2) {
       const apply = step.await.nudge2.apply;
@@ -436,11 +520,11 @@ export function useTour(
         if (apply) handlers.current.onApply?.(apply.file, apply.from, apply.to);
       }, NUDGE_AFTER_MS);
     }
-    if (phase === 'success' && ended && !isLast)
+    if (phase === 'success' && ended && hasNext)
       t = setTimeout(() => goTo(index + 1, false), NEXT_GAP_MS + 300);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running, paused, phase, ended, typeDone, index, isLast, step]);
+  }, [running, paused, phase, ended, typeDone, index, isLast, hasNext, step]);
 
   function goTo(n: number, rebuild: boolean) {
     if (!steps) return;
@@ -525,6 +609,13 @@ export function useTour(
         ? (step.await!.nudge2!.at ?? step.at)
         : (cue?.at ?? step.at);
   const followCursor = typing && !cue && phase === 'main';
+  // Lit at the same time as `at`. Spread over more than one area, nothing dims: each of them is the point.
+  const also = phase === 'main' && !cue && !followCursor ? step.also : undefined;
+  const spread = !!also?.some((t) => regionOf(t, false) !== regionOf(at, false));
+  // A reply step's caption waits for its voice, so the words and the voice come together.
+  const quiet = !!voices && !clip && !muted && voiceOn !== key;
+  // Waiting for sound like a video does: a step's voice not here yet, or the next step not written yet.
+  const loading = !paused && (voiceLoading === key || (more && !hasNext && ended));
   const yourTurn = awaitingInput && (phase !== 'main' || (ended && typeDone));
   const choose = step.await?.choose;
   const chapters = steps.flatMap((s, i) => (s.chapter ? [{ label: s.chapter, index: i }] : []));
@@ -544,10 +635,22 @@ export function useTour(
         audioRef.current.preload = 'auto';
         setStarted(true);
       },
-      say: cue?.say ?? line.say,
+      say: quiet ? '' : (cue?.say ?? line.say),
+      // The thought so far stays up, even while this beat's voice is still on its way.
+      ...(phase === 'main' && step.said ? { said: step.said } : {}),
+      captionId: steps[thoughtStart(steps, index)].id,
+      loading,
+      notice:
+        voiceLost?.key === key
+          ? VOICE_NOTICE[voiceLost.how]
+          : voices && soundBlocked && muted
+            ? VOICE_NOTICE.blocked
+            : undefined,
       at,
+      ...(also ? { also } : {}),
       typing: followCursor,
-      focus: kind === 'help' && !at && !followCursor ? 'none' : regionOf(at, followCursor),
+      focus:
+        (kind === 'help' && !at && !followCursor) || spread ? 'none' : regionOf(at, followCursor),
       paused,
       index,
       total: steps.length,
@@ -588,6 +691,7 @@ export function useTour(
       onChapter: (n) => goTo(n, true),
       onMute: () => {
         const next = !muted;
+        setSoundBlocked(false);
         if (audioRef.current) audioRef.current.muted = next;
         setMuted(next);
       },
@@ -595,11 +699,13 @@ export function useTour(
       onSkip: () => {
         audioRef.current?.pause();
         window.speechSynthesis?.cancel();
+        stopVoice(replyPlay);
         handlers.current.onDone(false);
       },
       onFinish: () => {
         audioRef.current?.pause();
         window.speechSynthesis?.cancel();
+        stopVoice(replyPlay);
         handlers.current.onDone(true);
       },
     },

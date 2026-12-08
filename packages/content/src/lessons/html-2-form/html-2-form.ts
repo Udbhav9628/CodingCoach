@@ -288,7 +288,7 @@ export const html2Form: ModuleTopic = {
           target: htmlPage(inBody(MAKE_QUIZ_LESSON_2)),
           checklist: [
             'The Title and Your name input fields each have their words, joined to the field.',
-            'The notes field holds many lines, and shows the placeholder "Paste one unit of notes here".',
+            'The notes field holds many lines, and shows a placeholder.',
             'There are three buttons: 5, 10 and Generate →.',
             "The form is between the line under the heading and the hints at the bottom, in the screen's order, and the heading, the line and the hints are still there.",
             'Paired tags have their closing tag, and void tags have none.',

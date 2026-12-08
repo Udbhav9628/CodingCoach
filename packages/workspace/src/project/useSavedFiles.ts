@@ -25,7 +25,7 @@ export function useSavedFiles(
           .map((f) => f.name),
   );
   // Reads the ref: Monaco's ⌘S command is registered once, with the first render's `save`.
-  const save = () => setSavedFiles(filesRef.current);
+  const save = (typed: PreviewFile[] = filesRef.current) => setSavedFiles(typed);
 
   return { applied, unsaved, dirty: unsaved.size > 0, save, setSavedFiles };
 }

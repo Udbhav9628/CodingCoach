@@ -29,9 +29,31 @@ export const START_WITHIN_MS = 2000;
 export const FINISH_SLACK_MS = 1500;
 
 export const PAGE_TIMEOUT_MS = 800;
+/** How many times the page is asked before it counts as unreadable. */
+export const PAGE_READ_TRIES = 3;
 
 export const ASK_FAILED =
   "I couldn't work that out just now. Try asking again, or say it another way.";
 
 export const SUBMIT_FAILED =
   "I couldn't check your page just now. That's on my side, not your code. Press Submit again in a moment.";
+
+/** A reply step whose voice hasn't started by now is read silently instead. Over the server's own waits for
+ *  the voice to start: two of SPEECH_START_MS, the second a retry. */
+export const REPLY_VOICE_START_MS = 12_000;
+
+/** A reply step's voice that stops arriving for this long is given up: what arrived is played, and the line
+ *  ends there. */
+export const REPLY_VOICE_IDLE_MS = 10_000;
+
+/** After the voice runs out mid-line, it waits for this much sound before going on, the way a video does,
+ *  so a slow connection doesn't stutter word by word. Seconds. */
+export const REPLY_REBUFFER_S = 1;
+
+/** Said under a reply step's caption when its voice failed, so the learner always knows: it never came, it
+ *  cut out partway, or the browser blocked sound (the mute button turns on). */
+export const VOICE_NOTICE = {
+  missing: "My voice didn't come through for this one, so read it here.",
+  cut: 'My voice cut out partway. The rest is written here.',
+  blocked: 'Your browser blocked my sound. Turn the sound on to hear me.',
+} as const;

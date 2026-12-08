@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { SITE_NAME } from '@coding-coach/content/constants';
 import { buttonClass } from '@coding-coach/ui';
 
 /**
@@ -15,7 +16,7 @@ export function SendLink({ path, goal }: { path: string; goal: string }) {
     const url = `${window.location.origin}${path}`;
     if (navigator.share) {
       // Closing the share sheet rejects; there is nothing to do then.
-      await navigator.share({ title: 'Coding Coach', url }).catch(() => {});
+      await navigator.share({ title: SITE_NAME, url }).catch(() => {});
       return;
     }
     try {

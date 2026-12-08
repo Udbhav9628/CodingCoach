@@ -4,7 +4,7 @@ import type { AttachedCode, CoachMessage } from '@coding-coach/ai';
 import { Button, CloseIcon, CodeBlock, FOCUS_RING, MarkdownRenderer } from '@coding-coach/ui';
 import { AskBox } from '../shell/AskBox';
 import { Exchange } from '../shell/Exchange';
-import { STRIP_LINK } from '../shell/constants';
+import { FOLLOW_UP_PLACEHOLDER, STRIP_LINK } from '../shell/constants';
 import { ReplyChips, type ReplyIntent } from './ReplyChips';
 
 export type HelpTurn = CoachMessage;
@@ -130,7 +130,7 @@ export function HelpPanel({
           attached
             ? 'What about these lines?'
             : thread.length
-              ? 'Ask more, or tell me what you tried'
+              ? FOLLOW_UP_PLACEHOLDER
               : "What's got you stuck?"
         }
       />

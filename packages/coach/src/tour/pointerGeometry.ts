@@ -1,6 +1,9 @@
 import type { Rect } from './types';
 import type { TourTarget } from '@coding-coach/content';
 
+/** The coach's arrow cursor, drawn in a 24 by 24 box with its tip at (3, 2). */
+export const CURSOR_PATH = 'M3 2l15.5 9.2-6.6 1.6 3.9 7.4-2.9 1.5-3.9-7.4L4 18.6z';
+
 export function same(a: Rect | null, b: Rect | null) {
   if (!a || !b) return a === b;
   return (

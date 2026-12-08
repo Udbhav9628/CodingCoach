@@ -417,8 +417,8 @@ export const html1Tags: ModuleTopic = {
           checklist: [
             'The main heading is the line the screen shows biggest.',
             'The other two lines are paragraphs.',
-            'The three are inside body, in the order of the screen, top to bottom, and nothing else is on the page.',
-            'Every element has its opening tag and its closing tag.',
+            'Inside body there is one line for each of the three, in the order of the screen, top to bottom. What each line says does not count.',
+            'Each of the three is inside its own pair of tags: an opening tag and a closing tag.',
           ],
         },
         editable: 'open',

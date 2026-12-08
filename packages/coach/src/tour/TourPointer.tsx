@@ -4,7 +4,7 @@ import { useEffect, useState, type RefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { TourTarget } from '@coding-coach/content';
 import type { Rect, TourView } from './types';
-import { same, lineRangeOf, partRangesOf, resolve } from './pointerGeometry';
+import { CURSOR_PATH, same, lineRangeOf, partRangesOf, resolve } from './pointerGeometry';
 import { MEASURE_MS } from '../constants';
 import { CoachMark } from '../shell/CoachMark';
 
@@ -25,22 +25,24 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
   const [rects, setRects] = useState<Rect[]>([]);
   // The workspace's height, so a label near the bottom goes above its ring instead.
   const [rootH, setRootH] = useState(0);
-  const { at, typing } = tour;
+  const { at, also, typing } = tour;
   const free = tour.kind === 'help' && !at && !typing;
 
-  // The preview is sandboxed, so an element's position has to be asked for, of each page on screen.
-  const appSelector = !typing && at && 'app' in at ? at.app : undefined;
-  const [appRect, setAppRect] = useState<{
-    selector: string;
-    theirs: Rect | null;
-    goal: Rect | null;
-  } | null>(null);
+  // The preview is sandboxed, so an element's position has to be asked for, of each page on screen: one ask
+  // for each thing on the pages that is lit.
+  const appSelectors = typing
+    ? ''
+    : [at, ...(also ?? [])].flatMap((t) => (t && 'app' in t ? [t.app] : [])).join('\n');
+  const [appRects, setAppRects] = useState<
+    Record<string, { theirs: Rect | null; goal: Rect | null }>
+  >({});
 
   useEffect(() => {
-    if (!appSelector) return;
+    if (!appSelectors) return;
+    const selectors = appSelectors.split('\n');
     const onMessage = (e: MessageEvent) => {
       const d = e.data;
-      if (!d?.__coach || d.type !== 'rect' || d.selector !== appSelector) return;
+      if (!d?.__coach || d.type !== 'rect' || !selectors.includes(d.selector)) return;
       const side =
         e.source === frameRef.current?.contentWindow
           ? 'theirs'
@@ -48,23 +50,24 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
             ? 'goal'
             : null;
       if (!side) return;
-      setAppRect((prev) => {
-        const kept = prev?.selector === d.selector ? prev : null;
-        return {
-          selector: d.selector,
-          theirs: kept?.theirs ?? null,
-          goal: kept?.goal ?? null,
+      setAppRects((prev) => ({
+        ...prev,
+        [d.selector]: {
+          theirs: prev[d.selector]?.theirs ?? null,
+          goal: prev[d.selector]?.goal ?? null,
           [side]: d.rect,
-        };
-      });
+        },
+      }));
     };
     window.addEventListener('message', onMessage);
     const ask = () => {
       for (const ref of [frameRef, goalFrameRef]) {
-        ref.current?.contentWindow?.postMessage(
-          { __coachCmd: true, type: 'rect', selector: appSelector },
-          '*',
-        );
+        for (const selector of selectors) {
+          ref.current?.contentWindow?.postMessage(
+            { __coachCmd: true, type: 'rect', selector },
+            '*',
+          );
+        }
       }
     };
     const id = setInterval(ask, 250);
@@ -73,7 +76,7 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
       window.removeEventListener('message', onMessage);
       clearInterval(id);
     };
-  }, [appSelector, frameRef, goalFrameRef]);
+  }, [appSelectors, frameRef, goalFrameRef]);
 
   // Keyed by file as well as line, so it follows the coach switching files.
   const lineTarget = !typing && at && ('line' in at || 'lineNo' in at) ? JSON.stringify(at) : '';
@@ -110,13 +113,16 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
       if (!root) return;
       const base = root.getBoundingClientRect();
       setRootH(root.clientHeight);
-      const app = appRect?.selector === appSelector ? appRect : null;
-      const found = free
-        ? []
-        : resolve(root, at, typing, editorRef.current, [
-            { frame: goalFrameRef.current, rect: app?.goal ?? null },
-            { frame: frameRef.current, rect: app?.theirs ?? null },
-          ]);
+      const ringsOf = (t: TourTarget | undefined) => {
+        const app = t && 'app' in t ? appRects[t.app] : undefined;
+        return resolve(root, t, typing, editorRef.current, [
+          { frame: goalFrameRef.current, rect: app?.goal ?? null },
+          { frame: frameRef.current, rect: app?.theirs ?? null },
+        ]);
+      };
+      // The rest are ringed beside the first, once they are found: never the whole area in their place.
+      const extra = (also ?? []).flatMap((t) => ('app' in t && !appRects[t.app] ? [] : ringsOf(t)));
+      const found = free ? [] : [...ringsOf(at), ...(typing ? [] : extra)];
       const nextAll = found.map((r) => ({ x: r.x - base.left, y: r.y - base.top, w: r.w, h: r.h }));
       setRects((prev) =>
         prev.length === nextAll.length && prev.every((p, i) => same(p, nextAll[i]))
@@ -127,7 +133,7 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
     measure();
     const id = setInterval(measure, MEASURE_MS);
     return () => clearInterval(id);
-  }, [at, typing, free, appRect, appSelector, rootRef, editorRef, frameRef, goalFrameRef]);
+  }, [at, also, typing, free, appRects, rootRef, editorRef, frameRef, goalFrameRef]);
 
   // A drag is sent once per time its cue is said; the marker then sits on the corner being pulled.
   const drag = tour.drag;
@@ -382,7 +388,7 @@ function Arrow({ up, size }: { up: boolean; size: number }) {
       aria-hidden
     >
       <path
-        d="M3 2l15.5 9.2-6.6 1.6 3.9 7.4-2.9 1.5-3.9-7.4L4 18.6z"
+        d={CURSOR_PATH}
         fill="#d6ad45"
         stroke="#202020"
         strokeWidth={1.6}

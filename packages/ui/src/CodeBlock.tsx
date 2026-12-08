@@ -1,13 +1,14 @@
 'use client';
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 import type { CSSProperties } from 'react';
+import { MONO_FONT_STACK } from './fonts';
 
 // Reads the code-* tokens in globals.css, so it matches the code panels around it.
 const theme: Record<string, CSSProperties> = {
   'code[class*="language-"]': {
     color: 'var(--color-code-plain)',
     background: 'none',
-    fontFamily: 'var(--font-jetbrains-mono), ui-monospace, monospace',
+    fontFamily: MONO_FONT_STACK,
     fontSize: '13.5px',
     lineHeight: '1.65',
     whiteSpace: 'pre-wrap',

@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import type { TourStep, TourTarget } from '@coding-coach/content';
-import type { CoachReply, HelpAsk, Screen } from '../types';
+import {
+  CoachReplySchema,
+  type CoachReply,
+  type HelpAsk,
+  type ReplyEvent,
+  type Screen,
+} from '../types';
+import { signVoice } from './speech';
 
 // Shared by every feature that answers with a walkthrough: the words made safe to show and speak, and
 // pointers checked against what is really there. A pointer at something that isn't there can't be shown, so
@@ -72,18 +79,22 @@ export interface Pages {
   goal?: string;
 }
 
-/** Where one step points. A quote that isn't on a page rings nothing on it (the whole page, when it is the
+type RawBeat = CoachReply['steps'][number]['beats'][number];
+type RawPoint = RawBeat['points'][number];
+const RawBeatSchema = CoachReplySchema.shape.steps.element.shape.beats.element;
+
+/** Where one point is. A quote that isn't on a page rings nothing on it (the whole page, when it is the
  *  only page); lines that aren't in the file ring nothing. */
 function pointOf(
-  step: CoachReply['steps'][number],
+  point: RawPoint,
   pages: Pages,
 ): (Partial<Target> & Pick<TourStep, 'compare' | 'wide'>) | undefined {
-  const quote = step.quote?.trim() ?? '';
+  const quote = point.quote?.trim() ?? '';
   const on = (words: string) => !!quote && words.includes(squash(quote));
   const ring = { app: `text=${quote}` };
   const page = { region: 'browser' } as const;
-  const theirs = squash(pages.screen.pageText);
-  switch (step.show) {
+  const theirs = squash(pages.screen.pageText ?? '');
+  switch (point.show) {
     case 'compare': {
       // No task, so no goal page: their page alone.
       if (!pages.goal) return { at: page };
@@ -97,41 +108,117 @@ function pointOf(
     case 'theirs':
       return { at: on(theirs) ? ring : page };
     case 'code':
-      return step.file && step.from
-        ? lineTarget(pages.screen.files, step.file, step.from, step.to, step.parts)
+      return point.file && point.from
+        ? lineTarget(pages.screen.files, point.file, point.from, point.to, point.parts)
         : undefined;
-    case 'none':
-      return undefined;
     default:
-      return { at: { region: step.show } };
+      return { at: { region: point.show } };
   }
 }
 
-/** The reply as playable steps. A step with no words can't be shown or spoken, so it isn't played. */
-export function stepsOf(reply: CoachReply, pages: Pages, prefix: string): TourStep[] {
+/** What a beat lights, all at once. */
+type Lit = Partial<Target> & Pick<TourStep, 'also' | 'compare' | 'wide'>;
+
+/** A beat's points lit together: the first is where the marker goes, the rest are ringed beside it. The goal
+ *  page comes beside theirs across the workspace, or beside the editor when lines of code are lit too (or were
+ *  lit by a comparison just before), so everything the beat lights is on screen at once. */
+function lit(points: RawPoint[], pages: Pages, last: Lit | undefined): Lit | undefined {
+  const found = points.flatMap((p) => {
+    const at = pointOf(p, pages);
+    return at?.at ? [{ show: p.show, ...at, at: at.at }] : [];
+  });
+  if (!found.length) return undefined;
+  const code = found.some((p) => p.show === 'code');
+  const compare = found.find((p) => p.compare)?.compare ?? (code ? last?.compare : undefined);
+  const [first, ...rest] = found;
+  return {
+    at: first.at,
+    ...(rest.length ? { also: rest.map((p) => p.at) } : {}),
+    open: found.find((p) => p.open)?.open,
+    ...(compare ? { compare } : {}),
+    ...(compare && !code ? { wide: true } : {}),
+  };
+}
+
+/** A reply's beats made playable one at a time, in order, as the model finishes each: each is a tour step,
+ *  and one that goes on with the thought before it carries that thought's words so far. A beat with no
+ *  words can't be shown or spoken, so it isn't played. */
+function stepMaker(
+  pages: Pages,
+  prefix: string,
+): (raw: RawBeat, thought: number) => TourStep | undefined {
   const runId = randomUUID().slice(0, 8);
-  const steps: TourStep[] = [];
-  let last: ReturnType<typeof pointOf>;
-  for (const raw of reply.steps) {
+  let count = 0;
+  let last: Lit | undefined;
+  let words: { thought: number; said: string } | undefined;
+  return (raw, thought) => {
     const say = raw.say.replace(/\s+/g, ' ').trim();
-    if (!say) continue;
+    if (!say) return undefined;
+    const said = words?.thought === thought ? words.said : '';
+    words = { thought, said: said ? `${said} ${say}` : say };
     // Talking only keeps what was on screen, so a question stays on the line just pointed at.
-    let point = raw.show === 'none' ? last : pointOf(raw, pages);
-    // Code right after a comparison keeps the goal page beside the editor, in place of theirs: the lines
-    // are what makes the difference just shown.
-    if (raw.show === 'code' && last?.compare) point = { ...point, compare: last.compare };
+    const point = raw.points.length ? lit(raw.points, pages, last) : last;
     last = point;
-    steps.push({
-      id: `${prefix}-${runId}-${steps.length}`,
+    return {
+      id: `${prefix}-${runId}-${count++}`,
+      ...(said ? { said } : {}),
       say,
       voice: plain(say),
       ...(point?.at ? { at: point.at } : {}),
+      ...(point?.also?.length ? { also: point.also } : {}),
       ...(point?.open ? { open: point.open } : {}),
       ...(point?.compare ? { compare: point.compare } : {}),
       ...(point?.wide ? { wide: true } : {}),
-    });
-  }
-  return steps;
+    };
+  };
+}
+
+/** Every beat of a reply's steps, in order, with the step (the thought) it belongs to. */
+function beatsOf(steps: unknown[]): { thought: number; beat: unknown }[] {
+  return steps.flatMap((step, thought) => {
+    const beats = (step as { beats?: unknown } | null)?.beats;
+    return Array.isArray(beats) ? beats.map((beat) => ({ thought, beat })) : [];
+  });
+}
+
+/** Sends a reply's beats as they are finished, each signed so its voice can be asked for. A beat is
+ *  finished once the model has started the next beat or the next step; the last, once the whole reply is in. */
+export function stepStream(pages: Pages, prefix: string, send: (event: ReplyEvent) => void) {
+  const make = stepMaker(pages, prefix);
+  let read = 0;
+  let sent = 0;
+  const emit = (raw: RawBeat, thought: number) => {
+    const step = make(raw, thought);
+    if (!step) return;
+    send({ type: 'step', step, sig: signVoice(step.voice) });
+    sent++;
+  };
+  return {
+    /** The steps written so far: every beat but the one still being written is finished. */
+    partial(steps: unknown[] | undefined) {
+      if (!steps) return;
+      const beats = beatsOf(steps);
+      // The newest beat is still being written, unless a step after its own has begun.
+      const open = beats.at(-1)?.thought === steps.length - 1 ? 1 : 0;
+      while (read < beats.length - open) {
+        const { thought, beat } = beats[read++];
+        const raw = RawBeatSchema.safeParse(beat);
+        if (raw.success) emit(raw.data, thought);
+      }
+    },
+    /** The whole reply is in: the rest of its beats. */
+    finish(steps: CoachReply['steps']) {
+      const beats = beatsOf(steps);
+      while (read < beats.length) {
+        const { thought, beat } = beats[read++];
+        emit(beat as RawBeat, thought);
+      }
+    },
+    /** How many steps were sent: none means there was nothing to play. */
+    get sent() {
+      return sent;
+    },
+  };
 }
 
 /** How they answer the last step's question by tapping: lines that exist in their file, or the choices.

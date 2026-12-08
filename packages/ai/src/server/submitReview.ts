@@ -1,22 +1,27 @@
-import { CoachReplySchema, type CoachResponse, type SubmitReviewRequest } from '../types';
+import { CoachReplySchema, type ReplyEvent, type SubmitReviewRequest } from '../types';
 import { askObject } from './askObject';
 import { conversationText, newestTurn, startOf } from './conversation';
 import { lessonOf } from './lessonContext';
-import { DEV, askOf, stepsOf } from './steps';
+import { DEV, askOf, stepStream } from './steps';
 import { SUBMIT_REVIEW_MODE } from './submitReviewPrompt';
 
 /** The coach's turn when they press Submit: the grade, and on a fail, a walkthrough of what is missing at the
- *  level of help this learner needs. Null when the task has no review, or on a fail with nothing to play. */
+ *  level of help this learner needs (on a pass, at most a short note), sent a step at a time as the model
+ *  writes it, then `done`. False when the task has no review, on a fail with nothing to play, or when the
+ *  reply broke off. */
 export async function submitReview(
   req: SubmitReviewRequest,
   distinctId: string,
-): Promise<CoachResponse | null> {
+  send: (event: ReplyEvent) => void,
+  signal: AbortSignal,
+): Promise<boolean> {
   const lesson = lessonOf(req.topicId, req.taskId);
-  if (!lesson) return null;
+  if (!lesson) return false;
 
   const shown = req.messages.filter(
     (m) => m.role === 'user' && m.metadata.about === 'submitted',
   ).length;
+  const steps = stepStream({ screen: req.screen, goal: lesson.target }, 'review', send);
   const reply = await askObject({
     feature: 'submit-review',
     mode: SUBMIT_REVIEW_MODE,
@@ -39,13 +44,22 @@ export async function submitReview(
     ],
     schema: CoachReplySchema,
     distinctId,
+    // The grade is written first, so steps go out only once it is known.
+    onPartial: (partial) => {
+      if (typeof partial.pass === 'boolean') steps.partial(partial.steps);
+    },
+    signal,
   });
   if (DEV) console.info('[submit-review] reply', JSON.stringify(reply, null, 2));
-  if (!reply) return null;
-  if (reply.pass) return { steps: [], reply };
+  if (!reply) return false;
+  steps.finish(reply.steps);
+  if (reply.pass) {
+    send({ type: 'done', reply });
+    return true;
+  }
 
-  const steps = stepsOf(reply, { screen: req.screen, goal: lesson.target }, 'review');
-  if (!steps.length) return null;
+  if (!steps.sent) return false;
   const ask = askOf(reply, req.screen.files);
-  return { steps, ...(ask ? { ask } : {}), reply };
+  send({ type: 'done', reply, ...(ask ? { ask } : {}) });
+  return true;
 }

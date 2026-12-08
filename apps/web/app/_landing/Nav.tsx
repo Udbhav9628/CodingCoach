@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { HTML_1_PATH } from '@coding-coach/content/routes';
-import { buttonClass, FOCUS_RING } from '@coding-coach/ui';
+import { SITE_NAME } from '@coding-coach/content/constants';
+import { buttonClass, FOCUS_RING, LogoMark } from '@coding-coach/ui';
 
 const NAV_LINK = `hidden rounded-input text-secondary hover:text-ink sm:block ${FOCUS_RING}`;
 
@@ -15,13 +16,8 @@ export function Nav() {
           href="/"
           className={`flex items-center gap-2 rounded-input text-body font-semibold text-ink ${FOCUS_RING}`}
         >
-          <span
-            aria-hidden
-            className="grid size-6 place-items-center rounded-input bg-ink font-mono text-caption text-paper"
-          >
-            {'</>'}
-          </span>
-          Coding Coach
+          <LogoMark size="sm" />
+          {SITE_NAME}
         </Link>
         <div className="flex items-center gap-6 text-small">
           <a href="#how-it-works" className={NAV_LINK}>
