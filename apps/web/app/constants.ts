@@ -29,3 +29,6 @@ export const GOOGLE_BUTTON_WIDTH = 320;
 
 /** PostHog's recorder, copied into public/ by scripts/copy-posthog-recorder.mjs, run inside each preview frame. */
 export const PREVIEW_RECORDER_PATH = '/posthog/recorder.js';
+
+/** The course intro (the finished QuizMe app, before Lesson 1) in the lesson menu and the breadcrumb. */
+export const COURSE_INTRO_LABEL = 'Course intro';

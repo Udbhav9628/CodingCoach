@@ -17,7 +17,7 @@ import {
   useProjectFiles,
   type LessonPart,
 } from '@coding-coach/workspace';
-import { LESSON_PART_LABELS, PART_PARAM } from '@/app/constants';
+import { COURSE_INTRO_LABEL, LESSON_PART_LABELS, PART_PARAM } from '@/app/constants';
 import { useIsMobile } from '@/app/learn/useIsMobile';
 import { useLearnIntro } from '@/app/learn/useLearnIntro';
 import { useSubmitReview } from '@/app/learn/useSubmitReview';
@@ -42,9 +42,19 @@ function LearnPageContent() {
   const currentTask: TopicTask | undefined = tasks[0];
   const project = useProjectFiles(currentTask);
   const review = useSubmitReview({ topic: currentTopic, task: currentTask });
+  // The course intro: the coach showing the finished app in Lesson 1's own preview.
+  const intro = useLearnIntro({
+    topicId: currentTopic.id,
+    isMobile,
+    replayAsked: searchParams.get('intro') === '1',
+    lesson: project.coachView,
+  });
+
   const lessonLabel = `Lesson ${lessonNumber} · ${currentTopic.title}`;
   const currentPart: LessonPart = project.tourOn ? 'tour' : 'task';
-  const crumbs = ['HTML', lessonLabel, LESSON_PART_LABELS[currentPart]];
+  const crumbs = intro.showIntro
+    ? [COURSE_INTRO_LABEL]
+    : ['HTML', lessonLabel, LESSON_PART_LABELS[currentPart]];
 
   // The current lesson switches part in place; another lesson opens on the part picked.
   const openPart = (topicId: string, part: LessonPart) => {
@@ -58,17 +68,24 @@ function LearnPageContent() {
   };
   // The lessons there are so far, each with its parts. The whole roadmap joins this once it is built.
   const outline = {
+    // The course intro comes before every lesson, so it heads the menu. From another lesson it opens Lesson 1,
+    // where it plays.
+    courseIntro: {
+      label: COURSE_INTRO_LABEL,
+      current: intro.showIntro,
+      onOpen: intro.showAppAgain ?? (() => router.push(`${HTML_1_PATH}&intro=1`)),
+    },
     stages: [
       {
         title: 'HTML',
         lessons: playableTopics.map((t, i) => ({
           label: `Lesson ${i + 1} · ${t.title}`,
-          current: t === currentTopic,
+          current: !intro.showIntro && t === currentTopic,
           parts: (['tour', 'task'] as const)
             .filter((part) => part === 'task' || t.exercises?.[0]?.appProject?.tour)
             .map((part) => ({
               label: LESSON_PART_LABELS[part],
-              current: t === currentTopic && part === currentPart,
+              current: !intro.showIntro && t === currentTopic && part === currentPart,
               onOpen: () => openPart(t.id, part),
             })),
         })),
@@ -86,14 +103,6 @@ function LearnPageContent() {
     // openTask reads storage for this task. Re-running it whenever `project` changes would restart the tour.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTask]);
-
-  // The course intro: the coach showing the finished app in Lesson 1's own preview.
-  const intro = useLearnIntro({
-    topicId: currentTopic.id,
-    isMobile,
-    replayAsked: searchParams.get('intro') === '1',
-    lesson: project.coachView,
-  });
 
   const appProject = currentTask?.appProject;
 

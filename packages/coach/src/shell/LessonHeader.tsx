@@ -28,6 +28,8 @@ export interface OutlineLesson {
 
 /** The course so far, by stage: what the breadcrumb opens. */
 export interface Outline {
+  /** The course intro, before every stage. */
+  courseIntro: OutlinePart;
   stages: { title: string; lessons: OutlineLesson[] }[];
 }
 
@@ -114,6 +116,7 @@ function OutlineMenu({ crumbs, outline }: { crumbs: string[]; outline: Outline }
           role="menu"
           className="absolute left-0 top-full z-30 mt-1 w-80 rounded-card border border-code-line bg-code-hover py-2 shadow-float"
         >
+          <OutlineItem part={outline.courseIntro} close={() => setOpen(false)} top />
           {outline.stages.map((stage) => (
             <div key={stage.title} role="group" aria-label={stage.title}>
               <p className="px-4 pb-1 pt-1 text-caption font-semibold text-code-text-muted">
@@ -133,22 +136,7 @@ function OutlineMenu({ crumbs, outline }: { crumbs: string[]; outline: Outline }
                     <ul className="ml-6 border-l border-code-line">
                       {lesson.parts.map((part) => (
                         <li key={part.label} role="none">
-                          <button
-                            type="button"
-                            role="menuitem"
-                            aria-current={part.current ? 'page' : undefined}
-                            onClick={() => {
-                              setOpen(false);
-                              if (!part.current) part.onOpen();
-                            }}
-                            className={`-ml-px flex w-full items-center border-l-2 px-4 py-1.5 text-left text-small hover:bg-code-bg ${FOCUS_RING} ${
-                              part.current
-                                ? 'border-progress font-medium text-code-text'
-                                : 'border-transparent text-code-text-muted hover:text-code-text'
-                            }`}
-                          >
-                            {part.label}
-                          </button>
+                          <OutlineItem part={part} close={() => setOpen(false)} />
                         </li>
                       ))}
                     </ul>
@@ -160,6 +148,38 @@ function OutlineMenu({ crumbs, outline }: { crumbs: string[]; outline: Outline }
         </div>
       )}
     </div>
+  );
+}
+
+/** One thing the menu opens: a lesson's part, or (`top`) the course intro above the stages. */
+function OutlineItem({
+  part,
+  close,
+  top = false,
+}: {
+  part: OutlinePart;
+  close: () => void;
+  top?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      aria-current={part.current ? 'page' : undefined}
+      onClick={() => {
+        close();
+        if (!part.current) part.onOpen();
+      }}
+      className={`flex w-full items-center border-l-2 text-left text-small hover:bg-code-bg ${FOCUS_RING} ${
+        top ? 'mb-1 px-4 py-2' : '-ml-px px-4 py-1.5'
+      } ${
+        part.current
+          ? 'border-progress font-medium text-code-text'
+          : 'border-transparent text-code-text-muted hover:text-code-text'
+      }`}
+    >
+      {part.label}
+    </button>
   );
 }
 
