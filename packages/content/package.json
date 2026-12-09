@@ -1,0 +1,21 @@
+{
+  "name": "@coding-coach/content",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./constants": "./src/constants.ts",
+    "./routes": "./src/lessons/routes.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@coding-coach/sandbox": "*"
+  },
+  "devDependencies": {
+    "jsdom": "^26",
+    "vitest": "^3"
+  }
+}

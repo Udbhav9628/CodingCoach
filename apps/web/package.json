@@ -1,0 +1,36 @@
+{
+  "name": "@coding-coach/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "predev": "node scripts/copy-monaco.mjs",
+    "dev": "next dev -p 3000",
+    "prebuild": "node scripts/copy-monaco.mjs",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters",
+    "tour-voice": "node scripts/tour-voice.mjs"
+  },
+  "dependencies": {
+    "@coding-coach/ai": "*",
+    "@coding-coach/analytics": "*",
+    "@coding-coach/coach": "*",
+    "@coding-coach/content": "*",
+    "@coding-coach/data": "*",
+    "@coding-coach/sandbox": "*",
+    "@coding-coach/ui": "*",
+    "@coding-coach/workspace": "*",
+    "framer-motion": "^12.40.0",
+    "next": "16.1.6",
+    "posthog-js": "^1.372.9",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "zod": "^4.3.6"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4",
+    "jiti": "^2.7.0",
+    "monaco-editor": "0.55.1",
+    "tailwindcss": "^4"
+  }
+}
