@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { IntroStep } from '@coding-coach/content';
 import { AUDIO_DIR, NEXT_GAP_MS, NUDGE_AFTER_MS } from '../constants';
-import { holdFor, speak } from '../tour/speak';
+import { holdFor } from '../tour/holdFor';
 import { loadVoiceManifest } from '../tour/voiceManifest';
 import { ACTIONS_GIVE_UP_MS } from './constants';
 
@@ -20,7 +20,7 @@ const cueChars = (step: IntroStep | undefined) => {
   });
 };
 
-/** Plays the intro one step at a time: the line is spoken (recorded voice when there is a clip, the browser's voice when there isn't) while the instructor works in the app, and the step ends when both are done, or, on the learner's turn, when they press what they were asked to. Pausing, asking a question or taking the mouse stops it; resuming plays the current step again from its start, on the app's sample data. */
+/** Plays the intro one step at a time: the line is said in its recorded voice (read silently, in the caption, when there is no clip or sound is off) while the instructor works in the app, and the step ends when both are done, its cue words' actions included, or, on the learner's turn, when they press what they were asked to. Pausing, asking a question or taking the mouse stops it; resuming plays the current step again from its start, on the app's sample data. */
 export function useIntroPlayer(
   steps: IntroStep[],
   holdOff: boolean,
@@ -34,6 +34,8 @@ export function useIntroPlayer(
   const [runCount, setRunCount] = useState(0);
   const [voiceDone, setVoiceDone] = useState<string | null>(null);
   const [actionsDone, setActionsDone] = useState<string | null>(null);
+  // The run whose cue words' actions in the app have all played.
+  const [cuesDone, setCuesDone] = useState<string | null>(null);
   const [manifest, setManifest] = useState<Manifest | null>(null);
   // How many cue words of the run in `key` have been said.
   const [cueAt, setCueAt] = useState<{ key: string; n: number } | null>(null);
@@ -83,10 +85,11 @@ export function useIntroPlayer(
       }, 100);
       return () => clearInterval(id);
     };
-    let stop: () => void;
+    let stop = () => {};
     let stopCues = () => {};
     let left = false;
-    if (muted) {
+    /** No voice: the line holds in the caption for as long as it would take to say, cues keeping its rhythm. */
+    const silently = () => {
       const hold = holdFor(step.voice) / speed;
       const begun = performance.now();
       const id = setTimeout(finish, hold);
@@ -95,7 +98,9 @@ export function useIntroPlayer(
         () => hold,
       );
       stop = () => clearTimeout(id);
-    } else if (clip) {
+    };
+    if (muted || !clip) silently();
+    else {
       const audio = (audioRef.current ??= new Audio());
       audio.src = `${AUDIO_DIR}/${clip.file}`;
       audio.playbackRate = speed;
@@ -112,12 +117,10 @@ export function useIntroPlayer(
       audio.play().catch(() => {
         // Leaving the step before the clip started rejects it too; that line must not be said after all.
         if (left) return;
-        // Autoplay refused or the file is missing: the browser's voice still gets the line said.
+        // Autoplay refused or the file is missing: the line is read in the caption instead.
         stopCues();
-        stop = speak(step.voice, finish, { rate: speed, onPosition: reached });
+        silently();
       });
-    } else {
-      stop = speak(step.voice, finish, { rate: speed, onPosition: reached });
     }
     return () => {
       left = true;
@@ -127,8 +130,12 @@ export function useIntroPlayer(
   }, [runKey, step, muted, clip, speed]);
 
   const hasActions = !!step?.actions?.length;
+  const hasCueActions = !!step?.cues?.some((c) => c.actions?.length);
   const voiceOk = !!runKey && voiceDone === runKey;
-  const actionsOk = !!runKey && (!hasActions || actionsDone === runKey);
+  // A cue's actions can outlast its line (Generate still writing as the line ends): the next step must not
+  // start on a screen the instructor hasn't got to yet.
+  const actionsOk =
+    !!runKey && (!hasActions || actionsDone === runKey) && (!hasCueActions || cuesDone === runKey);
 
   // The step ends when the line and the instructor are both done, unless the learner has something to do.
   const waiting = !!step?.await;
@@ -144,28 +151,37 @@ export function useIntroPlayer(
   // A learner who hasn't taken their turn after a while is told once more, more plainly, where to press.
   const turnKey = waiting && voiceOk && actionsOk ? runKey : null;
   const nudge = step?.await?.nudge;
+  const nudgeClip = step ? manifest?.clips[`${step.id}.nudge`] : undefined;
   useEffect(() => {
     if (!turnKey || !nudge) return;
-    let stop = () => {};
     const id = setTimeout(() => {
       setNudged(turnKey);
-      if (!muted) stop = speak(nudge, () => {}, { rate: speed });
+      // Said in the recorded voice when there is a clip; otherwise the caption alone shows it.
+      if (muted || !nudgeClip) return;
+      const audio = (audioRef.current ??= new Audio());
+      audio.onended = null;
+      audio.src = `${AUDIO_DIR}/${nudgeClip.file}`;
+      audio.playbackRate = speed;
+      audio.play().catch(() => {});
     }, NUDGE_AFTER_MS);
     return () => {
       clearTimeout(id);
-      stop();
+      // The step moving on cuts the nudge off; the next line sets its own source.
+      if (audioRef.current?.src.endsWith(`/${nudgeClip?.file}`)) audioRef.current.pause();
     };
-  }, [turnKey, nudge, muted, speed]);
+  }, [turnKey, nudge, nudgeClip, muted, speed]);
 
   // An app frame that never answers must not freeze the tour once the line is finished.
   useEffect(() => {
     if (!runKey || !voiceOk || actionsOk) return;
-    const id = setTimeout(() => setActionsDone(runKey), ACTIONS_GIVE_UP_MS / speed);
+    const id = setTimeout(() => {
+      setActionsDone(runKey);
+      setCuesDone(runKey);
+    }, ACTIONS_GIVE_UP_MS / speed);
     return () => clearTimeout(id);
   }, [runKey, voiceOk, actionsOk, speed]);
 
-  // Whatever stops the intro also stops its recording, including leaving the page. The browser's voice is
-  // stopped by the run that started it, so a voice playing the intro's next part is left alone.
+  // Whatever stops the intro also stops its recording, including leaving the page.
   useEffect(() => {
     if (!playing) audioRef.current?.pause();
   }, [playing]);
@@ -177,6 +193,8 @@ export function useIntroPlayer(
     // Looking away before Play would otherwise leave it paused at its very first step.
     setPaused(false);
   }, []);
+
+  const cuesFinished = useCallback((key: string) => setCuesDone(key), []);
 
   const jumpTo = (i: number) => {
     setFinished(false);
@@ -206,6 +224,8 @@ export function useIntroPlayer(
     resume: () => setPaused(false),
     togglePause: () => setPaused((p) => !p),
     actionsFinished: (key: string) => setActionsDone(key),
+    /** Every cue word of the run has been reached and the last of their actions has played in the app. */
+    cuesFinished,
     /** The learner pressed what the step asked for. Early is fine: they did it before being told. */
     tapped: () => {
       if (waiting) jumpTo(index + 1);

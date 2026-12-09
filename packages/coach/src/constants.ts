@@ -22,12 +22,6 @@ export const TYPED_SETTLE_MS = 1400;
 
 export const MEASURE_MS = 90;
 
-/** A voice that hasn't started this soon isn't going to. */
-export const START_WITHIN_MS = 2000;
-
-/** On top of twice the silent reading time, before a voice that started is written off. */
-export const FINISH_SLACK_MS = 1500;
-
 export const PAGE_TIMEOUT_MS = 800;
 /** How many times the page is asked before it counts as unreadable. */
 export const PAGE_READ_TRIES = 3;

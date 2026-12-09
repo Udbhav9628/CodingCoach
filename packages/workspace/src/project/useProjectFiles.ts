@@ -42,7 +42,8 @@ function startingFiles(task: TopicTask | undefined): PreviewFile[] | null {
 
 export function useProjectFiles(task: TopicTask | undefined) {
   const [files, setFiles] = useState<PreviewFile[] | null>(null);
-  // `brief`: the tour's step that sets the task, played again over the learner's page when they tap Task.
+  // `brief`: the task, open from a tap on Task until they close it: the goal page beside theirs, and Play says
+  // the tour's step that set the task again.
   const [coach, setCoach] = useState<
     { kind: 'build' } | { kind: 'brief'; steps: TourStep[]; seed: PreviewFile[] } | null
   >(null);
@@ -125,12 +126,18 @@ export function useProjectFiles(task: TopicTask | undefined) {
             f.name === name ? { ...f, content: f.content.replace(from, to) } : f,
           ),
         ),
-      onDone: (complete) => (coach?.kind === 'brief' ? setCoach(null) : finishTour(complete)),
+      onDone: (complete) => {
+        if (coach?.kind !== 'brief') return finishTour(complete);
+        // Said to the end, it goes back to the goal page, ready to play again (a new run); skipped, it closes.
+        setCoach(complete ? { ...coach, steps: [...coach.steps] } : null);
+      },
     },
     coach?.kind === 'brief'
       ? { kind: 'brief', seed: coach.seed }
       : { kind: 'build', seed: tourStart(task) },
   );
+
+  const closeTask = () => setCoach((c) => (c?.kind === 'brief' ? null : c));
 
   const tourNotify = (event: TourEvent) => {
     if (tourOn) notify(event);
@@ -151,5 +158,6 @@ export function useProjectFiles(task: TopicTask | undefined) {
     tourNotify,
     replayTour,
     playBrief,
+    closeTask,
   };
 }

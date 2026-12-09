@@ -30,7 +30,11 @@ export const UNDO_TIP_OTHER = 'Tip: press Ctrl+Z to undo your last change (Ctrl+
 
 export const PAGE_RENDERED_NOTHING = 'The page rendered nothing.';
 
-/** The small label over a pane: Files, Preview, Console. */
+/** The thin bar along the top of each pane (files, the open file's tab, the page), one height for all three so
+ *  they line up and leave the code the room. */
+export const PANE_BAR = 'flex h-8 shrink-0 border-b border-code-line';
+
+/** The small label over a pane: Files, Console. */
 export const PANE_LABEL = 'text-micro font-semibold uppercase tracking-widest text-code-text-muted';
 
 /** Where the editor (Monaco) is served from: copied into apps/web/public by scripts/copy-monaco.mjs. */
@@ -47,3 +51,12 @@ export const EDITOR_FAILED =
 
 /** The new-file control's name: the explorer's + button and the empty project's button. */
 export const NEW_FILE = 'New file';
+
+/** Scroll room under the code for the coach floating over the bottom of the workspace: its pill alone (bottom
+ *  left, where it reaches the editor only when the file list is narrow), and with a caption of up to two lines
+ *  at the bottom middle. */
+export const CLEARANCE_PILL_PX = 48;
+export const CLEARANCE_CAPTIONS_PX = 96;
+
+/** How long a hover menu stays open after the mouse leaves it, so moving down to its list doesn't close it. */
+export const MENU_CLOSE_DELAY_MS = 150;

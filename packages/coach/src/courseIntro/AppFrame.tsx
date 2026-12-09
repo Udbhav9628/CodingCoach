@@ -39,8 +39,6 @@ interface Props {
   /** Null while the intro is paused or the coach is answering. */
   run: IntroRun | null;
   onActionsDone: (key: string) => void;
-  /** The viewer pressed the mouse inside the app. */
-  onTouch: () => void;
   /** On the viewer's turn, the element the coach is waiting for them to press. */
   awaiting?: string;
   onTapped?: () => void;
@@ -49,16 +47,7 @@ interface Props {
 }
 
 /** The finished app in a frame. The coach drives it like an instructor sharing their screen; the viewer can take the mouse at any time. */
-export function AppFrame({
-  view,
-  point,
-  run,
-  onActionsDone,
-  onTouch,
-  awaiting,
-  onTapped,
-  bridge,
-}: Props) {
+export function AppFrame({ view, point, run, onActionsDone, awaiting, onTapped, bridge }: Props) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const ready = useRef(false);
   const latest = useRef({
@@ -66,7 +55,6 @@ export function AppFrame({
     point,
     run,
     onActionsDone,
-    onTouch,
     awaiting,
     onTapped,
   });
@@ -84,7 +72,9 @@ export function AppFrame({
     const { run: current } = latest.current;
     if (!ready.current) return;
     if (!current) return post({ __intro: 'stop' });
-    if (!current.keep) post({ __intro: 'reset', view: current.startView });
+    // A kept screen still has to be the step's own: jumped to with Next, Back or a chapter, the app is
+    // wherever the last step left it.
+    post({ __intro: current.keep ? 'view' : 'reset', view: current.startView });
     post({
       __intro: 'run',
       key: current.key,
@@ -104,7 +94,7 @@ export function AppFrame({
   );
 
   useEffect(() => {
-    latest.current = { view, point, run, onActionsDone, onTouch, awaiting, onTapped };
+    latest.current = { view, point, run, onActionsDone, awaiting, onTapped };
   });
 
   // The frame only listens once its document has loaded; until then `ready` holds the messages back.
@@ -155,7 +145,6 @@ export function AppFrame({
       bridge?.receive(data);
       const now = latest.current;
       if (data.__intro === 'done' && data.key === now.run?.key) now.onActionsDone(data.key);
-      if (data.__intro === 'touch') now.onTouch();
       if (data.__intro === 'tapped') now.onTapped?.();
     };
     window.addEventListener('message', onMessage);

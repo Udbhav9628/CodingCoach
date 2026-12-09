@@ -1,6 +1,6 @@
 import { AUDIO_DIR } from '../constants';
 
-/** The recorded voice clips' manifest, or null when there is none: the coach then speaks with the browser's voice. */
+/** The recorded voice clips' manifest, or null when there is none: the coach's lines are then read silently, in captions. */
 export async function loadVoiceManifest<T>(): Promise<T | null> {
   try {
     const response = await fetch(`${AUDIO_DIR}/manifest.json`);

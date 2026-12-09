@@ -281,11 +281,17 @@ ${body}
 </body>
 </html>`;
 
+/** The HTML file a project's page is: index.html when there is one, else its first HTML file. */
+export function pageFileOf(files: PreviewFile[]): PreviewFile | undefined {
+  const html = files.filter((f) => f.language === 'html');
+  return html.find((f) => /^index\.html?$/i.test(f.name)) ?? html[0];
+}
+
 export function buildSrcDoc(files: PreviewFile[]): string {
   const css = files.filter((f) => f.language === 'css');
   const js = files.filter((f) => f.language === 'javascript');
   const html = files.filter((f) => f.language === 'html');
-  const page = html.find((f) => /^index\.html?$/i.test(f.name)) ?? html[0];
+  const page = pageFileOf(files);
 
   // A 'use client' component still prerenders on the server, where there is no
   // DOMParser. Concatenate there. That string is not the document the browser

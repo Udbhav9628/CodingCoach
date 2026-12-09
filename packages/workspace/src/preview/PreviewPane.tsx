@@ -3,8 +3,7 @@
 import type { ReactNode, RefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ChevronDownIcon,
-  ChevronUpIcon,
+  CloseIcon,
   DockIcon,
   ExpandIcon,
   ExternalLinkIcon,
@@ -13,11 +12,11 @@ import {
   ReloadIcon,
   ShrinkIcon,
   IconButton,
-  Tooltip,
 } from '@coding-coach/ui';
-import { PANE_LABEL, PANE_SLIDE } from '../constants';
+import { PANE_BAR, PANE_SLIDE } from '../constants';
+import { PreviewMoreMenu } from './PreviewMoreMenu';
 
-const PREVIEW_ICON = `grid size-7 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`;
+const PREVIEW_ICON = `grid size-6 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`;
 
 interface Props {
   frameRef: RefObject<HTMLIFrameElement | null>;
@@ -35,12 +34,9 @@ interface Props {
   canWiden: boolean;
   /** Shown as a card over the editor's top-right rather than a pane beside it. */
   floating: boolean;
-  /** The card folded down to its bar. Its page stays loaded underneath. */
-  collapsed: boolean;
   /** Whether the learner may switch between the pane and the card: not while the coach is on. */
   canFloat: boolean;
   onToggleFloating: () => void;
-  onToggleCollapsed: () => void;
   onToggleWide: () => void;
   onReload: () => void;
   onOpenInTab: () => void;
@@ -52,6 +48,10 @@ interface Props {
   /** The goal page, while the coach compares it with theirs. */
   goalSrcDoc?: string;
   goalFrameRef: RefObject<HTMLIFrameElement | null>;
+  /** Closes the goal page, when it is the task the learner opened. */
+  onCloseGoal?: () => void;
+  /** The HTML file the page is built from, shown as its address. */
+  pageFile: string;
 }
 
 const SIDE_LABEL = 'px-1 pb-1 text-micro font-medium text-code-text-muted';
@@ -68,10 +68,8 @@ export function PreviewPane({
   wide,
   canWiden,
   floating,
-  collapsed,
   canFloat,
   onToggleFloating,
-  onToggleCollapsed,
   onToggleWide,
   onReload,
   onOpenInTab,
@@ -80,155 +78,124 @@ export function PreviewPane({
   pages,
   goalSrcDoc,
   goalFrameRef,
+  onCloseGoal,
+  pageFile,
 }: Props) {
   const intro = !!courseIntro;
   // What a browser tab shows: the page's title, or the file's name when it has none.
   const tab = /<title>([^<]*)<\/title>/i.exec(srcDoc)?.[1]?.trim() || 'index.html';
   const goalOnly = pages === 'goal';
-  const folded = floating && collapsed;
   return (
     // Restyled in place, never moved elsewhere in the page: moving an iframe reloads it, and wipes what the
     // learner or the coach left on it. Only its position animates; animating its size would squash the page.
     <motion.div
       layout="position"
-      layoutDependency={`${floating}-${collapsed}`}
+      layoutDependency={floating}
       transition={PANE_SLIDE}
       className={
         floating
-          ? `absolute right-4 top-12 z-20 flex flex-col overflow-hidden rounded-panel border border-code-line bg-code-bg shadow-float ${folded ? '' : 'h-75 w-100'}`
+          ? `absolute right-4 top-12 z-20 flex flex-col overflow-hidden rounded-panel border border-code-line bg-code-bg shadow-float h-75 w-100`
           : `scroll-quiet flex min-w-0 flex-1 flex-col overflow-y-auto ${wide ? '' : 'border-l border-code-line'}`
       }
     >
-      <div
-        className={`flex h-10 shrink-0 items-center gap-2 px-3 ${folded ? '' : 'border-b border-code-line'}`}
-      >
-        <span className={PANE_LABEL}>Preview</span>
+      <div className={`${PANE_BAR} items-center gap-2 px-2`}>
         {intro ? (
-          <span className="text-micro text-code-text-muted">The finished app</span>
+          <span className="px-1 text-micro text-code-text-muted">The finished app</span>
         ) : (
           <>
-            {goalOnly ? (
-              <span className="text-micro text-code-text-muted">What you&apos;re building</span>
-            ) : (
-              // The card has no room for the words; the dot still says when the page breaks.
-              <span
-                title={floating ? status : undefined}
-                className="flex items-center gap-1.5 text-micro text-code-text-muted"
-              >
-                <span className={`size-1.5 rounded-full ${statusDot}`} />
-                {!floating && status}
-              </span>
-            )}
-            {!folded && (
-              <span
-                data-tour="tab"
-                title={
-                  goalOnly
-                    ? 'The goal page, not yours'
-                    : "The page's title, as a browser tab shows it"
-                }
-                className="ml-2 min-w-0 max-w-[200px] truncate rounded-t-input border border-b-0 border-code-line bg-code-hover px-3 py-1 text-micro text-code-text"
-              >
-                {goalOnly ? 'Goal' : tab}
-              </span>
-            )}
+            {/* The page's state as a dot alone; its word is in the tooltip. */}
+            <span
+              role="img"
+              aria-label={goalOnly ? 'The goal page' : `The page is ${status}`}
+              title={goalOnly ? 'The goal page, not yours' : status}
+              className={`ml-1 size-1.5 shrink-0 rounded-full ${goalOnly ? 'bg-code-text-muted' : statusDot}`}
+            />
+            {/* Where the page's <title> shows, as a browser tab: the lessons point at it. */}
+            <span
+              data-tour="tab"
+              title={
+                goalOnly
+                  ? 'The goal page, not yours'
+                  : "The page's title, as a browser tab shows it"
+              }
+              className="min-w-0 max-w-40 shrink-0 truncate rounded-input bg-code-hover px-2 py-0.5 text-micro text-code-text"
+            >
+              {goalOnly ? 'Goal' : tab}
+            </span>
+            {/* Which file the page is: a path only, no site or padlock, so it never reads as the browser's own
+                address bar. */}
+            <span
+              title="The file this page is"
+              className="min-w-0 flex-1 truncate font-mono text-micro text-code-text-muted"
+            >
+              /{pageFile}
+            </span>
           </>
         )}
-        <span className="flex-1" />
-        {folded ? (
-          <IconButton
-            label="Show the page"
-            side="bottom"
-            align="end"
-            onClick={onToggleCollapsed}
-            className={PREVIEW_ICON}
-          >
-            <ChevronDownIcon className="size-3.5" />
-          </IconButton>
-        ) : (
-          !intro && (
-            <>
+        {intro && <span className="flex-1" />}
+        {!intro && (
+          <>
+            <IconButton
+              label="Reload the page"
+              side="bottom"
+              onClick={onReload}
+              className={PREVIEW_ICON}
+            >
+              <ReloadIcon className="size-3.5" />
+            </IconButton>
+            {/* Back to the code stays one click away while the page fills the workspace (Esc works too). */}
+            {wide && canWiden && (
               <IconButton
-                label="Reload the page"
+                label="Back to the code (Esc)"
                 side="bottom"
-                onClick={onReload}
+                align="end"
+                onClick={onToggleWide}
                 className={PREVIEW_ICON}
               >
-                <ReloadIcon className="size-3.5" />
+                <ShrinkIcon className="size-3.5" />
               </IconButton>
-              <Tooltip label="Open in a new tab" side="bottom">
-                <button
-                  type="button"
-                  onClick={onOpenInTab}
-                  aria-label="Open the page in a new tab"
-                  className={PREVIEW_ICON}
-                >
-                  <ExternalLinkIcon className="size-3.5" />
-                </button>
-              </Tooltip>
-              {canWiden && (
-                <Tooltip
-                  label={wide ? 'Back to the code (Esc)' : 'Expand the preview'}
-                  side="bottom"
-                  align="end"
-                >
-                  <button
-                    type="button"
-                    onClick={onToggleWide}
-                    aria-pressed={wide}
-                    aria-label={wide ? 'Back to the code' : 'Show the page across the workspace'}
-                    className={PREVIEW_ICON}
-                  >
-                    {wide ? (
-                      <ShrinkIcon className="size-3.5" />
-                    ) : (
-                      <ExpandIcon className="size-3.5" />
-                    )}
-                  </button>
-                </Tooltip>
-              )}
-              {canFloat && !wide && (
-                <Tooltip
-                  label={
-                    floating ? 'Put the page back beside the code' : 'Float the page over the code'
-                  }
-                  side="bottom"
-                  align="end"
-                >
-                  <button
-                    type="button"
-                    onClick={onToggleFloating}
-                    aria-pressed={floating}
-                    aria-label={floating ? 'Dock the preview' : 'Float the preview'}
-                    className={PREVIEW_ICON}
-                  >
-                    {floating ? (
-                      <DockIcon className="size-3.5" />
-                    ) : (
-                      <FloatIcon className="size-3.5" />
-                    )}
-                  </button>
-                </Tooltip>
-              )}
-              {floating && (
-                <IconButton
-                  label="Fold the page away"
-                  side="bottom"
-                  align="end"
-                  onClick={onToggleCollapsed}
-                  className={PREVIEW_ICON}
-                >
-                  <ChevronUpIcon className="size-3.5" />
-                </IconButton>
-              )}
-            </>
-          )
+            )}
+            <PreviewMoreMenu
+              className={PREVIEW_ICON}
+              options={[
+                {
+                  label: 'Open in a new tab',
+                  icon: <ExternalLinkIcon className="size-3.5" />,
+                  onClick: onOpenInTab,
+                },
+                ...(canWiden && !wide
+                  ? [
+                      {
+                        label: 'Expand the preview',
+                        icon: <ExpandIcon className="size-3.5" />,
+                        onClick: onToggleWide,
+                      },
+                    ]
+                  : []),
+                ...(canFloat && !wide
+                  ? [
+                      {
+                        label: floating
+                          ? 'Put the page back beside the code'
+                          : 'Float the page over the code',
+                        icon: floating ? (
+                          <DockIcon className="size-3.5" />
+                        ) : (
+                          <FloatIcon className="size-3.5" />
+                        ),
+                        onClick: onToggleFloating,
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </>
         )}
       </div>
 
       <div
         data-tour="browser"
-        className={`relative flex flex-1 flex-col p-2 ${floating ? 'min-h-0' : 'min-h-[320px]'} ${folded ? 'hidden' : ''} ${className}`}
+        className={`relative flex flex-1 flex-col p-2 ${floating ? 'min-h-0' : 'min-h-[320px]'} ${className}`}
       >
         {flash && (
           <motion.div
@@ -252,7 +219,19 @@ export function PreviewPane({
                 exit={{ flexGrow: 0 }}
                 transition={PANE_SLIDE}
               >
-                <span className={SIDE_LABEL}>Goal</span>
+                <div className="flex items-center">
+                  <span className={SIDE_LABEL}>Goal</span>
+                  {onCloseGoal && (
+                    <IconButton
+                      label="Close the task (Esc)"
+                      onClick={onCloseGoal}
+                      side="bottom"
+                      className={`mb-1 grid size-5 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`}
+                    >
+                      <CloseIcon className="size-3" />
+                    </IconButton>
+                  )}
+                </div>
                 <div className="relative min-h-0 flex-1 overflow-hidden rounded-card bg-paper">
                   <iframe
                     ref={goalFrameRef}

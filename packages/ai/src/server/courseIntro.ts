@@ -8,11 +8,26 @@ import {
 } from '../courseIntroTools';
 import { askObject } from './askObject';
 import { COURSE_INTRO_MODE } from './courseIntroPrompt';
+import { signVoice } from './speech';
 
 // The shape OpenAI's strict mode writes the reply in: every field required, and no length limits, which
 // strict mode may refuse. The reply is returned as the model wrote it, with no check here. The actions
 // come first: the model writes in field order, so it decides what to show before it writes any words.
 const WireSchema = z.object({ actions: z.array(IntroActionWireSchema), answer: z.string() });
+
+/** Every line an answer may say, signed, so the browser can have each said in the coach's voice. */
+const signLines = (answer: string, actions: IntroActionCall[]) => {
+  const lines = [answer];
+  for (const { input } of actions) {
+    if (typeof input.say === 'string') lines.push(input.say);
+    if (Array.isArray(input.steps))
+      for (const step of input.steps as { say?: unknown }[])
+        if (typeof step.say === 'string') lines.push(step.say);
+  }
+  return Object.fromEntries(
+    lines.filter((line) => line.trim()).map((line) => [line, signVoice(line)]),
+  );
+};
 
 const STATE = {
   not_started: 'The tour has not started yet, so nothing has been said.',
@@ -125,5 +140,6 @@ export async function courseIntroAsk(
   if (!reply) return null;
   // The wire union is built at runtime, so its type is lost. Each action is checked against its own tool's
   // schema in the browser (coach.call) before it runs.
-  return { answer: reply.answer, actions: reply.actions as unknown as IntroActionCall[] };
+  const actions = reply.actions as unknown as IntroActionCall[];
+  return { answer: reply.answer, actions, sigs: signLines(reply.answer, actions) };
 }

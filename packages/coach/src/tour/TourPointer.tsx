@@ -148,22 +148,6 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
     );
   }, [dragId, dragApp, dragBy, frameRef]);
 
-  // Clicking around the workspace pauses the video, unless the coach is
-  // waiting for exactly that.
-  const { yourTurn, onHardPause, started } = tour;
-  useEffect(() => {
-    const root = rootRef.current;
-    if (!root || !started) return;
-    const onDown = (e: PointerEvent) => {
-      if (yourTurn) return;
-      // The coach's card is part of this moment. Using it is not looking away.
-      if (e.target instanceof Element && e.target.closest('[data-tour-card]')) return;
-      onHardPause();
-    };
-    root.addEventListener('pointerdown', onDown);
-    return () => root.removeEventListener('pointerdown', onDown);
-  }, [rootRef, yourTurn, onHardPause, started]);
-
   // The course intro points with arrows; a lesson rings what it means, with the coach's gold marker under it.
   const arrows = tour.kind === 'courseIntro';
 
@@ -256,7 +240,7 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
         >
           <Arrow up={tip.up} size={28} />
           <span className="absolute" style={{ left: 18, top: tip.up ? 22 : -42 }}>
-            <CoachMark size="sm" />
+            <CoachMark />
           </span>
         </motion.div>
       )}
@@ -360,7 +344,7 @@ function Rings({
             <circle cx="12" cy="12" r="3" fill="#202020" />
           </svg>
           <span className="absolute left-5 top-5">
-            <CoachMark size="sm" />
+            <CoachMark />
           </span>
         </motion.div>
       )}

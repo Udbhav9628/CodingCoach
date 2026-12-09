@@ -1,5 +1,5 @@
 import { fetchSpeech } from '@coding-coach/ai';
-import { holdFor } from './speak';
+import { holdFor } from './holdFor';
 import { REPLY_REBUFFER_S, REPLY_VOICE_IDLE_MS, REPLY_VOICE_START_MS } from '../constants';
 
 // The voice of one coach reply. Each step's line is asked for the moment the step arrives, and streams in as

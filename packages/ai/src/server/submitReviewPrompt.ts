@@ -80,7 +80,7 @@ A teacher doesn't describe the problem: they point at it, and talk while they po
 - "theirs": their page alone: what it shows now, or an error, or a broken page.
 - "code": their file, in "file", "from", "to": the lines where it is wrong, where the missing piece belongs, or a line of theirs that is right and shows the idea. When the problem is one piece of a line (a tag), ring that piece with "parts", not the whole line.
 - no points: only talk; what was lit stays lit.
-"console", "editor" and "task" ring a whole area of the workspace; you rarely need them here. Use them in whatever order tells it best, and only the ones it needs: a small slip may only need "code". If they have already seen the comparison and still miss it, show it differently.
+"console" and "editor" ring a whole area of the workspace; you rarely need them here. Use them in whatever order tells it best, and only the ones it needs: a small slip may only need "code". If they have already seen the comparison and still miss it, show it differently.
 How many steps and beats is your judgement. Use as few as it takes, but don't squeeze something that needs more into fewer. Every step must earn its place. A step that repeats what was just shown, or adds nothing they need, is one too many.
 ${WORDS_RULES}
 The last step hands it back: where to look now, in a few natural words. Below "direction" the hand-back never says what to do to fix it. End with a question only if it truly helps them think, never to quiz; if you do, say in "answer" how they can tap to answer it, as THE REPLY describes.

@@ -72,7 +72,7 @@ These belong inside the dark editor and code blocks only.
 - **Success green** is execution (Run) and successful actions only.
 - **Danger red** is errors only.
 - **The coach is gold, used small.** `coach` marks only what the instructor is doing: its hand, a thin ring on the one thing it points at, the code line it is on, the line from code to page, and the "Your turn" label. Not the avatar, the waveform, borders or whole regions (pointing at the whole editor shows just the hand). Its hints sit on `coach-pale`.
-- **The coach lives in the strip, never in a floating card.** Everything about the current moment (the line it is saying, a question and its answer, a hint, the recap, the learner's task) shows inside the bottom strip, which grows up to about 200px and scrolls inside; the editor and preview shorten by that much and are never covered. No chat bubbles: the latest exchange only, as "You asked: …" and the answer.
+- **The coach floats small.** A thin pill (`h-7`, `rounded-full`, `bg-code-hover`, `shadow-float`, a plain cap icon, no avatar circle) is always at the bottom left, over the file list; a card (`rounded-panel`, up to half the screen, scrolls inside) opens above the pill only while the coach needs the learner, and closes again. While the coach talks its line shows low at the bottom middle as a caption, like a video's subtitles: `text-body-lg` on a see-through `bg-code-bg/60`, no shadow, so the code or the page shows through it. Changes fade and slide in about 0.2s, never jump. The editor keeps scroll room under its last line for it; the preview runs edge to edge. A walkthrough also has the timeline bar at the bottom (`h-11`, `bg-code-bg`), its track split into chapters with a gap between each, filled in progress violet. Before Play it is a poster: the opening screen under `bg-code-bg/60` with `backdrop-blur-sm`, a `size-18` round `paper` play button, the title in `text-card` and its length in `text-small` muted; no floating pill or card. No chat bubbles: the latest exchange only, as "You asked: …" and the answer.
 - Window dots on an editor or browser frame are `danger`, `butter`, `success`, in that order.
 - The `code-*` syntax colours (blue, cyan, purple among them) belong inside the dark editor and code blocks only.
 - No blue, cyan or purple gradients. No new colour without a functional reason.
@@ -122,7 +122,7 @@ Not everything is rounded.
 ## Layout
 
 - `max-w-page` is 1400px.
-- Site header `h-17` (68px). **Workspace header `h-12` (48px)** for the lesson editor, where the code and the page need the height.
+- Site header `h-17` (68px). **Workspace header `h-10` (40px)**, dark (`bg-code-bg`, `border-code-line`, muted `code-text-muted` text) for the lesson editor, so the code keeps the height and the eye. Its one action, Submit, is the `onDark` button: light (`code-text` fill, `code-bg` text) on the dark header.
 - Horizontal padding 5% or 64–80px on desktop; hero 100–120px vertical.
 
 ## Components

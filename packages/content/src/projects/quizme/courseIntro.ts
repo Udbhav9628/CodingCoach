@@ -423,7 +423,7 @@ export const COURSE_INTRO_LESSON_STEPS: IntroLessonStep[] = [
 ];
 
 /** What the strip offers before the intro plays. */
-export const COURSE_INTRO_START_LINE = "Hi, I'm your coach. Let me show you what you'll learn";
+export const COURSE_INTRO_START_LINE = "See the app you'll build";
 
 /** The questions offered as one tap, before the learner has thought of their own. */
 export const COURSE_INTRO_QUESTIONS = [

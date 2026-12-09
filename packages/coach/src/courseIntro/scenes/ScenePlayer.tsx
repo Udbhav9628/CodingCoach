@@ -55,7 +55,7 @@ interface Props {
 
 /** Plays an animation (the course intro's, or a lesson tour's) in step with the coach's voice. The voice is the clock: the animation runs at the
  *  coach's speed, and each part starts on the frame its cue word was reached, so it lands on the word whether
- *  the line is a recording or the browser's voice. */
+ *  the line is a recording or read silently. */
 export function ScenePlayer({ scene, run, cue, speed }: Props) {
   const player = useRef<PlayerRef>(null);
   // The run on screen. Pausing keeps it, so the frame holds instead of jumping back to the start.

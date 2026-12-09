@@ -101,7 +101,7 @@ function wordsOf(target: string): string {
 export interface Lesson {
   /** Everything about the lesson and the task, for the developer message. */
   text: string;
-  /** The goal page's source, shown beside theirs for a "compare" step. */
+  /** The goal page's source, shown beside theirs for a "compare" point. */
   target: string;
 }
 

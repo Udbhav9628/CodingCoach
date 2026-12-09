@@ -12,7 +12,8 @@ interface Props {
 }
 
 /** A short tooltip for a control that has no visible words. The browser's own `title` tooltip is slow and
- *  never shows on a disabled button. The group is named so it doesn't answer to a parent's `group`. */
+ *  never shows on a disabled button. Keyboard focus shows it too, but not the focus a click leaves behind, or it
+ *  would stay up after the mouse has gone. The group is named so it doesn't answer to a parent's `group`. */
 export function Tooltip({ label, children, side = 'top', align = 'center', off = false }: Props) {
   return (
     <span className="group/tip relative flex">
@@ -20,7 +21,7 @@ export function Tooltip({ label, children, side = 'top', align = 'center', off =
       <span
         hidden={off}
         role="tooltip"
-        className={`pointer-events-none absolute z-[60] whitespace-nowrap rounded-input border border-code-line bg-code-bg px-2 py-1 text-caption text-code-text opacity-0 shadow-dropdown transition-opacity group-focus-within/tip:opacity-100 group-hover/tip:opacity-100 ${
+        className={`pointer-events-none absolute z-[60] whitespace-nowrap rounded-input border border-code-line bg-code-bg px-2 py-1 text-caption text-code-text opacity-0 shadow-dropdown transition-opacity group-has-[:focus-visible]/tip:opacity-100 group-hover/tip:opacity-100 ${
           side === 'top' ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
         } ${align === 'end' ? 'right-0' : 'left-1/2 -translate-x-1/2'}`}
       >

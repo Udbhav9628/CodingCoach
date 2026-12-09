@@ -4,19 +4,14 @@ import { PREVIEW_LAYOUT_KEY } from '../constants';
 interface PreviewLayout {
   /** The learner chose the page as a card over the editor, rather than a pane beside it. */
   floating: boolean;
-  /** The card is folded down to its bar. */
-  collapsed: boolean;
 }
 
-const DOCKED: PreviewLayout = { floating: false, collapsed: false };
+const DOCKED: PreviewLayout = { floating: false };
 
 function load(): PreviewLayout {
   try {
     const parsed = JSON.parse(localStorage.getItem(PREVIEW_LAYOUT_KEY) ?? 'null');
-    return {
-      floating: parsed?.floating === true,
-      collapsed: parsed?.collapsed === true,
-    };
+    return { floating: parsed?.floating === true };
   } catch {
     return DOCKED;
   }
@@ -38,7 +33,6 @@ export function usePreviewLayout() {
   };
   return {
     ...layout,
-    toggleFloating: () => update({ floating: !layout.floating, collapsed: false }),
-    toggleCollapsed: () => update({ ...layout, collapsed: !layout.collapsed }),
+    toggleFloating: () => update({ floating: !layout.floating }),
   };
 }

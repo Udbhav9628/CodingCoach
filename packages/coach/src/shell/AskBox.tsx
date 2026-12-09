@@ -1,14 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { Button } from '@coding-coach/ui';
+import { ArrowUpIcon, FOCUS_RING, LoadingIcon, Tooltip } from '@coding-coach/ui';
 import { STRIP_INPUT } from './constants';
 
 interface Props {
   busy: boolean;
   placeholder: string;
   onAsk: (text: string) => void;
-  /** The button's word: "Ask", or "Send" for an answer to the coach. */
+  /** What the send button does, in its tooltip: "Ask", or "Send" for an answer to the coach. */
   label?: string;
   autoFocus?: boolean;
   onEscape?: () => void;
@@ -19,7 +19,7 @@ interface Props {
   maxLength?: number;
 }
 
-/** One line to say something to the coach, inside the strip. */
+/** One line to say something to the coach: a single field, with its send button inside it at the end. */
 export function AskBox({
   busy,
   placeholder,
@@ -42,7 +42,7 @@ export function AskBox({
   };
   return (
     <form
-      className="flex gap-2"
+      className="relative flex"
       onSubmit={(e) => {
         e.preventDefault();
         submit();
@@ -59,17 +59,24 @@ export function AskBox({
         maxLength={maxLength}
         placeholder={placeholder}
         aria-label="Say something to the coach"
-        className={STRIP_INPUT}
+        className={`${STRIP_INPUT} pr-10`}
       />
-      <Button
-        type="submit"
-        variant="secondary"
-        size="sm"
-        className="h-9"
-        disabled={!draft.trim() || busy}
-      >
-        {busy ? 'Thinking…' : label}
-      </Button>
+      <span className="absolute inset-y-0 right-1 flex items-center">
+        <Tooltip label={busy ? 'Thinking…' : label} align="end">
+          <button
+            type="submit"
+            aria-label={busy ? 'Thinking' : label}
+            disabled={!draft.trim() || busy}
+            className={`grid size-7 place-items-center rounded-input bg-code-text text-code-bg transition-opacity hover:opacity-90 disabled:bg-code-line disabled:text-code-text-muted ${FOCUS_RING}`}
+          >
+            {busy ? (
+              <LoadingIcon aria-hidden className="size-3.5 animate-spin" />
+            ) : (
+              <ArrowUpIcon aria-hidden className="size-3.5" />
+            )}
+          </button>
+        </Tooltip>
+      </span>
     </form>
   );
 }

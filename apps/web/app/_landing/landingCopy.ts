@@ -30,13 +30,13 @@ export const HERO = {
 export const FEATURES = {
   label: 'What you get',
   items: [
-    { id: 'build', title: 'Learn by building', body: 'Hands-on exercises, not just theory' },
+    { id: 'build', title: 'Learn by building', body: 'The coach shows you, then you build it' },
     {
       id: 'coach',
-      title: 'Get unstuck with your coach',
-      body: 'Help that knows where you get stuck',
+      title: 'A coach that knows you',
+      body: 'What you’ve learned, and where you got stuck',
     },
-    { id: 'path', title: 'A clear learning path', body: 'From your first tag to a live app' },
+    { id: 'path', title: 'One app, start to live', body: 'From your first tag to a live app' },
   ],
 } as const;
 

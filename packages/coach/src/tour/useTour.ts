@@ -11,7 +11,6 @@ import {
 } from '@coding-coach/content';
 import { sourceHolds, type PreviewFile } from '@coding-coach/sandbox';
 import type { TourView } from './types';
-import { speak } from './speak';
 import { setReplyVoiceMuted, type ReplyVoices, type VoicePlayback } from './replyVoices';
 import { loadVoiceManifest } from './voiceManifest';
 import { NORMAL_SPEED } from '../shell/constants';
@@ -105,8 +104,8 @@ interface PlayerOptions {
   /** `help`: a short script the coach plays when the learner asks for help.
    *  It starts at once (the click on Ask already allowed sound), and the
    *  editor stays theirs the whole time.
-   *  `brief`: the lesson's task, said again when the learner taps Task. It starts
-   *  at once, ends itself after the last line, and locks the editor like the intro.
+   *  `brief`: the lesson's task, said again when the learner taps Task. It waits for Play (the goal page
+   *  is on screen until then), ends itself after the last line, and locks the editor like the intro.
    *  `courseIntro`: the course intro's steps on the lesson screen. It starts at
    *  once and waits on its last step, like a lesson's tour. */
   kind?: 'build' | 'help' | 'brief' | 'courseIntro';
@@ -154,7 +153,7 @@ export function useTour(
     voices,
   }: PlayerOptions = {},
 ): { view: TourView | undefined; notify: (e: TourEvent) => void } {
-  const autoStart = kind !== 'build';
+  const autoStart = kind !== 'build' && kind !== 'brief';
   const [started, setStarted] = useState(autoStart);
   const [index, setIndex] = useState(0);
   const [phase, setPhase] = useState<Phase>('main');
@@ -224,7 +223,6 @@ export function useTour(
     typed.current = {};
     if (!active && wasActive.current) {
       audioRef.current?.pause();
-      if (typeof window !== 'undefined') window.speechSynthesis?.cancel();
       stopVoice(replyPlay);
     }
     wasActive.current = active;
@@ -385,7 +383,7 @@ export function useTour(
 
   useEffect(() => {
     // A tour that starts itself (the course intro's lesson screen, help) never pressed Play, where the audio
-    // element is otherwise made; without one here, a line with a recording fell back to the browser's voice.
+    // element is otherwise made; without one here, a line with a recording was read silently.
     const audio = clip && running ? (audioRef.current ??= new Audio()) : audioRef.current;
     if (!running || !line) {
       stopVoice(replyPlay);
@@ -457,30 +455,7 @@ export function useTour(
       return;
     }
 
-    // No recorded clip: the browser's own voice reads the line, with cues
-    // fired as the spoken position passes each cue word.
-    if (typeof window !== 'undefined' && window.speechSynthesis && !muted) {
-      const text = line.voice;
-      const cueChars = cues
-        .map((c) => text.toLowerCase().indexOf(c.word.toLowerCase()))
-        .filter((c) => c >= 0);
-      // Done speaking means every cue word has been said, whatever the voice reported on the way.
-      const done = () => {
-        setCueIdx((prev) => Math.max(prev, cueChars.length));
-        setClipEnded(key);
-      };
-      return speak(text, done, {
-        rate,
-        from: spoken.current.key === key ? spoken.current.at : 0,
-        onPosition: (pos) => {
-          spoken.current = { key, at: pos };
-          const n = cueChars.filter((c) => c <= pos).length;
-          setCueIdx((prev) => (n > prev ? n : prev));
-        },
-      });
-    }
-
-    // Muted, or no voice at all: the same rhythm, silently.
+    // Muted, or no recorded clip: the same rhythm, silently, with the caption showing the line.
     const hold = silentHold(line.say, phase === 'main' ? step?.hold : undefined) / rate;
     // Carries on from where a pause stopped it, rather than from the start of the line.
     const start = performance.now() - (spoken.current.key === key ? spoken.current.at : 0);
@@ -657,6 +632,10 @@ export function useTour(
       isLast,
       over: isLast && phase === 'main' && ended && typeDone,
       chapters,
+      marks: (step.cues ?? []).map((c) => ({
+        label: c.word,
+        at: Math.max(0, step.voice.toLowerCase().indexOf(c.word.toLowerCase())) / step.voice.length,
+      })),
       yourTurn,
       choices:
         choose && yourTurn
@@ -698,13 +677,11 @@ export function useTour(
       onRate: setRate,
       onSkip: () => {
         audioRef.current?.pause();
-        window.speechSynthesis?.cancel();
         stopVoice(replyPlay);
         handlers.current.onDone(false);
       },
       onFinish: () => {
         audioRef.current?.pause();
-        window.speechSynthesis?.cancel();
         stopVoice(replyPlay);
         handlers.current.onDone(true);
       },

@@ -2,15 +2,18 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Editor, { type Monaco } from '@monaco-editor/react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import { FOCUS_RING } from '@coding-coach/ui';
-import { buildSrcDoc, type PreviewFile } from '@coding-coach/sandbox';
+import { buildSrcDoc, pageFileOf, type PreviewFile } from '@coding-coach/sandbox';
 import {
-  CoachDock,
+  CoachFloat,
+  CoachTimeline,
   ScenePlayer,
   TourPointer,
+  TourPoster,
   useCoachHelp,
   type CourseIntro,
+  type Outline,
   type TourView,
 } from '@coding-coach/coach';
 import type { FileMap } from './editor/codeMap';
@@ -36,11 +39,20 @@ import { useFileEdits } from './project/useFileEdits';
 import { useSavedFiles } from './project/useSavedFiles';
 import { useCoachStrip } from './useCoachStrip';
 import { WorkspaceHeader } from './WorkspaceHeader';
-import { EDITOR_THEME, NEW_FILE, PANE_SLIDE, RELOAD_DEBOUNCE_MS } from './constants';
+import {
+  CLEARANCE_CAPTIONS_PX,
+  CLEARANCE_PILL_PX,
+  EDITOR_THEME,
+  NEW_FILE,
+  PANE_SLIDE,
+  RELOAD_DEBOUNCE_MS,
+} from './constants';
 
 interface Props {
   /** Where the learner is, broadest first, for the header. */
   crumbs: string[];
+  /** The lessons there are, opened from the breadcrumb. */
+  outline?: Outline;
   files: PreviewFile[];
   onFilesChange: (files: PreviewFile[]) => void;
   /** What a hint's fix goes back to. Empty for a project the learner authored. */
@@ -59,8 +71,12 @@ interface Props {
   persistKey?: string;
   tour?: TourView;
   onReplayTour?: () => void;
-  /** The coach explains the task again: the tour's brief, over the learner's page. */
+  /** Opens the task: the goal page beside theirs, and Play says the tour's brief again. */
   onTask?: () => void;
+  /** Closes the task, back to their editor. */
+  onCloseTask?: () => void;
+  /** The goal page's source: what the task shows before Play, and again once the brief is said. */
+  goalPage?: string;
   followTyping?: boolean;
   /** The coach showing the finished app before the lesson: it takes the preview across the workspace. */
   courseIntro?: CourseIntro;
@@ -72,6 +88,7 @@ interface Props {
  *  Each job lives in its own hook or pane (editor/, preview/, project/, review/); this wires them. */
 export function AppWorkspace({
   crumbs,
+  outline,
   files,
   onFilesChange,
   originalFiles,
@@ -85,6 +102,8 @@ export function AppWorkspace({
   tour,
   onReplayTour,
   onTask,
+  onCloseTask,
+  goalPage,
   followTyping = false,
   courseIntro,
   onShowApp,
@@ -131,9 +150,13 @@ export function AppWorkspace({
     canFormat: !tour && !courseIntro && !editorLocked,
     save: saveTyped,
   });
+  // The task, open from a tap on Task: still, it is the goal page beside theirs; playing, the brief shows the
+  // real screen it was said over.
+  const taskOpen = tour?.kind === 'brief';
+  const taskStill = taskOpen && !tour.started;
   const preview = usePreviewFrame({
     applied,
-    tourPreview: tour?.previewFiles,
+    tourPreview: taskStill ? undefined : tour?.previewFiles,
     followTyping,
     onAppAct,
   });
@@ -158,10 +181,18 @@ export function AppWorkspace({
   // A step can show the goal page, to compare with: beside theirs across the workspace, or beside the editor
   // when the coach points at the lines behind the difference. Paused, or once the last step is said, it goes
   // and the editor comes back: that is when they want to change their code.
-  const comparing = !!pointer?.compareFiles && !pointer.paused && !pointer.over;
-  const goalFiles = comparing ? pointer!.compareFiles : undefined;
+  const comparing = taskStill
+    ? !!goalPage
+    : !!pointer?.compareFiles && !pointer.paused && !pointer.over;
+  const goalFiles = comparing && !taskStill ? pointer!.compareFiles : undefined;
   const goalFrameRef = useRef<HTMLIFrameElement>(null);
-  const goalSrcDoc = useMemo(() => goalFiles && buildSrcDoc(goalFiles), [goalFiles]);
+  const goalSrcDoc = useMemo(
+    () =>
+      taskStill
+        ? goalPage && buildSrcDoc([{ name: 'index.html', language: 'html', content: goalPage }])
+        : goalFiles && buildSrcDoc(goalFiles),
+    [taskStill, goalPage, goalFiles],
+  );
   const touring = !!pointer?.started;
   // Everything but what the coach is on fades a little. Never the page: it is where the reaction to the
   // code shows up, and greying it out made the white preview look broken.
@@ -312,8 +343,29 @@ export function AppWorkspace({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [wide]);
+  useEffect(() => {
+    if (!taskOpen || !onCloseTask) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseTask();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [taskOpen, onCloseTask]);
 
-  const strip = useCoachStrip({ pointer, courseIntro, help, onReplayTour, onShowApp });
+  const strip = useCoachStrip({
+    pointer,
+    courseIntro,
+    help,
+    onReplayTour,
+    onTask,
+    onShowApp,
+  });
+  // Room under the code for the coach floating over it. It follows the captions setting, not
+  // each caption coming and going, so the panes don't move while the coach talks.
+  const clearance = strip.captions ? CLEARANCE_CAPTIONS_PX : CLEARANCE_PILL_PX;
+  // A lesson's walkthrough or the course intro, from its poster to its last line: the learner is watching.
+  const video = !!strip.timeline && !strip.timeline.over;
+  const pointedAtConsole = touring && pointer?.focus === 'console';
   const mac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent);
   const shortcut = mac ? '⌘K' : 'Ctrl K';
   const saveShortcut = mac ? '⌘S' : 'Ctrl S';
@@ -321,14 +373,10 @@ export function AppWorkspace({
   const header = (
     <WorkspaceHeader
       crumbs={crumbs}
+      outline={outline}
       courseIntro={courseIntro}
       tour={tour}
       onTask={onTask}
-      coach={{
-        state: strip.dismissed ? 'resume' : preview.struggling ? 'nudge' : 'idle',
-        shortcut,
-        onClick: strip.dismissed ? strip.resume : strip.ask,
-      }}
       submit={{
         onClick: handleSubmit,
         checking,
@@ -462,6 +510,8 @@ export function AppWorkspace({
                     }}
                     options={{
                       ...EDITOR_OPTIONS,
+                      // The last lines can scroll up clear of the coach floating over the bottom.
+                      padding: { ...EDITOR_OPTIONS?.padding, bottom: clearance },
                       readOnly: current?.readOnly || editorLocked,
                     }}
                   />
@@ -486,6 +536,8 @@ export function AppWorkspace({
               pages={pages}
               goalSrcDoc={goalSrcDoc}
               goalFrameRef={goalFrameRef}
+              onCloseGoal={taskStill ? onCloseTask : undefined}
+              pageFile={pageFileOf(applied)?.name ?? 'index.html'}
               courseIntro={courseIntro?.stage ? { stage: courseIntro.stage } : undefined}
               scene={
                 tour?.scene && (
@@ -500,10 +552,8 @@ export function AppWorkspace({
               wide={wide}
               canWiden={!touring}
               floating={floating}
-              collapsed={previewLayout.collapsed}
               canFloat={!coachOn}
               onToggleFloating={previewLayout.toggleFloating}
-              onToggleCollapsed={previewLayout.toggleCollapsed}
               onToggleWide={() => setPreviewWide((w) => !w)}
               onReload={preview.reload}
               onOpenInTab={preview.openInTab}
@@ -516,29 +566,43 @@ export function AppWorkspace({
               className={dim('browser')}
             />
             {courseIntro?.overWorkspace}
-          </div>
-
-          {strip.moment && (
-            <CoachDock
+            <AnimatePresence>
+              {/* The task has no poster: before Play it is the goal page itself, still. */}
+              {strip.moment?.kind === 'start' && strip.moment.tour.kind !== 'brief' && (
+                <TourPoster tour={strip.moment.tour} />
+              )}
+            </AnimatePresence>
+            <CoachFloat
               moment={strip.moment}
               captions={strip.captions}
               onCaptions={strip.toggleCaptions}
               typingFile={pointer?.openFile ?? current?.name}
               onSave={save}
               saveShortcut={saveShortcut}
-              onDismiss={strip.dismiss}
+              onClose={strip.close}
               panel={strip.panel}
+              rest={{ onAsk: strip.ask, nudge: preview.struggling, shortcut }}
+            />
+          </div>
+
+          {/* Out of the way while the video plays, unless the coach points at it; pointing at it opens it, so
+              there is something to see. */}
+          {(!video || pointedAtConsole) && (
+            <ConsolePanel
+              logs={[...logs, ...stoppedLines]}
+              open={consoleOpen || pointedAtConsole}
+              onToggle={() => setConsoleOpen((o) => !o)}
+              className={dim('console')}
+            />
+          )}
+          {strip.timeline && (
+            <CoachTimeline
+              tour={strip.timeline}
+              captions={strip.captions}
+              onCaptions={strip.toggleCaptions}
               onShowApp={onShowApp}
             />
           )}
-
-          {/* The coach pointing at the Console opens it, so there is something to see. */}
-          <ConsolePanel
-            logs={[...logs, ...stoppedLines]}
-            open={consoleOpen || (touring && pointer?.focus === 'console')}
-            onToggle={() => setConsoleOpen((o) => !o)}
-            className={dim('console')}
-          />
         </div>
       </div>
     </div>

@@ -79,6 +79,11 @@ const DEV = process.env.NODE_ENV === 'development';
 const STAGE = COURSE_INTRO_STEPS;
 const LESSON = COURSE_INTRO_LESSON_STEPS;
 const TOTAL = STAGE.length + LESSON.length;
+/** Where the timeline breaks: the first step of each chapter, across the stage and the lesson screen. Steps of
+ *  one chapter each carry its name, so only a change of name starts a new one. */
+const CHAPTERS = [...STAGE, ...LESSON].flatMap((s, i, all) =>
+  s.chapter && s.chapter !== all[i - 1]?.chapter ? [{ label: s.chapter, index: i }] : [],
+);
 const STEP_IDS = [...STAGE.map((s) => s.id), ...LESSON.map((s) => s.id)];
 
 const MINUTES = Math.max(
@@ -303,6 +308,7 @@ export function useCourseIntro({
   const fired = useRef({ run: '', n: 0 });
   const runKey = intro.runKey;
   const cue = intro.cue;
+  const { cuesFinished } = intro;
   useEffect(() => {
     if (!runKey) return;
     if (fired.current.run !== runKey) {
@@ -311,13 +317,19 @@ export function useCourseIntro({
       bridge.point(step.point ?? null);
     }
     const cues = step.cues ?? [];
+    // Each cue's actions stop the ones before them, so the step's instructor is done when the last cue that
+    // acts has played.
+    const lastActing = cues.findLastIndex((c) => !!c.actions?.length);
     for (let i = fired.current.n; i < Math.min(cue, cues.length); i++) {
       const { actions, point } = cues[i];
-      if (actions) void bridge.run(actions, speed);
+      if (actions) {
+        const played = bridge.run(actions, speed);
+        if (i === lastActing) void played.then(() => cuesFinished(runKey));
+      }
       if (point) bridge.point(point);
     }
     fired.current.n = Math.max(fired.current.n, cue);
-  }, [runKey, cue, step, speed, bridge]);
+  }, [runKey, cue, step, speed, bridge, cuesFinished]);
 
   const appendToAnswer = (text: string) => {
     const at = answerAt.current;
@@ -359,6 +371,7 @@ export function useCourseIntro({
     // for both.
     const closing = answer.actions.find((a) => CLOSING_ACTIONS.includes(a.name));
     const demo = answer.actions.find((a) => a.name === 'demo');
+    coach.expect(answer.sigs);
     const voice = coach.talk(answer.answer);
     stopVoice.current = voice.stop;
     for (const action of answer.actions.filter((a) => a !== closing && a !== demo)) {
@@ -392,7 +405,9 @@ export function useCourseIntro({
     kind: 'courseIntro' as const,
     index,
     total: TOTAL,
-    chapters: [],
+    chapters: CHAPTERS,
+    // Many steps, so its timeline breaks at chapters, not at a step's cue words.
+    marks: [],
     muted,
     rate: speed,
     onBack: () => jumpTo(index - 1),
@@ -437,7 +452,8 @@ export function useCourseIntro({
         run: view.paused || asking ? null : `lesson:${view.index}`,
         cue: view.cue ?? 0,
       };
-  } else if (step.scene) {
+  } else if (step.scene && intro.started) {
+    // Before Play the stage is the poster: the finished app's home screen, not an animation's empty first frame.
     scene = { id: step.scene, run: intro.runKey, cue: intro.cue };
   }
 
@@ -466,11 +482,6 @@ export function useCourseIntro({
               point={asking || view ? undefined : step.point}
               run={appRun}
               onActionsDone={intro.actionsFinished}
-              // Taking the mouse pauses the coach, except on the learner's turn, when that is the point.
-              onTouch={() => {
-                if (view) view.onHardPause();
-                else if (intro.runKey && !intro.yourTurn) intro.pause();
-              }}
               awaiting={view ? undefined : step.await?.tap}
               // Doing their turn while a question is open answers it: the tour carries on.
               onTapped={() => {

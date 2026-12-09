@@ -51,7 +51,7 @@ export type TurnAbout = (typeof TURN_ABOUT)[number];
 
 /** Where a point is: the goal page beside theirs, their page, lines of their code, or an area of the
  *  workspace. */
-const POINT_SHOWS = ['compare', 'theirs', 'code', 'console', 'editor', 'task'] as const;
+const POINT_SHOWS = ['compare', 'theirs', 'code', 'console', 'editor'] as const;
 
 /** The coach's reply, one shape for Help and Submit, as OpenAI's strict mode writes it: every field required,
  *  nullable where a feature or a step doesn't use it, no length limits. Kept raw on the coach's turn and sent
@@ -241,6 +241,9 @@ export interface CourseIntroAskResponse {
   answer: string;
   /** What the coach does in the app while it answers, in order. A closing action, if any, is last. */
   actions: IntroActionCall[];
+  /** Every line the answer may say (the answer, each demo step's line, a closing action's line), each with
+   *  its signature, so the voice route will say it. */
+  sigs: Record<string, string>;
 }
 
 /** Submit on a task the coach grades (`appProject.review`). The server reads the task, its checklist and its

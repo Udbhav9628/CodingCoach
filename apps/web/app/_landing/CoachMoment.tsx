@@ -109,6 +109,10 @@ function subscribeReducedMotion(onChange: () => void) {
   return () => query.removeEventListener('change', onChange);
 }
 
+/** Frames worth holding on: a coach's note, or the pass. Held anywhere else (mid-move, or the reset's
+ *  blank fade), the picture would freeze empty or half-drawn, so it plays on to the next of these. */
+const HOLDABLE: Phase[] = ['page', 'script', 'box', 'pass'];
+
 /** `held`: someone is looking at it closely (hover or focus), or it is off screen, so it holds still. */
 function usePhase(held: boolean): Phase {
   const reduced = useSyncExternalStore(
@@ -118,7 +122,7 @@ function usePhase(held: boolean): Phase {
   );
   const [step, setStep] = useState(STILL);
   useEffect(() => {
-    if (reduced || held) return;
+    if (reduced || (held && HOLDABLE.includes(LOOP[step][0]))) return;
     const timer = window.setTimeout(() => setStep((step + 1) % LOOP.length), LOOP[step][1]);
     return () => window.clearTimeout(timer);
   }, [step, reduced, held]);

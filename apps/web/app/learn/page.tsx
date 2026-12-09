@@ -38,6 +38,20 @@ function LearnPageContent() {
   const tasks = currentTopic.exercises ?? [];
   const lessonNumber = playableTopics.indexOf(currentTopic) + 1;
   const crumbs: [string, string] = ['HTML', `Lesson ${lessonNumber} · ${currentTopic.title}`];
+  // The lessons there are so far. The whole roadmap joins this once it is built.
+  const outline = {
+    stages: [
+      {
+        title: 'HTML',
+        lessons: playableTopics.map((t, i) => ({
+          label: `Lesson ${i + 1} · ${t.title}`,
+          href: topicPath(t.id),
+          current: t === currentTopic,
+        })),
+      },
+    ],
+    onOpen: (href: string) => router.push(href),
+  };
   const currentTask: TopicTask | undefined = tasks[0];
   const project = useProjectFiles(currentTask);
   const review = useSubmitReview({ topic: currentTopic, task: currentTask });
@@ -74,6 +88,7 @@ function LearnPageContent() {
           <AppWorkspace
             key={currentTask?.id}
             crumbs={crumbs}
+            outline={outline}
             files={introSpace?.files ?? project.files}
             originalFiles={introSpace?.files ?? appProject.files}
             onFilesChange={introSpace?.edit ?? project.edit}
@@ -86,6 +101,8 @@ function LearnPageContent() {
             tour={lessonTour}
             onReplayTour={appProject.tour && !project.coachOn ? project.replayTour : undefined}
             onTask={!introSpace ? project.playBrief : undefined}
+            onCloseTask={project.closeTask}
+            goalPage={appProject.review?.target}
             // The course intro's page updates once the coach has finished writing, the way saving does; a
             // lesson's tour shows its typing live.
             followTyping={!introSpace && !!lessonTour?.typing}

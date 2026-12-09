@@ -39,6 +39,9 @@ export interface TourView {
   /** The last step has been said: what's left on screen is theirs to act on. */
   over: boolean;
   chapters: { label: string; index: number }[];
+  /** The step's cue words, each with where it falls in the spoken line (0 to 1): the points a one-step
+   *  walkthrough's timeline breaks at. */
+  marks: { label: string; at: number }[];
   yourTurn: boolean;
   /** The step's question, while it waits for an answer: the options, the ones already found wrong, and the
    *  pick. */

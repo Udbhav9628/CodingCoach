@@ -748,10 +748,13 @@ const route = () => {
 const go = (view) => { if (location.hash === "#" + view) route(); else location.hash = view; };
 
 // The sample has no AI: it always writes the same questions, after a short wait like the real one.
+// Kept so a reset can cancel it: questions written after the screen was reset would close an edit the coach
+// had just opened, or pull the screen back to review.
+let writing;
 const write = (count, then) => {
   generating = true;
   route();
-  setTimeout(() => {
+  writing = setTimeout(() => {
     generating = false;
     quiz.questions = copy(QUESTIONS.slice(0, count));
     editing = null;
@@ -894,10 +897,12 @@ const perform = async (a, speed, id) => {
   // answering every question on screen.
   if (a.do === "finish") { player.answers = AMAN.slice(); finished = true; go("result"); return; }
   const el = await moveTo(a.on || a.into, speed);
-  if (!el || a.do === "hover") return;
-  if (a.do === "click") { ripple(); await sleep(160 / speed); el.click(); await sleep(260 / speed); }
+  // A run stopped while the cursor was on its way (the step moved on, or it paused) must not act on the
+  // screen the next step set up: a late click there once took the app back to Make a quiz.
+  if (!el || a.do === "hover" || id !== runId) return;
+  if (a.do === "click") { ripple(); await sleep(160 / speed); if (id !== runId) return; el.click(); await sleep(260 / speed); }
   // Pasted, not typed: the cursor goes to the box, and the whole text lands at once.
-  if (a.do === "paste") { ripple(); await sleep(200 / speed); setValue(el, a.text); await sleep(300 / speed); }
+  if (a.do === "paste") { ripple(); await sleep(200 / speed); if (id !== runId) return; setValue(el, a.text); await sleep(300 / speed); }
   if (a.do === "type") {
     el.classList.add("__active");
     setValue(el, "");
@@ -921,6 +926,7 @@ const reset = (view) => {
   finished = false;
   editing = null;
   generating = false;
+  clearTimeout(writing);
   showAll = false;
   if (view === "question") { player.answers = AMAN.slice(0, 3); step = 3; }
   if (view === "result") { player.answers = AMAN.slice(); finished = true; }

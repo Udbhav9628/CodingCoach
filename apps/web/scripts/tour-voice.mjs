@@ -62,6 +62,8 @@ for (const topic of playableTopics.filter((t) => wants(t.id))) {
 if (wants('intro')) {
   for (const step of COURSE_INTRO_STEPS) {
     clips.push({ id: step.id, voice: step.voice, cues: [] });
+    // The learner's turn, said again more plainly when they haven't taken it.
+    if (step.await) clips.push({ id: `${step.id}.nudge`, voice: step.await.nudge, cues: [] });
   }
   COURSE_INTRO_LESSON_STEPS.forEach(addTourStep);
 }

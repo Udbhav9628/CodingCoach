@@ -2,72 +2,47 @@
 
 import { SUBMIT_LABEL } from '@coding-coach/content';
 import { Button, FOCUS_RING, Tooltip } from '@coding-coach/ui';
-import {
-  CoachHeaderButton,
-  LessonHeader,
-  type CourseIntro,
-  type TourView,
-} from '@coding-coach/coach';
+import { LessonHeader, type CourseIntro, type Outline, type TourView } from '@coding-coach/coach';
 
 interface Props {
   /** Where the learner is, broadest first. */
   crumbs: string[];
+  /** The lessons there are, opened from the breadcrumb. */
+  outline?: Outline;
   courseIntro?: CourseIntro;
   tour?: TourView;
   /** Task: the coach says the task again. */
   onTask?: () => void;
-  coach: { state: 'idle' | 'nudge' | 'resume'; shortcut: string; onClick: () => void };
   submit: { onClick: () => void; checking: boolean; disabled: boolean; className: string };
 }
 
-/** The workspace's header: where the learner is, the walkthrough's progress and chapters, Task, the coach
- *  button and Submit. */
-export function WorkspaceHeader({ crumbs, courseIntro, tour, onTask, coach, submit }: Props) {
-  // The walkthrough counts steps.
-  const progress = courseIntro
+/** The workspace's header: where the learner is, Task, and Submit. The coach floats at the bottom, and the
+ *  walkthrough's progress is its timeline there. */
+export function WorkspaceHeader({ crumbs, outline, courseIntro, tour, onTask, submit }: Props) {
+  // The course intro and the task said again are skipped from here, out of the player's controls.
+  const skip = courseIntro
     ? {
-        value: (courseIntro.tour.index + 1) / courseIntro.tour.total,
-        label: `Intro · ${courseIntro.tour.index + 1} of ${courseIntro.tour.total}`,
+        label: 'Skip this tour of the finished app and start Lesson 1',
+        onClick: courseIntro.tour.onSkip,
       }
-    : tour
-      ? { value: (tour.index + 1) / tour.total, label: `${tour.index + 1} of ${tour.total} steps` }
+    : tour?.kind === 'brief' && tour.started
+      ? { label: 'Skip the task and go back to your page', onClick: tour.onSkip }
       : undefined;
-
   return (
     <LessonHeader
       crumbs={crumbs}
-      progress={progress}
+      outline={outline}
       onTask={!tour && !courseIntro ? onTask : undefined}
-      chapters={
-        !courseIntro && tour && tour.started && tour.chapters.length > 1
-          ? {
-              list: tour.chapters.map((c) => ({ label: c.label, first: c.index })),
-              active:
-                [...tour.chapters].reverse().find((c) => c.index <= tour.index)?.label ??
-                tour.chapters[0].label,
-              onSeek: tour.onChapter,
-            }
-          : undefined
-      }
       actions={
         <>
-          {/* A quiet way out of the course intro: there for whoever needs it, never inviting. Kept out of the
-              coach strip, where it read as one more "next step" control. */}
-          <CoachHeaderButton
-            state={coach.state}
-            shortcut={coach.shortcut}
-            onClick={coach.onClick}
-          />
-          {courseIntro && (
-            <Tooltip
-              label="Skip this tour of the finished app and start Lesson 1"
-              side="bottom"
-              align="end"
-            >
+          {/* A quiet way out: there for whoever needs it, never inviting. Kept out of the player's controls,
+              where it read as one more "next step" control. */}
+          {skip && (
+            <Tooltip label={skip.label} side="bottom" align="end">
               <button
                 type="button"
-                onClick={courseIntro.tour.onSkip}
-                className={`h-8 rounded-input px-2 text-small text-muted transition-colors hover:text-ink ${FOCUS_RING}`}
+                onClick={skip.onClick}
+                className={`h-7 rounded-input px-2 text-small text-code-text-muted transition-colors hover:text-code-text ${FOCUS_RING}`}
               >
                 Skip
               </button>
@@ -83,8 +58,8 @@ export function WorkspaceHeader({ crumbs, courseIntro, tour, onTask, coach, subm
                 align="end"
               >
                 <Button
-                  size="sm"
-                  className="h-8"
+                  variant="onDark"
+                  size="xs"
                   onClick={submit.onClick}
                   disabled={submit.disabled}
                 >

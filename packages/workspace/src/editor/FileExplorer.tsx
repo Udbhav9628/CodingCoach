@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { FOCUS_RING, IconButton, LockIcon } from '@coding-coach/ui';
 import type { PreviewFile } from '@coding-coach/sandbox';
 import { FileIcon } from './FileIcon';
-import { NEW_FILE, PANE_LABEL } from '../constants';
+import { NEW_FILE, PANE_BAR, PANE_LABEL } from '../constants';
 
 /** A file's name and its ending: `index` and `.html`. */
 const splitName = (name: string) => {
@@ -38,7 +38,7 @@ export function FileExplorer({
       data-tour="explorer"
       className={`flex w-44 shrink-0 flex-col border-r border-code-line ${className}`}
     >
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-code-line px-3">
+      <div className={`${PANE_BAR} items-center justify-between px-3`}>
         <span className={PANE_LABEL}>Files</span>
         {canAdd && (
           <IconButton
@@ -47,7 +47,7 @@ export function FileExplorer({
             align="end"
             data-tour="newFile"
             onClick={onNewFile}
-            className={`grid size-6 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`}
+            className={`grid size-5 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`}
           >
             <span aria-hidden className="text-body leading-none">
               +

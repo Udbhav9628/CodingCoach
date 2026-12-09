@@ -26,7 +26,7 @@ interface Args {
   frameRef: RefObject<HTMLIFrameElement | null>;
   /** The saved page, as the preview shows it. */
   files: PreviewFile[];
-  /** The files as typed, saved or not: the strip left open after a Submit closes on their first edit. */
+  /** The files as typed, saved or not: a question waits while they differ from the saved page. */
   draft: PreviewFile[];
   /** The task Submit grades. Absent when there is nothing to submit. */
   task?: { topicId: string; taskId: string };
@@ -50,8 +50,6 @@ type HelpScript = {
   id: string;
   steps: TourStep[];
   ask?: HelpAsk;
-  /** A Submit's walkthrough: when it ends, its last line stays up until they edit. */
-  review?: boolean;
   /** Steps are still streaming in. */
   more?: boolean;
   voices: ReplyVoices;
@@ -114,12 +112,6 @@ export function useCoachHelp({
   const unsaved = !sameFiles(draft, files);
   // Saved some other way (⌘S, Submit): nothing left to ask about.
   if (unsavedAsk && !unsaved) setUnsavedAsk(null);
-  // The files when a Submit's walkthrough ended: the strip stays open on its last line until these change.
-  const [held, setHeld] = useState<PreviewFile[] | null>(null);
-  if (held && draft !== held) {
-    setHeld(null);
-    setOpen(false);
-  }
   const draftRef = useRef(draft);
   // Read when the screen is sent, which for a Submit is after its page has reloaded: never this render's.
   const errorRef = useRef(error);
@@ -185,7 +177,6 @@ export function useCoachHelp({
     playing.current = id;
     setScript({ id, ...answer });
     setOpen(false);
-    setHeld(null);
   };
 
   /** Ends the answer on screen. One still streaming in is given up: nothing more of it is asked for or said,
@@ -211,7 +202,6 @@ export function useCoachHelp({
     run: (onEvent: (event: ReplyEvent) => void, signal: AbortSignal) => Promise<boolean>,
     mine: number,
     voices: ReplyVoices,
-    review: boolean,
   ): Promise<Streamed | null> {
     streaming.current?.stop.abort();
     streaming.current?.voices.abort();
@@ -235,9 +225,8 @@ export function useCoachHelp({
       }
       setPending(null);
       playing.current = id;
-      setScript({ id, steps: now, review, more: true, voices });
+      setScript({ id, steps: now, more: true, voices });
       setOpen(false);
-      setHeld(null);
     }, stop.signal);
     if (mine !== latest.current) return null;
     if (streaming.current?.stop === stop) streaming.current = null;
@@ -262,9 +251,9 @@ export function useCoachHelp({
       onAppend: () => {},
       onReset: () => {},
       onDone: () => {
-        if (script?.review) setHeld(draftRef.current);
         endScript();
-        setOpen(true);
+        // Done with the answer: the coach goes back to rest, the pill alone, not to asking again.
+        setOpen(false);
       },
     },
     { kind: 'help', runId: script?.id, more: !!script?.more, voices: script?.voices },
@@ -332,7 +321,6 @@ export function useCoachHelp({
       (onEvent, signal) => streamCoachHelp(request, onEvent, signal),
       mine,
       voices,
-      false,
     );
     if (!answer) return;
     setPending(null);
@@ -376,7 +364,6 @@ export function useCoachHelp({
     const voices = new ReplyVoices();
     // A Submit takes over from whatever the coach was saying.
     endScript();
-    setHeld(null);
     setFailed(null);
     setPending({});
     setOpen(true);
@@ -395,7 +382,6 @@ export function useCoachHelp({
       (onEvent, signal) => streamSubmitReview(request, onEvent, signal),
       mine,
       voices,
-      true,
     );
 
     if (!verdict) return null;
@@ -427,14 +413,13 @@ export function useCoachHelp({
       setOpen(false);
       // A note on a pass is said first, and nothing waits under it; the lesson celebrates once it ends.
       if (playing.current === verdict.id) {
-        setScript((s) => (s?.id === verdict.id ? { ...s, review: false } : s));
         await new Promise<void>((resolve) => {
           afterScript.current = resolve;
         });
       }
       return true;
     }
-    lastAnswer.current = { steps: verdict.steps, ask, review: true, voices };
+    lastAnswer.current = { steps: verdict.steps, ask, voices };
     return false;
   }
 

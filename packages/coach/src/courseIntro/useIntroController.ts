@@ -17,7 +17,8 @@ import {
   type IntroToolName,
   type IntroToolResult,
 } from '@coding-coach/ai';
-import { holdFor, speak } from '../tour/speak';
+import { holdFor } from '../tour/holdFor';
+import { ReplyVoices, setReplyVoiceMuted } from '../tour/replyVoices';
 import { SPEEDS } from '../shell/constants';
 import type { FrameBridge } from './frameBridge';
 import { SCREEN_DRAW_MS } from './constants';
@@ -134,6 +135,8 @@ export function useIntroController(deps: Deps) {
   const [activity] = useState(() => new ActivityLog());
   // Ends the demo playing now, if any: its voice, its cursor and the steps still to come.
   const stopDemo = useRef(() => {});
+  // The voices of the answer being given: every line it may say, asked for as soon as the answer arrives.
+  const voices = useRef<{ lines: Set<string>; voices: ReplyVoices } | null>(null);
   const { log } = activity;
 
   const { bridge, intro } = deps;
@@ -187,24 +190,42 @@ export function useIntroController(deps: Deps) {
     return { visible: after.visible, note: `Switched to the ${target.view} screen.` };
   };
 
-  /** Says a line in the coach's voice (or holds for as long as it would take, when muted). */
+  /** A new answer's lines, each with the signature the server gave it, so the voice route will say them.
+   *  Their voices start arriving now, so each is ready by the time it is said. */
+  const expect = (sigs: Record<string, string>) => {
+    voices.current?.voices.abort();
+    setReplyVoiceMuted(latest.current.intro.muted);
+    const next = new ReplyVoices();
+    for (const [line, sig] of Object.entries(sigs)) next.add(line, line, sig);
+    voices.current = { lines: new Set(Object.keys(sigs)), voices: next };
+  };
+
+  /** Says a line in the coach's voice. Muted, or with no voice for it, it holds in the caption for as long as
+   *  it would take to say. */
   const talk = (line: string) => {
     const { intro: now } = latest.current;
+    const current = voices.current;
     let stop = () => {};
     const done = new Promise<void>((resolve) => {
-      if (now.muted) {
+      if (now.muted || !current?.lines.has(line)) {
         const id = setTimeout(resolve, holdFor(line) / now.speed);
         stop = () => {
           clearTimeout(id);
           resolve();
         };
-      } else {
-        const end = speak(line, resolve, { rate: now.speed });
-        stop = () => {
-          end();
-          resolve();
-        };
+        return;
       }
+      const playback = current.voices.play(line, {
+        onStart: () => {},
+        onLoading: () => {},
+        onEnd: resolve,
+        onBlocked: () => {},
+        onLost: () => {},
+      });
+      stop = () => {
+        playback.stop();
+        resolve();
+      };
     });
     return { done, stop };
   };
@@ -383,5 +404,5 @@ export function useIntroController(deps: Deps) {
     };
   };
 
-  return { call, context, talk, stopDemo: () => stopDemo.current() };
+  return { call, context, expect, talk, stopDemo: () => stopDemo.current() };
 }

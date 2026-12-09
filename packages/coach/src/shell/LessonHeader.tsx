@@ -12,66 +12,44 @@ import {
 } from '@coding-coach/ui';
 import { usePopover } from './usePopover';
 
-/** A chapter in the menu: the step it starts on. */
-interface ChapterItem {
+/** A lesson in the outline, with where it lives. */
+export interface OutlineLesson {
   label: string;
-  first: number;
+  href: string;
+  current: boolean;
+}
+
+/** The course so far, by stage: what the breadcrumb opens. */
+export interface Outline {
+  stages: { title: string; lessons: OutlineLesson[] }[];
+  onOpen: (href: string) => void;
 }
 
 interface Props {
   /** Where the learner is, broadest first. The last one is the current screen. */
   crumbs: string[];
-  /** How far along: 0 to 1, with what it counts ("2 of 5 steps"). */
-  progress?: { value: number; label: string };
+  /** The lessons there are, opened from the breadcrumb. */
+  outline?: Outline;
   /** Task: the coach says the task again. */
   onTask?: () => void;
-  /** Chapters to jump between, with the one playing now. */
-  chapters?: { list: ChapterItem[]; active: string; onSeek: (stepIndex: number) => void };
   /** The way out or back, at the right end. */
   actions?: ReactNode;
 }
 
-/** The lesson workspace's only navigation, in the 48px workspace header so the code and the page keep the
- *  height: where you are, the chapters to jump between, how far along you are, and the way out. */
-export function LessonHeader({ crumbs, progress, onTask, chapters, actions }: Props) {
+/** The lesson workspace's only navigation, in a thin, dark header the colour of the editor, so the code
+ *  keeps the height and the eye: where you are (which opens the lessons there are), Task, and the way out. How far along the
+ *  walkthrough is lives in its timeline at the bottom. */
+export function LessonHeader({ crumbs, outline, onTask, actions }: Props) {
   return (
-    <header className="flex h-12 shrink-0 items-center gap-3 border-b border-line px-3 sm:gap-4 sm:px-4">
-      <span className="flex items-center gap-2 text-small font-semibold">
-        <LogoMark size="md" />
+    <header className="flex h-10 shrink-0 items-center gap-3 border-b border-code-line bg-code-bg px-3 text-code-text">
+      <span className="flex items-center gap-2 text-small font-medium text-code-text-muted">
+        <LogoMark size="sm" />
         <span className="hidden sm:inline">{SITE_NAME}</span>
       </span>
-      <span aria-hidden className="hidden h-6 w-px bg-line sm:block" />
-      <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-        <ol className="flex min-w-0 items-center gap-2 text-small">
-          {crumbs.map((crumb, i) => {
-            const last = i === crumbs.length - 1;
-            return (
-              // A phone has room for where you are, not the path to it.
-              <li
-                key={crumb}
-                className={`min-w-0 items-center gap-2 ${last ? 'flex' : 'hidden sm:flex'}`}
-              >
-                {i > 0 && (
-                  <ChevronRightIcon
-                    className="hidden size-4 shrink-0 text-muted sm:block"
-                    aria-hidden
-                  />
-                )}
-                <span
-                  aria-current={last ? 'page' : undefined}
-                  className={last ? 'truncate font-medium text-ink' : 'shrink-0 text-secondary'}
-                >
-                  {crumb}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+      <span aria-hidden className="hidden h-4 w-px bg-code-line sm:block" />
+      <nav aria-label="Breadcrumb" className="flex min-w-0 flex-1">
+        {outline ? <OutlineMenu crumbs={crumbs} outline={outline} /> : <Crumbs crumbs={crumbs} />}
       </nav>
-
-      {chapters && <ChapterMenu {...chapters} />}
-
-      {progress && <Progress {...progress} />}
 
       {onTask && <TaskButton onClick={onTask} />}
 
@@ -80,79 +58,88 @@ export function LessonHeader({ crumbs, progress, onTask, chapters, actions }: Pr
   );
 }
 
-function ChapterMenu({
-  list,
-  active,
-  onSeek,
-}: {
-  list: ChapterItem[];
-  active: string;
-  onSeek: (stepIndex: number) => void;
-}) {
+function Crumbs({ crumbs }: { crumbs: string[] }) {
+  return (
+    <ol className="flex min-w-0 items-center gap-2 text-small">
+      {crumbs.map((crumb, i) => {
+        const last = i === crumbs.length - 1;
+        return (
+          // A phone has room for where you are, not the path to it.
+          <li
+            key={crumb}
+            className={`min-w-0 items-center gap-2 ${last ? 'flex' : 'hidden sm:flex'}`}
+          >
+            {i > 0 && (
+              <ChevronRightIcon
+                className="hidden size-3.5 shrink-0 text-code-text-muted sm:block"
+                aria-hidden
+              />
+            )}
+            <span
+              aria-current={last ? 'page' : undefined}
+              className={last ? 'truncate text-code-text' : 'shrink-0 text-code-text-muted'}
+            >
+              {crumb}
+            </span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+/** The breadcrumb as a button: it opens the course so far, the way a course player's outline does. */
+function OutlineMenu({ crumbs, outline }: { crumbs: string[]; outline: Outline }) {
   const { open, setOpen, ref } = usePopover();
   return (
-    <div ref={ref} className="relative">
+    <div ref={ref} className="relative min-w-0">
       <button
         type="button"
         aria-expanded={open}
         aria-haspopup="menu"
         onClick={() => setOpen(!open)}
-        className={`flex h-9 items-center gap-1.5 rounded-button px-3 text-small text-ink hover:bg-subtle ${FOCUS_RING}`}
+        className={`-ml-2 flex h-7 min-w-0 max-w-full items-center gap-1 rounded-input px-2 transition-colors hover:bg-code-hover ${FOCUS_RING}`}
       >
-        <span className="text-secondary">Chapter</span>
-        <span className="font-medium">{active}</span>
-        <ChevronDownIcon className="size-4" aria-hidden />
+        <Crumbs crumbs={crumbs} />
+        <ChevronDownIcon className="size-3.5 shrink-0 text-code-text-muted" aria-hidden />
       </button>
       {open && (
-        <ul
+        <div
           role="menu"
-          className="absolute right-0 top-full z-30 mt-2 w-72 rounded-card border border-line bg-paper py-2 shadow-dropdown"
+          className="absolute left-0 top-full z-30 mt-1 w-80 rounded-card border border-code-line bg-code-hover py-2 shadow-float"
         >
-          {list.map((chapter) => {
-            const current = chapter.label === active;
-            return (
-              <li key={chapter.label} role="none">
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    onSeek(chapter.first);
-                    setOpen(false);
-                  }}
-                  className={`flex w-full items-center gap-3 border-l-2 px-4 py-2 text-left text-small hover:bg-subtle ${FOCUS_RING} ${
-                    current
-                      ? 'border-progress font-semibold text-ink'
-                      : 'border-transparent text-secondary'
-                  }`}
-                >
-                  {chapter.label}
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+          {outline.stages.map((stage) => (
+            <div key={stage.title} role="group" aria-label={stage.title}>
+              <p className="px-4 pb-1 pt-1 text-caption font-semibold text-code-text-muted">
+                {stage.title}
+              </p>
+              <ul>
+                {stage.lessons.map((lesson) => (
+                  <li key={lesson.href} role="none">
+                    <a
+                      role="menuitem"
+                      href={lesson.href}
+                      aria-current={lesson.current ? 'page' : undefined}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        setOpen(false);
+                        if (!lesson.current) outline.onOpen(lesson.href);
+                      }}
+                      className={`flex items-center gap-3 border-l-2 px-4 py-2 text-small hover:bg-code-bg ${FOCUS_RING} ${
+                        lesson.current
+                          ? 'border-progress font-medium text-code-text'
+                          : 'border-transparent text-code-text-muted hover:text-code-text'
+                      }`}
+                    >
+                      <span className="min-w-0 flex-1 truncate">{lesson.label}</span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
       )}
-    </div>
-  );
-}
-
-function Progress({ value, label }: NonNullable<Props['progress']>) {
-  return (
-    <div className="flex items-center gap-3">
-      <span
-        role="progressbar"
-        aria-label="Progress"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(value * 100)}
-        className="block h-1.5 w-16 overflow-hidden rounded-full bg-subtle sm:w-32"
-      >
-        <span
-          className="block h-full rounded-full bg-progress transition-[width] duration-300"
-          style={{ width: `${Math.min(1, value) * 100}%` }}
-        />
-      </span>
-      <span className="hidden text-small tabular-nums text-secondary sm:inline">{label}</span>
     </div>
   );
 }
@@ -165,9 +152,9 @@ function TaskButton({ onClick }: { onClick: () => void }) {
         type="button"
         data-tour="task"
         onClick={onClick}
-        className={`flex h-8 items-center gap-2 rounded-button border border-line bg-paper px-3 text-small font-medium text-ink transition-colors hover:bg-subtle ${FOCUS_RING}`}
+        className={`flex h-7 items-center gap-1.5 rounded-input px-2 text-small text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`}
       >
-        <TargetIcon className="size-4" aria-hidden />
+        <TargetIcon className="size-3.5" aria-hidden />
         Task
       </button>
     </Tooltip>
