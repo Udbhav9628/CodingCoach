@@ -18,6 +18,7 @@ import {
   type IntroContext,
 } from '@coding-coach/ai';
 import { track } from '@coding-coach/analytics';
+import { ensureSignedIn } from '@coding-coach/data';
 import { formatContent } from '../shell/speechText';
 import type { PreviewFile } from '@coding-coach/sandbox';
 import type { TourView } from '../tour/types';
@@ -141,6 +142,10 @@ export function useCourseIntro({
 }): CourseIntro {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  // What is typed in the ask box, so a question is put back when they close the sign-in ask.
+  const [draft, setDraft] = useState('');
+  // Waiting on the learner to sign in before a question goes.
+  const signingIn = useRef(false);
   const [failed, setFailed] = useState(false);
   // Development only: the actions the browser rejected in the latest answer, with why and the input sent.
   const [rejected, setRejected] = useState<{ name: string; note: string; input: string }[]>([]);
@@ -149,6 +154,13 @@ export function useCourseIntro({
   const [speed, setSpeed] = useState(NORMAL_SPEED);
   const [muted, setMuted] = useState(false);
   const [phase, setPhase] = useState<'stage' | 'lesson'>('stage');
+  // The page keeps this hook after the intro ends, so ending it must silence both parts itself; a skipped
+  // intro's voice otherwise carried on over the lesson.
+  const [ended, setEnded] = useState(false);
+  const end = (startLesson: boolean) => {
+    setEnded(true);
+    onDone(startLesson);
+  };
   const [lessonStart, setLessonStart] = useState(0);
   // The finished app over the lesson screen's preview, for a demo the coach is showing there.
   const [demoing, setDemoing] = useState(false);
@@ -172,7 +184,7 @@ export function useCourseIntro({
   // lets the part that is ending stop its voice before the one starting speaks.
   const lesson = useTour(
     LESSON,
-    phase === 'lesson',
+    phase === 'lesson' && !ended,
     {
       onCreate: () => {},
       onAppend: (name, text, at) =>
@@ -180,7 +192,7 @@ export function useCourseIntro({
           prev.map((f) => (f.name === name ? { ...f, content: typeInto(f.content, text, at) } : f)),
         ),
       onReset: () => setRebuild(true),
-      onDone: (complete) => onDone(complete),
+      onDone: end,
       onApply: (name, from, to) => {
         const next = filesRef.current.map((f) =>
           f.name === name ? { ...f, content: f.content.replace(from, to) } : f,
@@ -196,7 +208,7 @@ export function useCourseIntro({
       hold: asking,
     },
   );
-  const intro = useIntroPlayer(STAGE, asking || phase === 'lesson', { speed, muted });
+  const intro = useIntroPlayer(STAGE, asking || phase === 'lesson' || ended, { speed, muted });
 
   useEffect(() => {
     filesRef.current = files;
@@ -287,7 +299,7 @@ export function useCourseIntro({
     intro: playback,
     bridge,
     leaveAsk,
-    onDone,
+    onDone: end,
     watching,
     onDemoLine: (line) => appendToAnswer(` ${line}`),
     showApp: async () => {
@@ -338,7 +350,15 @@ export function useCourseIntro({
 
   const ask = async (question: string) => {
     const text = question.trim();
-    if (!text || busy) return;
+    if (!text || busy || signingIn.current) return;
+    // An answer is a model call, so it needs them signed in.
+    signingIn.current = true;
+    const signedIn = await ensureSignedIn();
+    signingIn.current = false;
+    if (!signedIn) {
+      setDraft(text);
+      return;
+    }
     // A new question cuts off whatever the coach was still saying or showing, and its ring.
     stopVoice.current();
     coach.stopDemo();
@@ -417,9 +437,9 @@ export function useCourseIntro({
     onRate: setSpeed,
     onSkip: () => {
       leaveAsk();
-      onDone(false);
+      end(false);
     },
-    onFinish: () => onDone(true),
+    onFinish: () => end(true),
   };
 
   const tour: TourView = view
@@ -555,6 +575,8 @@ export function useCourseIntro({
         autoFocus
         busy={busy}
         placeholder="Ask about the app or what you'll learn"
+        value={draft}
+        onChange={setDraft}
         onEscape={() => leaveAsk()}
         onAsk={(q) => void ask(q)}
       />
@@ -588,6 +610,7 @@ export function useCourseIntro({
     panel,
     replay: () => {
       leaveAsk();
+      setEnded(false);
       setPhase('stage');
       intro.replay();
       intro.start();

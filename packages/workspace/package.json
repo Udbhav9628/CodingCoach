@@ -16,7 +16,8 @@
     "@coding-coach/ui": "*",
     "@coding-coach/sandbox": "*",
     "@coding-coach/coach": "*",
-    "@coding-coach/content": "*"
+    "@coding-coach/content": "*",
+    "@coding-coach/data": "*"
   },
   "peerDependencies": {
     "react": "*",

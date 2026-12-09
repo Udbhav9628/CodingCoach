@@ -13,6 +13,7 @@ import {
   voiceSigned,
 } from '@coding-coach/ai/server';
 import { DISTINCT_ID_HEADER } from '@coding-coach/analytics';
+import { signedInUserId } from '@coding-coach/data/server';
 import { NextResponse } from 'next/server';
 import type { z } from 'zod';
 
@@ -110,9 +111,13 @@ export async function POST(req: Request, { params }: { params: Promise<{ feature
   const featureName = (await params).feature;
   const handler = FEATURES[featureName];
   if (!handler) return NextResponse.json({ error: 'Unknown AI feature' }, { status: 404 });
+  // Every feature here spends the model's key, so each one needs a signed-in learner. The browser asks
+  // them to sign in before it calls; this stops anything that calls without asking.
+  const userId = await signedInUserId();
+  if (!userId) return NextResponse.json({ error: 'Sign in to use the coach' }, { status: 401 });
 
   const body = await req.json().catch(() => null);
-  const distinctId = req.headers.get(DISTINCT_ID_HEADER) ?? 'anonymous';
+  const distinctId = req.headers.get(DISTINCT_ID_HEADER) ?? userId;
   try {
     return await handler(body, distinctId, req.signal);
   } catch (error) {

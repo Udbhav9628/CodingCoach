@@ -15,7 +15,9 @@ import {
   CelebrationMoment,
   draftKey,
   useProjectFiles,
+  type LessonPart,
 } from '@coding-coach/workspace';
+import { LESSON_PART_LABELS, PART_PARAM } from '@/app/constants';
 import { useIsMobile } from '@/app/learn/useIsMobile';
 import { useLearnIntro } from '@/app/learn/useLearnIntro';
 import { useSubmitReview } from '@/app/learn/useSubmitReview';
@@ -37,28 +39,50 @@ function LearnPageContent() {
   const currentTopic = findTopic(topicIdParam) ?? playableTopics[0];
   const tasks = currentTopic.exercises ?? [];
   const lessonNumber = playableTopics.indexOf(currentTopic) + 1;
-  const crumbs: [string, string] = ['HTML', `Lesson ${lessonNumber} · ${currentTopic.title}`];
-  // The lessons there are so far. The whole roadmap joins this once it is built.
+  const currentTask: TopicTask | undefined = tasks[0];
+  const project = useProjectFiles(currentTask);
+  const review = useSubmitReview({ topic: currentTopic, task: currentTask });
+  const lessonLabel = `Lesson ${lessonNumber} · ${currentTopic.title}`;
+  const currentPart: LessonPart = project.tourOn ? 'tour' : 'task';
+  const crumbs = ['HTML', lessonLabel, LESSON_PART_LABELS[currentPart]];
+
+  // The current lesson switches part in place; another lesson opens on the part picked.
+  const openPart = (topicId: string, part: LessonPart) => {
+    if (topicId !== currentTopic.id) {
+      router.push(`${topicPath(topicId)}&${PART_PARAM}=${part}`);
+      return;
+    }
+    if (part === 'tour') project.replayTour();
+    else if (project.tourOn) project.coachView?.onSkip();
+    else project.closeTask();
+  };
+  // The lessons there are so far, each with its parts. The whole roadmap joins this once it is built.
   const outline = {
     stages: [
       {
         title: 'HTML',
         lessons: playableTopics.map((t, i) => ({
           label: `Lesson ${i + 1} · ${t.title}`,
-          href: topicPath(t.id),
           current: t === currentTopic,
+          parts: (['tour', 'task'] as const)
+            .filter((part) => part === 'task' || t.exercises?.[0]?.appProject?.tour)
+            .map((part) => ({
+              label: LESSON_PART_LABELS[part],
+              current: t === currentTopic && part === currentPart,
+              onOpen: () => openPart(t.id, part),
+            })),
         })),
       },
     ],
-    onOpen: (href: string) => router.push(href),
   };
-  const currentTask: TopicTask | undefined = tasks[0];
-  const project = useProjectFiles(currentTask);
-  const review = useSubmitReview({ topic: currentTopic, task: currentTask });
 
+  const partParam = searchParams.get(PART_PARAM);
   useEffect(() => {
-    project.openTask(currentTask);
+    const part = partParam === 'tour' || partParam === 'task' ? partParam : undefined;
+    project.openTask(currentTask, part);
     review.startTimers();
+    // Taken once: a reload then opens the lesson the usual way, not on the part picked.
+    if (part) router.replace(topicPath(currentTopic.id));
     // openTask reads storage for this task. Re-running it whenever `project` changes would restart the tour.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTask]);
@@ -118,7 +142,7 @@ function LearnPageContent() {
       </div>
     );
   } else if (isMobile && appProject) {
-    stageContent = <DesktopOnlyNotice label={crumbs[1]} path={topicPath(currentTopic.id)} />;
+    stageContent = <DesktopOnlyNotice label={lessonLabel} path={topicPath(currentTopic.id)} />;
   }
 
   return (

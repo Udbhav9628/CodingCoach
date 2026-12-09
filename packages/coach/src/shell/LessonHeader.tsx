@@ -12,17 +12,23 @@ import {
 } from '@coding-coach/ui';
 import { usePopover } from './usePopover';
 
-/** A lesson in the outline, with where it lives. */
+/** One part of a lesson: its intro (the coach builds the page) or its task (the learner does). */
+export interface OutlinePart {
+  label: string;
+  current: boolean;
+  onOpen: () => void;
+}
+
+/** A lesson in the outline, with its parts under it. */
 export interface OutlineLesson {
   label: string;
-  href: string;
   current: boolean;
+  parts: OutlinePart[];
 }
 
 /** The course so far, by stage: what the breadcrumb opens. */
 export interface Outline {
   stages: { title: string; lessons: OutlineLesson[] }[];
-  onOpen: (href: string) => void;
 }
 
 interface Props {
@@ -115,24 +121,37 @@ function OutlineMenu({ crumbs, outline }: { crumbs: string[]; outline: Outline }
               </p>
               <ul>
                 {stage.lessons.map((lesson) => (
-                  <li key={lesson.href} role="none">
-                    <a
-                      role="menuitem"
-                      href={lesson.href}
-                      aria-current={lesson.current ? 'page' : undefined}
-                      onClick={(e) => {
-                        e.preventDefault();
-                        setOpen(false);
-                        if (!lesson.current) outline.onOpen(lesson.href);
-                      }}
-                      className={`flex items-center gap-3 border-l-2 px-4 py-2 text-small hover:bg-code-bg ${FOCUS_RING} ${
-                        lesson.current
-                          ? 'border-progress font-medium text-code-text'
-                          : 'border-transparent text-code-text-muted hover:text-code-text'
+                  <li key={lesson.label} role="none" className="pb-1">
+                    <p
+                      className={`truncate px-4 py-1.5 text-small ${
+                        lesson.current ? 'font-medium text-code-text' : 'text-code-text-muted'
                       }`}
                     >
-                      <span className="min-w-0 flex-1 truncate">{lesson.label}</span>
-                    </a>
+                      {lesson.label}
+                    </p>
+                    {/* The lesson's parts hang off it, a line down their left like a file tree. */}
+                    <ul className="ml-6 border-l border-code-line">
+                      {lesson.parts.map((part) => (
+                        <li key={part.label} role="none">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            aria-current={part.current ? 'page' : undefined}
+                            onClick={() => {
+                              setOpen(false);
+                              if (!part.current) part.onOpen();
+                            }}
+                            className={`-ml-px flex w-full items-center border-l-2 px-4 py-1.5 text-left text-small hover:bg-code-bg ${FOCUS_RING} ${
+                              part.current
+                                ? 'border-progress font-medium text-code-text'
+                                : 'border-transparent text-code-text-muted hover:text-code-text'
+                            }`}
+                          >
+                            {part.label}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </li>
                 ))}
               </ul>

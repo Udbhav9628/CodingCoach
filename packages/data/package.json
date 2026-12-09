@@ -4,7 +4,8 @@
   "private": true,
   "exports": {
     ".": "./src/index.ts",
-    "./proxy": "./src/supabase/proxy.ts"
+    "./proxy": "./src/supabase/proxy.ts",
+    "./server": "./src/supabase/server.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit --noUnusedLocals --noUnusedParameters"

@@ -3,7 +3,6 @@
 import type { ReactNode, RefObject } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  CloseIcon,
   DockIcon,
   ExpandIcon,
   ExternalLinkIcon,
@@ -48,8 +47,6 @@ interface Props {
   /** The goal page, while the coach compares it with theirs. */
   goalSrcDoc?: string;
   goalFrameRef: RefObject<HTMLIFrameElement | null>;
-  /** Closes the goal page, when it is the task the learner opened. */
-  onCloseGoal?: () => void;
   /** The HTML file the page is built from, shown as its address. */
   pageFile: string;
 }
@@ -78,7 +75,6 @@ export function PreviewPane({
   pages,
   goalSrcDoc,
   goalFrameRef,
-  onCloseGoal,
   pageFile,
 }: Props) {
   const intro = !!courseIntro;
@@ -219,19 +215,7 @@ export function PreviewPane({
                 exit={{ flexGrow: 0 }}
                 transition={PANE_SLIDE}
               >
-                <div className="flex items-center">
-                  <span className={SIDE_LABEL}>Goal</span>
-                  {onCloseGoal && (
-                    <IconButton
-                      label="Close the task (Esc)"
-                      onClick={onCloseGoal}
-                      side="bottom"
-                      className={`mb-1 grid size-5 place-items-center rounded-input text-code-text-muted transition-colors hover:bg-code-hover hover:text-code-text ${FOCUS_RING}`}
-                    >
-                      <CloseIcon className="size-3" />
-                    </IconButton>
-                  )}
-                </div>
+                <span className={SIDE_LABEL}>Goal</span>
                 <div className="relative min-h-0 flex-1 overflow-hidden rounded-card bg-paper">
                   <iframe
                     ref={goalFrameRef}

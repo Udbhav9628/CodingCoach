@@ -5,6 +5,7 @@ import Editor, { type Monaco } from '@monaco-editor/react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FOCUS_RING } from '@coding-coach/ui';
 import { buildSrcDoc, pageFileOf, type PreviewFile } from '@coding-coach/sandbox';
+import { ensureSignedIn } from '@coding-coach/data';
 import {
   CoachFloat,
   CoachTimeline,
@@ -260,6 +261,9 @@ export function AppWorkspace({
 
   const handleSubmit = useCallback(async () => {
     if (checking) return;
+    // The coach grades with a model call, so Submit needs them signed in. Asked before anything changes on
+    // screen: closing the ask leaves the page as it was.
+    if (!(await ensureSignedIn())) return;
     // A forgotten save must never fail a submit: what is typed is what is graded. Saving rebuilds the page,
     // so it is done only when something is unsaved: the wait below can't see a rebuild of the same files.
     if (dirty) setSavedFiles(files);
@@ -377,6 +381,7 @@ export function AppWorkspace({
       courseIntro={courseIntro}
       tour={tour}
       onTask={onTask}
+      onCloseTask={onCloseTask}
       submit={{
         onClick: handleSubmit,
         checking,
@@ -536,7 +541,6 @@ export function AppWorkspace({
               pages={pages}
               goalSrcDoc={goalSrcDoc}
               goalFrameRef={goalFrameRef}
-              onCloseGoal={taskStill ? onCloseTask : undefined}
               pageFile={pageFileOf(applied)?.name ?? 'index.html'}
               courseIntro={courseIntro?.stage ? { stage: courseIntro.stage } : undefined}
               scene={

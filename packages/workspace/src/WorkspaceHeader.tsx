@@ -13,21 +13,45 @@ interface Props {
   tour?: TourView;
   /** Task: the coach says the task again. */
   onTask?: () => void;
+  /** Closes the task the learner opened: the goal page beside theirs. */
+  onCloseTask?: () => void;
   submit: { onClick: () => void; checking: boolean; disabled: boolean; className: string };
 }
 
 /** The workspace's header: where the learner is, Task, and Submit. The coach floats at the bottom, and the
  *  walkthrough's progress is its timeline there. */
-export function WorkspaceHeader({ crumbs, outline, courseIntro, tour, onTask, submit }: Props) {
-  // The course intro and the task said again are skipped from here, out of the player's controls.
+export function WorkspaceHeader({
+  crumbs,
+  outline,
+  courseIntro,
+  tour,
+  onTask,
+  onCloseTask,
+  submit,
+}: Props) {
+  // Every walkthrough is skipped from here, out of the player's controls.
   const skip = courseIntro
     ? {
         label: 'Skip this tour of the finished app and start Lesson 1',
         onClick: courseIntro.tour.onSkip,
       }
-    : tour?.kind === 'brief' && tour.started
-      ? { label: 'Skip the task and go back to your page', onClick: tour.onSkip }
-      : undefined;
+    : tour?.kind === 'build'
+      ? { label: 'Skip the walkthrough and start building', onClick: tour.onSkip }
+      : tour?.kind === 'brief'
+        ? {
+            text: 'Close',
+            label: 'Close the task and go back to your page (Esc)',
+            // Playing, the coach stops talking too.
+            onClick: tour.started ? tour.onSkip : (onCloseTask ?? tour.onSkip),
+          }
+        : undefined;
+  // Nothing to submit while the coach is talking. The lesson's last step shows it, as the coach points at it;
+  // the intro's lesson screen shows it still off, for the same reason.
+  const showSubmit = courseIntro
+    ? !!courseIntro.workspace
+    : tour?.kind === 'brief'
+      ? false
+      : tour?.kind !== 'build' || tour.isLast;
   return (
     <LessonHeader
       crumbs={crumbs}
@@ -44,13 +68,11 @@ export function WorkspaceHeader({ crumbs, outline, courseIntro, tour, onTask, su
                 onClick={skip.onClick}
                 className={`h-7 rounded-input px-2 text-small text-code-text-muted transition-colors hover:text-code-text ${FOCUS_RING}`}
               >
-                Skip
+                {'text' in skip ? skip.text : 'Skip'}
               </button>
             </Tooltip>
           )}
-          {/* The finished app isn't the learner's page, so there is nothing to submit yet. On the lesson screen
-              the intro shows where Submit is, still off. */}
-          {(!courseIntro || courseIntro.workspace) && (
+          {showSubmit && (
             <span data-tour="submit" className={submit.className}>
               <Tooltip
                 label={tour || courseIntro ? 'Available after the walkthrough' : 'Check your page'}

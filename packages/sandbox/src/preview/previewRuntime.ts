@@ -267,13 +267,45 @@ const scriptTag = (f: PreviewFile) =>
 const styleTag = (f: PreviewFile) =>
   `<style data-file="${f.name}">${inlineSafe(f.content)}</style>`;
 
+let recorder = '';
+
+/**
+ * Records every page built from here on into the session replay. The frames are sandboxed, so the app's own
+ * recorder can't see into them: `code` (PostHog's rrweb recorder) runs inside each one and posts what it
+ * records up to the app's recorder, which puts the frame in its place in the replay. Set only where replay
+ * runs; null stops it. A frame opened on its own (a new tab) has no app around it and records nothing.
+ */
+export function setPreviewRecorder(code: string | null) {
+  recorder = code
+    ? `<script>${inlineSafe(code)}<\/script>
+<script>${RECORDER_START}<\/script>
+`
+    : '';
+}
+
+// Before the runtime, so nothing of the recorder's reaches the learner's console or stops their page: its errors
+// are swallowed, and `emit` is unused because a framed page sends its events to the page around it.
+const RECORDER_START = `(function () {
+  try {
+    var rrweb = window.__PosthogExtensions__ && window.__PosthogExtensions__.rrweb;
+    if (!rrweb || window.parent === window) return;
+    rrweb.record({
+      emit: function () {},
+      recordCrossOriginIframes: true,
+      maskAllInputs: false,
+      maskInputOptions: { password: true },
+      errorHandler: function () { return true; },
+    });
+  } catch (e) {}
+})();`;
+
 /** The document shell. Kept in one place so the parsed and unparsed paths can't
  *  drift apart. */
 const shell = (head: string, body: string) => `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8" />
-<script>${PREVIEW_RUNTIME}<\/script>
+${recorder}<script>${PREVIEW_RUNTIME}<\/script>
 ${head}
 </head>
 <body>

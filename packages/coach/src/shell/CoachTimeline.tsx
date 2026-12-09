@@ -4,7 +4,6 @@ import { useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import {
   AppWindowIcon,
   CaptionsIcon,
-  FastForwardIcon,
   FOCUS_RING,
   MuteIcon,
   SkipBackIcon,
@@ -194,13 +193,6 @@ export function CoachTimeline({ tour, captions, onCaptions, onShowApp }: Props) 
       {onShowApp && build && (
         <PlayerButton label="Show the finished app again" onClick={onShowApp} align="end">
           <AppWindowIcon className="size-4" />
-        </PlayerButton>
-      )}
-      {/* The course intro and the task said again have their way out in the header, so it isn't mistaken for
-          the next-step button here. */}
-      {build && (
-        <PlayerButton label="Skip the walkthrough" onClick={tour.onSkip} align="end">
-          <FastForwardIcon className="size-4" />
         </PlayerButton>
       )}
     </div>

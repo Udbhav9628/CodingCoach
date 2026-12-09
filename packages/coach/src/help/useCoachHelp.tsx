@@ -6,6 +6,7 @@ import type { TourView } from '../tour/types';
 import type { TourStep } from '@coding-coach/content';
 import type { PreviewFile } from '@coding-coach/sandbox';
 import { REPLY_LOST, streamCoachHelp, streamSubmitReview } from '@coding-coach/ai';
+import { ensureSignedIn } from '@coding-coach/data';
 import type {
   AttachedCode,
   CoachHelpRequest,
@@ -126,6 +127,8 @@ export function useCoachHelp({
     startedAt.current = Date.now();
   }, []);
   const [script, setScript] = useState<HelpScript | null>(null);
+  // Waiting on the learner to sign in before a question goes: a second send meanwhile is the same ask.
+  const signingIn = useRef(false);
   // Lines they selected to ask about. They go with the next question only.
   const [attached, setAttached] = useState<AttachedCode | null>(null);
   // Replayed by "Show me again".
@@ -293,11 +296,21 @@ export function useCoachHelp({
     intent: CoachHelpRequest['intent'] | undefined,
     saved: PreviewFile[],
   ) {
-    if (pending) return;
-
-    const mine = ++latest.current;
+    if (pending || signingIn.current) return;
     // Made in the click that asked, which is what lets the coach's voice play.
     const voices = new ReplyVoices();
+
+    // The coach's answer is a model call, so it needs them signed in. Closing the ask leaves their
+    // question in the box.
+    signingIn.current = true;
+    const signedIn = await ensureSignedIn();
+    signingIn.current = false;
+    if (!signedIn) {
+      if (!intent) setQuestion(text);
+      return;
+    }
+
+    const mine = ++latest.current;
 
     setPending({ question: text });
     setFailed(null);

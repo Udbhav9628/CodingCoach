@@ -3,7 +3,8 @@ import type { NextConfig } from 'next';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
-// Supabase is the only third-party origin the browser talks to; PostHog goes through /ingest.
+// Supabase and Google sign-in are the only third-party origins the browser talks to; PostHog goes through
+// /ingest.
 const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).host
   : '';
@@ -13,17 +14,20 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
 // 'unsafe-inline' (the page's own script); Next's inline bootstrap scripts need it too. Nothing in the
 // app's own code evaluates strings; 'unsafe-eval' stays until Monaco and the preview are checked
 // without it. Monaco loads from jsDelivr and builds its workers from blob: URLs.
+// Google One Tap and its button load from accounts.google.com/gsi/ and draw inside its iframes.
+const googleSignIn = 'https://accounts.google.com/gsi/';
+
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net`,
-  "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+  `script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net ${googleSignIn}client`,
+  `style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net ${googleSignIn}style`,
   "font-src 'self' data: https://cdn.jsdelivr.net",
   "img-src 'self' data: blob: https:",
   // Remotion's shared audio tags start on a silent `data:` mp3 to unlock audio on the first tap.
   "media-src 'self' blob: data:",
-  `connect-src 'self' ${supabaseHost ? `https://${supabaseHost} wss://${supabaseHost}` : ''} ${isDev ? 'ws://localhost:* http://localhost:*' : ''}`.trim(),
+  `connect-src 'self' ${googleSignIn} ${supabaseHost ? `https://${supabaseHost} wss://${supabaseHost}` : ''} ${isDev ? 'ws://localhost:* http://localhost:*' : ''}`.trim(),
   "worker-src 'self' blob:",
-  "frame-src 'self' blob: about:",
+  `frame-src 'self' blob: about: ${googleSignIn}`,
   "frame-ancestors 'self'",
   "object-src 'none'",
   "base-uri 'self'",

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Caveat, Inter, JetBrains_Mono } from 'next/font/google';
 import '@/app/globals.css';
 import { PHProvider } from '@/app/providers';
+import { SignInCard } from '@/app/SignInCard';
 import { SITE_DESCRIPTION, SITE_TITLE } from '@/app/constants';
 import { SITE_NAME, SITE_URL } from '@coding-coach/content/constants';
 
@@ -56,7 +57,10 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} ${caveat.variable}`}>
       <body className="bg-ivory font-sans text-ink antialiased">
-        <PHProvider>{children}</PHProvider>
+        <PHProvider>
+          {children}
+          <SignInCard />
+        </PHProvider>
       </body>
     </html>
   );

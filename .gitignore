@@ -51,3 +51,5 @@ skills-lock.json
 
 # Monaco, copied from node_modules by scripts/copy-monaco.mjs
 /apps/web/public/monaco/
+# PostHog's recorder, copied from node_modules by scripts/copy-posthog-recorder.mjs
+/apps/web/public/posthog/
