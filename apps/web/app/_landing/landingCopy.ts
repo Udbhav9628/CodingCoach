@@ -16,7 +16,6 @@ export const NAV = {
 
 export const HERO = {
   tag: 'For complete beginners',
-  /** The page title is made from it (`SITE_TITLE` in app/constants.ts), so it changes with the headline. */
   headline: 'Learn to code with a coach inside your editor',
   subline:
     "Made for the AI era. Go from your first HTML tag to a full-stack app, with a coach that shows you what's wrong right in your code, so you fix it yourself.",

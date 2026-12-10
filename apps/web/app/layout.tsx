@@ -10,7 +10,7 @@ const inter = Inter({ subsets: ['latin'], variable: '--font-inter' });
 const jetbrainsMono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-jetbrains-mono' });
 const caveat = Caveat({ subsets: ['latin'], variable: '--font-caveat' });
 
-const OG_IMAGE = '/og-image.png';
+const OG_IMAGE = '/og-coach-finds-bug.jpg';
 
 export const metadata: Metadata = {
   title: SITE_TITLE,
@@ -27,7 +27,7 @@ export const metadata: Metadata = {
         width: 1200,
         height: 630,
         alt: SITE_TITLE,
-        type: 'image/png',
+        type: 'image/jpeg',
       },
     ],
     locale: 'en_US',

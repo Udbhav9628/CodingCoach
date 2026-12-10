@@ -1,16 +1,14 @@
 import { SITE_NAME } from '@coding-coach/content/constants';
-import { HERO } from './_landing/landingCopy';
 
 export const DESKTOP_MIN_WIDTH = 1024;
 
-const { headline } = HERO;
-
-/** The site's title in the browser tab, search results and link previews: the landing headline. */
-export const SITE_TITLE = `${SITE_NAME}: ${headline.charAt(0).toLowerCase()}${headline.slice(1)}`;
+/** The site's title in the browser tab, search results and link previews. Written for a beginner who
+ *  sees the link in a class group: who it is for and the fear it answers. The hero headline is its own. */
+export const SITE_TITLE = `${SITE_NAME}: Learn to code from zero, without getting stuck`;
 
 /** The site's description in search results and link previews. */
 export const SITE_DESCRIPTION =
-  "Learn HTML, CSS and JavaScript, then build and deploy real full-stack projects. You'll have the skills to pass interviews, read and fix AI-written code, and work on a real team. Your coach guides you and never writes the code for you.";
+  'Start from your first line of HTML and build a real app your friends can use. When something breaks, your coach shows you where.';
 
 /** A lesson's two parts in the lesson menu and the breadcrumb: the coach's walkthrough, then the learner's build. */
 export const LESSON_PART_LABELS = { tour: 'Intro', task: 'Task' } as const;
