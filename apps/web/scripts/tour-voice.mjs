@@ -39,6 +39,8 @@ const { REPLY_LOST } = await jiti.import('@coding-coach/ai');
 
 const clips = [];
 const addTourStep = (step) => {
+  // A step the browser's own voice reads (`speech: 'browser'`) has no recorded clip.
+  if (step.speech === 'browser') return;
   clips.push({
     id: step.id,
     voice: step.voice,

@@ -22,6 +22,11 @@ import { FormStyledScene } from '../../tour/scenes/FormStyledScene';
 import { TwoTypesScene } from '../../tour/scenes/TwoTypesScene';
 import { LabelTiesScene } from '../../tour/scenes/LabelTiesScene';
 import { AttributeScene } from '../../tour/scenes/AttributeScene';
+import { FormMakeoverScene } from '../../tour/scenes/FormMakeoverScene';
+import { MoveToFileScene } from '../../tour/scenes/MoveToFileScene';
+import { ClassSplitScene } from '../../tour/scenes/ClassSplitScene';
+import { CssLooksScene } from '../../tour/scenes/CssLooksScene';
+import { RulePartsScene } from '../../tour/scenes/RulePartsScene';
 
 const SCENES: Record<IntroScene | TourScene, ComponentType<SceneProps>> = {
   promise: PromiseScene,
@@ -41,6 +46,11 @@ const SCENES: Record<IntroScene | TourScene, ComponentType<SceneProps>> = {
   twoTypes: TwoTypesScene,
   labelTies: LabelTiesScene,
   attribute: AttributeScene,
+  cssLooks: CssLooksScene,
+  ruleParts: RulePartsScene,
+  classSplit: ClassSplitScene,
+  formMakeover: FormMakeoverScene,
+  moveToFile: MoveToFileScene,
 };
 
 interface Props {

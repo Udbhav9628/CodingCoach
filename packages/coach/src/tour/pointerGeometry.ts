@@ -24,7 +24,9 @@ const openFileOf = (editor: any): string =>
 export function lineRangeOf(editor: any, at: TourTarget): [number, number] | null {
   if ('line' in at) {
     const n = lineNumberOf(editor, at.line);
-    return n ? [n, n] : null;
+    if (!n) return null;
+    const end = at.through ? lineNumberOf(editor, at.through, n) : n;
+    return [n, end || n];
   }
   if (!('lineNo' in at)) return null;
   // A number means nothing in another file: wait until theirs is open.
@@ -51,6 +53,10 @@ export function partRangesOf(
     return [];
   };
   if ('line' in at) {
+    if (at.parts?.length) {
+      const r = lineRangeOf(editor, at);
+      return r ? at.parts.flatMap((p) => find(p, r[0], r[1])) : [];
+    }
     const line = at.part ? lineNumberOf(editor, at.line) : 0;
     return line ? find(at.part!, line, line) : [];
   }
@@ -59,11 +65,13 @@ export function partRangesOf(
   return r ? at.parts.flatMap((p) => find(p, r[0], r[1])) : [];
 }
 
+/** The first line with `text` in it, from line `from` on; 0 when there is none. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function lineNumberOf(editor: any, text: string): number {
+function lineNumberOf(editor: any, text: string, from = 1): number {
   // The editor can be briefly absent (a file switch, a layout change): no line then.
   const lines: string[] = editor?.getModel?.()?.getLinesContent() ?? [];
-  return lines.findIndex((l) => l.includes(text)) + 1;
+  const i = lines.findIndex((l, n) => n >= from - 1 && l.includes(text));
+  return i + 1;
 }
 
 function domRect(el: Element | null): Rect | null {

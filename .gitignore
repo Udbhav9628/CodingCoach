@@ -30,8 +30,9 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
+# env files: keep real values local; the template is shared
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -42,9 +43,15 @@ next-env.d.ts
 
 .agents
 skills-lock.json
-.env.local
 .claude/
+.claude-scratch/
 .turbo
+
+# secrets and local tooling
+*.key
+*.p12
+.npmrc
+.yarnrc.yml
 
 # Editor settings
 .vscode/
@@ -53,3 +60,6 @@ skills-lock.json
 /apps/web/public/monaco/
 # PostHog's recorder, copied from node_modules by scripts/copy-posthog-recorder.mjs
 /apps/web/public/posthog/
+
+# Internal working notes for Claude Code, kept local
+CLAUDE.md
