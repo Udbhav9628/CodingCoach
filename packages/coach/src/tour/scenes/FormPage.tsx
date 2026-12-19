@@ -5,8 +5,8 @@ import { rise } from '../../courseIntro/scenes/sceneMotion';
 import { PAGE, SERIF } from './MakeQuizDrawing';
 
 // The Make a quiz page with its form, drawn so it can go from plain HTML (the browser's defaults, what the
-// learner builds) to QuizMe's look (what CSS adds later) one piece at a time, every piece moving from its plain
-// place to its styled one. Positions are from the top-left of the page's content, under the address bar, at
+// learner builds) to the real QuizMe page (what CSS adds later) one piece at a time, every piece moving from its
+// plain place to its styled one. Positions are from the top-left of the page's content, under the address bar, at
 // the scene's size. Only what the learner builds is here: no app bar and no sample data.
 
 const C = QUIZME_COLORS;
@@ -34,29 +34,68 @@ const at = (plain: Box, styled: Box, p: number): Box => ({
 export const STYLE_ORDER = ['heading', 'sub', 'fields', 'notes', 'buttons', 'hints'] as const;
 type Piece = (typeof STYLE_ORDER)[number];
 
+// The styled page is the real Make a quiz screen: every size below is the app's own CSS (quizmeApp.ts: .narrow,
+// .page-title, .sub, .card, .form, .fld, .notes, .form__bar, .toggle, .btn), scaled by K to fit the scene's page.
+const K = 0.9;
+const px = (n: number) => n * K;
+const FORM_W = px(820);
+const FORM_X = (PAGE.w - FORM_W) / 2;
+const INNER_X = FORM_X + px(10);
+const INNER_W = FORM_W - px(20);
+const HEADING_Y = px(24);
+const SUB_Y = HEADING_Y + px(52 * 1.05 + 10);
+const CARD_Y = SUB_Y + px(18 * 1.5 + 28);
+const FIELDS_Y = CARD_Y + px(10);
+const FIELD_W = (INNER_W - px(8)) / 2;
+const NOTES_Y = FIELDS_Y + px(52 + 16);
+const DIVIDER_Y = NOTES_Y + px(200 + 8);
+const BAR_Y = DIVIDER_Y + px(1 + 8);
+const CARD_H = BAR_Y + px(48 + 8 + 10) - CARD_Y;
+// The picked count reads "10 questions", as the app writes it.
+const TOGGLE = { x: INNER_X + px(12), y: BAR_Y + px(2), w: px(4 + 40 + 2 + 116 + 4), h: px(44) };
+const COUNT_X = TOGGLE.x + TOGGLE.w + px(10);
+const GENERATE_W = px(130);
+const HINTS_Y = CARD_Y + CARD_H + px(13);
+
 /** Where each field and button sits, plain and styled. */
 const FIELD = [
   {
     label: { x: 24, y: 152 },
     plain: { x: 82, y: 146, w: 190, h: 34 },
-    styled: { x: 200, y: 146, w: 256, h: 42 },
+    styled: { x: INNER_X, y: FIELDS_Y, w: FIELD_W, h: px(52) },
   },
   {
     label: { x: 288, y: 152 },
     plain: { x: 398, y: 146, w: 190, h: 34 },
-    styled: { x: 464, y: 146, w: 256, h: 42 },
+    styled: { x: INNER_X + FIELD_W + px(8), y: FIELDS_Y, w: FIELD_W, h: px(52) },
   },
 ];
 const NOTES = {
   plain: { x: 24, y: 198, w: 300, h: 70 },
-  styled: { x: 200, y: 196, w: 520, h: 176 },
+  styled: { x: INNER_X + px(16), y: NOTES_Y, w: INNER_W - px(32), h: px(200) },
 };
 const BUTTONS = [
-  { plain: { x: 340, y: 216, w: 38, h: 34 }, styled: { x: 206, y: 394, w: 30, h: 28 } },
-  { plain: { x: 388, y: 216, w: 48, h: 34 }, styled: { x: 238, y: 394, w: 96, h: 28 } },
-  { plain: { x: 446, y: 216, w: 140, h: 34 }, styled: { x: 610, y: 390, w: 110, h: 36 } },
+  {
+    plain: { x: 340, y: 216, w: 38, h: 34 },
+    styled: { x: TOGGLE.x + px(4), y: TOGGLE.y + px(4), w: px(40), h: px(36) },
+  },
+  {
+    plain: { x: 388, y: 216, w: 48, h: 34 },
+    styled: { x: TOGGLE.x + px(46), y: TOGGLE.y + px(4), w: px(116), h: px(36) },
+  },
+  {
+    plain: { x: 446, y: 216, w: 140, h: 34 },
+    styled: {
+      x: INNER_X + INNER_W - px(8) - GENERATE_W,
+      y: BAR_Y,
+      w: GENERATE_W,
+      h: px(48),
+    },
+  },
 ];
-const CARD = { x: 190, y: 136, w: 540, h: 300 };
+const CARD = { x: FORM_X, y: CARD_Y, w: FORM_W, h: CARD_H };
+/** The browser's own colour for a placeholder: the app does not change it. */
+const PLACEHOLDER = '#757575';
 
 interface FormPageProps {
   /** How far in the page is. */
@@ -138,7 +177,12 @@ export function FormPage({
 }: FormPageProps) {
   const [heading, sub, hints] = MAKE_QUIZ_TEXT;
   const { fields, notesHint, counts, generate } = MAKE_QUIZ_FORM_PIECES;
-  const s = (piece: Piece) => styled[piece] ?? 0;
+  // A spring only nears 1, and a browser draws any border above 0px as a full pixel: once a piece is almost
+  // styled, it is styled, or the browser's grey outlines stay on the finished page.
+  const s = (piece: Piece) => {
+    const p = styled[piece] ?? 0;
+    return p > 0.97 ? 1 : p;
+  };
   const hintsY = lerp(152, 300, form);
   const notes = at(NOTES.plain, NOTES.styled, s('notes'));
   const buttonLabels = [...counts.map(String), generate];
@@ -204,9 +248,10 @@ export function FormPage({
         <Words
           p={s('heading')}
           plain={{ y: 22, size: 44 }}
-          styled={{ y: 40, size: 40 }}
+          styled={{ y: HEADING_Y, size: px(52) }}
           style={{
             fontWeight: 700,
+            lineHeight: 1.05,
             letterSpacing: `${-0.045 * s('heading')}em`,
             color: mix('#000000', C.ink, s('heading')),
           }}
@@ -216,8 +261,8 @@ export function FormPage({
         <Words
           p={s('sub')}
           plain={{ y: 92, size: 22 }}
-          styled={{ y: 100, size: 17 }}
-          style={{ color: mix('#000000', C.soft, s('sub')) }}
+          styled={{ y: SUB_Y, size: px(18) }}
+          style={{ lineHeight: 1.5, color: mix('#000000', C.soft, s('sub')) }}
         >
           <Marked progress={marked}>{sub.text}</Marked>
         </Words>
@@ -231,9 +276,10 @@ export function FormPage({
               top: CARD.y,
               width: CARD.w,
               height: CARD.h,
-              borderRadius: 16,
-              background: 'var(--color-paper)',
-              border: `1px solid ${C.line}`,
+              borderRadius: px(24),
+              background: '#ffffff',
+              boxShadow:
+                '0 0 0 1px rgba(0,0,0,.04), 0 2px 4px rgba(0,0,0,.03), 0 14px 36px rgba(0,0,0,.06)',
               opacity: s('fields'),
               transform: `scale(${0.96 + s('fields') * 0.04})`,
             }}
@@ -241,11 +287,11 @@ export function FormPage({
           <div
             style={{
               position: 'absolute',
-              left: 200,
-              top: 382,
-              width: 520,
+              left: INNER_X,
+              top: DIVIDER_Y,
+              width: INNER_W,
               height: 1,
-              background: C.line,
+              background: '#f0f0f0',
               opacity: s('buttons'),
             }}
           />
@@ -262,18 +308,18 @@ export function FormPage({
                     top: b.y,
                     width: b.w,
                     height: b.h,
-                    borderRadius: lerp(3, 10, p),
+                    borderRadius: lerp(3, px(14), p),
                     border: `${lerp(2, 0, p)}px solid #767676`,
-                    background: mix('#ffffff', C.bg, p),
+                    background: mix('#ffffff', C.fill, p),
                   }}
                 />
                 <span
                   style={{
                     position: 'absolute',
-                    left: lerp(f.label.x, f.styled.x + 12, p),
-                    top: lerp(f.label.y, f.styled.y + 12, p),
+                    left: lerp(f.label.x, f.styled.x + px(16), p),
+                    top: lerp(f.label.y, f.styled.y + (f.styled.h - px(13) * 1.2) / 2, p),
                     fontFamily: p > 0.5 ? SANS : SERIF,
-                    fontSize: lerp(22, 14, p),
+                    fontSize: lerp(22, px(13), p),
                     color: mix('#000000', C.muted, p),
                   }}
                 >
@@ -290,13 +336,15 @@ export function FormPage({
               top: notes.y,
               width: notes.w,
               height: notes.h,
-              padding: lerp(6, 12, s('notes')),
-              borderRadius: lerp(3, 10, s('notes')),
+              boxSizing: 'border-box',
+              padding: lerp(6, 0, s('notes')),
+              borderRadius: lerp(3, 0, s('notes')),
               border: `${lerp(2, 0, s('notes'))}px solid #767676`,
-              background: 'var(--color-paper)',
+              background: '#ffffff',
               fontFamily: s('notes') > 0.5 ? SANS : 'var(--font-mono)',
-              fontSize: lerp(15, 14, s('notes')),
-              color: C.faint,
+              fontSize: lerp(15, px(15), s('notes')),
+              lineHeight: 1.7,
+              color: PLACEHOLDER,
             }}
           >
             {notesHint}
@@ -306,12 +354,12 @@ export function FormPage({
           <div
             style={{
               position: 'absolute',
-              left: 202,
-              top: 390,
-              width: 136,
-              height: 36,
+              left: TOGGLE.x,
+              top: TOGGLE.y,
+              width: TOGGLE.w,
+              height: TOGGLE.h,
               borderRadius: 999,
-              background: C.bg,
+              background: C.fill,
               opacity: s('buttons'),
             }}
           />
@@ -335,11 +383,14 @@ export function FormPage({
                   border: `${lerp(2, 0, p)}px solid #767676`,
                   background: go
                     ? mix('#efefef', C.ink, p)
-                    : mix('#efefef', picked ? '#ffffff' : C.bg, p),
-                  color: go ? mix('#000000', '#ffffff', p) : mix('#000000', C.ink, p),
+                    : mix('#efefef', picked ? '#ffffff' : C.fill, p),
+                  boxShadow: picked ? `0 1px 3px rgba(0,0,0,${0.12 * p})` : 'none',
+                  color: go
+                    ? mix('#000000', '#ffffff', p)
+                    : mix('#000000', picked ? C.ink : C.muted, p),
                   fontFamily: SANS,
-                  fontSize: lerp(20, 14, p),
-                  fontWeight: lerp(400, 600, p),
+                  fontSize: lerp(20, px(go ? 15 : 14), p),
+                  fontWeight: lerp(400, picked || go ? 500 : 400, p),
                   whiteSpace: 'nowrap',
                 }}
               >
@@ -347,6 +398,22 @@ export function FormPage({
               </div>
             );
           })}
+
+          {/* The notes' length beside the toggle, as the app shows it while the box is empty. */}
+          <span
+            style={{
+              position: 'absolute',
+              left: COUNT_X,
+              top: TOGGLE.y + TOGGLE.h / 2,
+              transform: 'translateY(-50%)',
+              fontFamily: 'var(--font-mono)',
+              fontSize: px(13),
+              color: C.muted,
+              opacity: s('buttons'),
+            }}
+          >
+            0 / 5,000
+          </span>
 
           {FIELD.map((f, i) => (
             <Ring key={i} b={at(f.plain, f.styled, s('fields'))} p={fieldRings[i] ?? 0} />
@@ -360,7 +427,7 @@ export function FormPage({
         <Words
           p={s('hints')}
           plain={{ y: hintsY, size: 22 }}
-          styled={{ y: 452, size: 13 }}
+          styled={{ y: HINTS_Y, size: px(13) }}
           style={{ color: mix('#000000', C.muted, s('hints')) }}
         >
           <Marked progress={marked}>{hints.text}</Marked>

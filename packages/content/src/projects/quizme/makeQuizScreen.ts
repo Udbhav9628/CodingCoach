@@ -114,3 +114,27 @@ export const MAKE_QUIZ_LESSON_2_HTML = `<div class="narrow" id="makeQuizScreen">
   ${MAKE_QUIZ_FORM_HTML}
   ${element(TIP)}
 </div>`;
+
+/** Lesson 3's target, the form's pieces with their classes and the link to the stylesheet (added by the lesson):
+ *  the same pieces as Lesson 2, in the same order. The line under the heading and the hints are both `p`, and
+ *  the hints get `small`; Generate gets `dark`. Only how pieces look, no layout: CSS 2 adds the card and the flex. */
+export const MAKE_QUIZ_LESSON_3 = [
+  plain(HEADING),
+  plain(SUB),
+  ...FIELDS.map(({ label }) => `<label>${label} <input></label>`),
+  `<textarea placeholder="${NOTES_HINT}"></textarea>`,
+  ...COUNTS.map((n) => `<button>${n}</button>`),
+  `<button class="dark">${GENERATE}</button>`,
+  `<p class="small">${TIP.text}</p>`,
+]
+  .map((line) => `${line}\n`)
+  .join('');
+
+/** Lesson 3 part 1's goal stylesheet: colours, sizes and centring, with a class for the hints and for Generate.
+ *  No box yet (padding, margin, rounded corners are part 2). Named colours, so a learner can read each rule. */
+export const MAKE_QUIZ_LESSON_3_CSS = `body { background: whitesmoke; }
+h1 { font-size: 40px; text-align: center; }
+p { color: grey; text-align: center; }
+.small { font-size: 13px; }
+.dark { background: black; color: white; }
+`;

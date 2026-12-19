@@ -177,7 +177,9 @@ export function TourPointer({ tour, rootRef, frameRef, goalFrameRef, editorRef }
   /** Where an arrow's tip goes for `r`: under the middle of it (over it when there is no room below), so the
    *  arrow never covers the words it points at. */
   // A whole line of code: the arrow at the end of it, where the line is empty, rather than under it on the next.
-  const wholeLine = !!at && (('line' in at && !at.part) || ('lineNo' in at && !at.parts?.length));
+  const wholeLine =
+    !!at &&
+    (('line' in at && !at.part && !at.parts?.length) || ('lineNo' in at && !at.parts?.length));
   const tipOf = (r: Rect) =>
     region
       ? { x: r.x + 28, y: r.y + 28, up: true }

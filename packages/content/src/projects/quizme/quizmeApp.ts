@@ -332,6 +332,8 @@ export const QUIZME_COLORS = {
   muted: '#737373',
   faint: '#a3a3a3',
   line: '#e5e5e5',
+  /** The light grey inside the form's fields and the 5 / 10 toggle. */
+  fill: '#f5f5f5',
   bg: '#f4f4f2',
   accent: '#ff5a1f',
   good: '#15803d',
@@ -339,7 +341,7 @@ export const QUIZME_COLORS = {
   nudge: '#d4d4d4',
 };
 
-const CSS = `:root { --ink: ${QUIZME_COLORS.ink}; --soft: ${QUIZME_COLORS.soft}; --muted: ${QUIZME_COLORS.muted}; --faint: ${QUIZME_COLORS.faint}; --line: ${QUIZME_COLORS.line}; --fill: #f5f5f5; --bg: ${QUIZME_COLORS.bg}; --accent: ${QUIZME_COLORS.accent}; --good: ${QUIZME_COLORS.good}; --good-bg: #ecfdf3; --bad: ${QUIZME_COLORS.bad}; --bad-bg: #fef2f2; }
+const CSS = `:root { --ink: ${QUIZME_COLORS.ink}; --soft: ${QUIZME_COLORS.soft}; --muted: ${QUIZME_COLORS.muted}; --faint: ${QUIZME_COLORS.faint}; --line: ${QUIZME_COLORS.line}; --fill: ${QUIZME_COLORS.fill}; --bg: ${QUIZME_COLORS.bg}; --accent: ${QUIZME_COLORS.accent}; --good: ${QUIZME_COLORS.good}; --good-bg: #ecfdf3; --bad: ${QUIZME_COLORS.bad}; --bad-bg: #fef2f2; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Geist, system-ui, -apple-system, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }

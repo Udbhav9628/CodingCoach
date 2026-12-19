@@ -13,6 +13,14 @@ import { sourceHolds, type PreviewFile } from '@coding-coach/sandbox';
 import type { TourView } from './types';
 import { setReplyVoiceMuted, type ReplyVoices, type VoicePlayback } from './replyVoices';
 import { loadVoiceManifest } from './voiceManifest';
+import {
+  canSpeak,
+  pauseSpeech,
+  resumeSpeech,
+  speakLine,
+  stopSpeech,
+  type SpokenLine,
+} from './browserVoice';
 import { NORMAL_SPEED } from '../shell/constants';
 import {
   AUDIO_DIR,
@@ -185,6 +193,9 @@ export function useTour(
   const replyPlay = useRef<{ key: string; playback: VoicePlayback } | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  // The browser's voice, while it says the line of the run `spokenKey` names.
+  const spokenLine = useRef<SpokenLine | null>(null);
+  const spokenKey = useRef('');
   const typed = useRef<Record<number, number>>({});
   // How far the voice got into the line that is playing, so a pause carries on from there.
   const spoken = useRef<{ key: string; at: number }>({ key: '', at: 0 });
@@ -224,10 +235,18 @@ export function useTour(
     if (!active && wasActive.current) {
       audioRef.current?.pause();
       stopVoice(replyPlay);
+      stopSpeech();
+      spokenKey.current = '';
     }
     wasActive.current = active;
   }, [active]);
-  useEffect(() => () => stopVoice(replyPlay), []);
+  useEffect(
+    () => () => {
+      stopVoice(replyPlay);
+      stopSpeech();
+    },
+    [],
+  );
   useEffect(() => {
     if (voices) setReplyVoiceMuted(muted);
   }, [voices, muted]);
@@ -262,7 +281,7 @@ export function useTour(
             ? step.await!.nudge2!
             : step.await!.nudge;
   const clipId = step ? (phase === 'main' ? step.id : `${step.id}.${phase}`) : '';
-  const clip = manifest?.clips[clipId];
+  const clip = step?.speech === 'browser' ? undefined : manifest?.clips[clipId];
   const typeDone = !step || !stepChars(step) || typedDoneFor === index;
   const ended = clipEnded === key;
   // A cue can hold the typing back until its word, so the coach types what it is saying as it says it.
@@ -387,12 +406,22 @@ export function useTour(
     const audio = clip && running ? (audioRef.current ??= new Audio()) : audioRef.current;
     if (!running || !line) {
       stopVoice(replyPlay);
+      if (spokenKey.current) {
+        stopSpeech();
+        spokenKey.current = '';
+      }
       return;
     }
     if (paused) {
       audio?.pause();
       replyPlay.current?.playback.pause();
+      if (spokenKey.current === key) pauseSpeech();
       return;
+    }
+    // Muted: the browser's voice stops, and the line is then only in captions.
+    if (muted && spokenKey.current) {
+      stopSpeech();
+      spokenKey.current = '';
     }
 
     const cues = phase === 'main' ? (step?.cues ?? []) : [];
@@ -431,6 +460,39 @@ export function useTour(
       };
     }
 
+    const hold = silentHold(line.say, phase === 'main' ? step?.hold : undefined) / rate;
+    // Carries on from where a pause stopped it, rather than from the start of the line.
+    const start = performance.now() - (spoken.current.key === key ? spoken.current.at : 0);
+    const cueAt = cues.map((c) => {
+      const at = line.voice.toLowerCase().indexOf(c.word.toLowerCase());
+      return (at < 0 ? 0.7 : at / line.voice.length) * hold;
+    });
+    // The browser's own voice: a cue fires when the browser reaches its word. Where it reports no words, the cue
+    // falls back to the time a silent caption would take.
+    if (step?.speech === 'browser' && !muted && canSpeak()) {
+      if (spokenKey.current !== key) {
+        stopSpeech();
+        spokenKey.current = key;
+        spokenLine.current = speakLine(line.voice, rate, () => setClipEnded(key));
+      } else resumeSpeech();
+      const cueChar = cues.map((c) => line.voice.toLowerCase().indexOf(c.word.toLowerCase()));
+      const timer = setInterval(() => {
+        const t = performance.now() - start;
+        spoken.current = { key, at: t };
+        const said = spokenLine.current;
+        const n = cues.filter((_, k) =>
+          said?.reports && cueChar[k] >= 0 ? cueChar[k] <= said.charAt : cueAt[k] <= t,
+        ).length;
+        setCueIdx((prev) => (prev === n ? prev : n));
+      }, 100);
+      // A browser that never says it has finished would hold the tour: go on after the time it should take.
+      const safety = setTimeout(() => setClipEnded(key), hold * 3 + 4000);
+      return () => {
+        clearInterval(timer);
+        clearTimeout(safety);
+      };
+    }
+
     // A coach reply's step: said in the coach's voice as its sound streams in. A pause keeps its place.
     if (voices && step && (!muted || replyPlay.current?.key === key)) {
       const current = replyPlay.current;
@@ -456,13 +518,6 @@ export function useTour(
     }
 
     // Muted, or no recorded clip: the same rhythm, silently, with the caption showing the line.
-    const hold = silentHold(line.say, phase === 'main' ? step?.hold : undefined) / rate;
-    // Carries on from where a pause stopped it, rather than from the start of the line.
-    const start = performance.now() - (spoken.current.key === key ? spoken.current.at : 0);
-    const cueAt = cues.map((c) => {
-      const at = line.voice.toLowerCase().indexOf(c.word.toLowerCase());
-      return (at < 0 ? 0.7 : at / line.voice.length) * hold;
-    });
     const id = setInterval(() => {
       const t = performance.now() - start;
       spoken.current = { key, at: t };
@@ -584,8 +639,9 @@ export function useTour(
         ? (step.await!.nudge2!.at ?? step.at)
         : (cue?.at ?? step.at);
   const followCursor = typing && !cue && phase === 'main';
-  // Lit at the same time as `at`. Spread over more than one area, nothing dims: each of them is the point.
-  const also = phase === 'main' && !cue && !followCursor ? step.also : undefined;
+  // Lit at the same time as `at`: the cue's while one is the latest, else the step's. Spread over more than one
+  // area, nothing dims: each of them is the point.
+  const also = phase === 'main' && !followCursor ? (cue ? cue.also : step.also) : undefined;
   const spread = !!also?.some((t) => regionOf(t, false) !== regionOf(at, false));
   // A reply step's caption waits for its voice, so the words and the voice come together.
   const quiet = !!voices && !clip && !muted && voiceOn !== key;

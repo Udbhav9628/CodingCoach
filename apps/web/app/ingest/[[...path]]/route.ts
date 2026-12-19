@@ -26,6 +26,11 @@ async function handleProxy(request: NextRequest, pathSegments: string[] = []) {
   }
 
   const targetUrl = new URL(path, host);
+  // A path like `\\evil.com` or `http://evil.com` resolves to another origin, which would make this an open
+  // proxy serving any site's HTML from ours. Only PostHog is forwarded to.
+  if (targetUrl.origin !== host) {
+    return NextResponse.json({ error: 'Not found' }, { status: 404 });
+  }
   searchParams.forEach((value, key) => {
     targetUrl.searchParams.set(key, value);
   });

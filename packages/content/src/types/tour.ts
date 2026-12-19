@@ -16,8 +16,10 @@ export type TourTarget =
   | { region: TourRegion }
   /** A file in the explorer; `part` is a piece of its name, like `.html`. */
   | { file: string; part?: string }
-  /** `part`: just that text within the line, for pointing at one piece of a tag. */
-  | { line: string; file: string; part?: string }
+  /** `part`: just that text within the line, for pointing at one piece of a tag. `through`: the ring goes on
+   *  down to the first line after it with this text, for a block like a whole head or a rule. `parts`: pieces
+   *  of those lines, each ringed on its own (each one's first place), like both curly brackets of a rule. */
+  | { line: string; file: string; part?: string; through?: string; parts?: string[] }
   /** A line (or `lineNo`..`toLine`) by number. For the learner's own code,
    *  where a line's text can repeat and only its position is certain. `parts`: pieces of those lines, each
    *  ringed on its own, like an opening tag and a closing tag that don't match. */
@@ -34,7 +36,12 @@ export type TourScene =
   | 'formStyled'
   | 'twoTypes'
   | 'labelTies'
-  | 'attribute';
+  | 'attribute'
+  | 'cssLooks'
+  | 'ruleParts'
+  | 'classSplit'
+  | 'formMakeover'
+  | 'moveToFile';
 
 /** A change the coach makes to a file at once, with no typing: `from` (its first match) becomes `to`. */
 export interface TourChange {
@@ -60,8 +67,8 @@ export type TourStep = TourLine & {
    *  file appears when the name is done. */
   create?: { file: string; language: 'html' | 'css' | 'javascript' };
   /** Typed in live. Appended, or, with `before`, typed in just ahead of the
-   *  text (e.g. a `<script>` tag typed in before `</body>`). */
-  type?: { file: string; code: string; fast?: boolean; before?: string };
+   *  text (e.g. a `<script>` tag typed in before `</body>`), or with `after`, just after it. */
+  type?: { file: string; code: string; fast?: boolean; before?: string; after?: string };
   /** Typed in live: the tag pair put around `text`, the opening tag and then the closing tag. With `lines`,
    *  each tag goes on its own line, around lines of text. The page waits
    *  for both, so it never shows a lone opening tag making the rest of the page part of its element. */
@@ -91,6 +98,9 @@ export type TourStep = TourLine & {
   cues?: {
     word: string;
     at?: TourTarget;
+    /** More things lit with `at` while this word is the latest, like a rule in the code and the heading it
+     *  changes on the page. */
+    also?: TourTarget[];
     say?: string;
     change?: TourChange;
     /** A change made the way a person makes it, as its word is said: what differs between `from` and `to` is
@@ -124,6 +134,9 @@ export type TourStep = TourLine & {
     };
     success: TourLine & { at?: TourTarget };
   };
+  /** Who says the line. Absent: the lesson's recorded clip. `browser`: the browser's own voice reads `voice`,
+   *  and the cues follow its words. */
+  speech?: 'browser';
   /** Ms the caption holds when there is no audio. Defaults from word count. */
   hold?: number;
   /** Ms the step stays on screen after its line ends, before the next one: for an animation that is still
